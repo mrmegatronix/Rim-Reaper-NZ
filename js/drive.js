@@ -309,12 +309,22 @@ window.RimReaperDrive = (function () {
       if (el(id)) el(id).textContent = val;
     };
 
+    let activeLimitKmh = t.speedLimitKmh;
+    if (window.NZ_DATA && Array.isArray(window.NZ_DATA.TREIS_EVENTS)) {
+      for (const ev of window.NZ_DATA.TREIS_EVENTS) {
+        if (window.NZ_DATA.haversineMeters(t.lat, t.lon, ev.lat, ev.lon) <= 450) {
+          activeLimitKmh = ev.tempLimitKmh || 30;
+          break;
+        }
+      }
+    }
+
     setTxt('hud-speed-val', `${t.speedKmh}`);
     setTxt('sheet-speed-val', `${t.speedKmh} km/h`);
     setTxt('min-speed-num', `${t.speedKmh}`);
     setTxt('minimal-heading-pill', `${t.heading}° ${t.cardinal}`);
-    setTxt('hud-speed-limit', `${t.speedLimitKmh}`);
-    setTxt('nav-hud-speed-limit', `${t.speedLimitKmh}`);
+    setTxt('hud-speed-limit', `${activeLimitKmh}`);
+    setTxt('nav-hud-speed-limit', `${activeLimitKmh}`);
     setTxt('hud-heading-val', `${t.heading}° ${t.cardinal}`);
     setTxt('sheet-heading-val', `${t.heading}° ${t.cardinal}`);
     setTxt('hud-coords-val', `${t.lat.toFixed(4)}, ${t.lon.toFixed(4)}`);

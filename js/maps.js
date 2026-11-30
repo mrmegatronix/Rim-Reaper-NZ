@@ -77,6 +77,7 @@ window.RimReaperMaps = (function () {
   let radarTileLayer = null;
   let reviewTileLayer = null;
   let plannerTileLayer = null;
+  let treisOverlayEnabled = true;
 
   function setMapProvider(key) {
     if (key === 'google-hybrid') key = 'google-satellite';
@@ -310,7 +311,9 @@ window.RimReaperMaps = (function () {
 
   function renderRadarHazardMarkers(forceRebuild = false) {
     if (!radarMap || !radarMarkersLayer || typeof window.L === 'undefined') return;
-    const sig = state.cachedHazards.map((h) => `${h.id}:${h.status}:${h.severity}:${Boolean(h.photoDataUrl)}`).join('|');
+    const sig =
+      `${treisOverlayEnabled ? 'T1' : 'T0'}|` +
+      state.cachedHazards.map((h) => `${h.id}:${h.status}:${h.severity}:${Boolean(h.photoDataUrl)}`).join('|');
     if (!forceRebuild && sig === lastRenderedHazardsSignature) return;
     lastRenderedHazardsSignature = sig;
     radarMarkersLayer.clearLayers();
@@ -340,6 +343,23 @@ window.RimReaperMaps = (function () {
         )
         .addTo(radarMarkersLayer);
     });
+
+    if (treisOverlayEnabled && window.NZ_DATA && Array.isArray(window.NZ_DATA.TREIS_EVENTS)) {
+      window.NZ_DATA.TREIS_EVENTS.forEach((ev) => {
+        const treisIcon = window.L.divIcon({
+          className: 'gps-hazard-pin-wrap',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          popupAnchor: [0, -14],
+          html: `<div class="gps-hazard-pin severity-bump" style="border-color:#06b6d4;"><span class="hazard-emoji">🚧</span></div>`
+        });
+        window.L.marker([ev.lat, ev.lon], { icon: treisIcon })
+          .bindPopup(
+            `<b>🚧 WAKA KOTAHI TREIS: ${escapeHtml(ev.id)}</b><br>${escapeHtml(ev.title)}<br><b>${escapeHtml(ev.type)}</b><br>${escapeHtml(ev.status)}<br>Crew: ${escapeHtml(ev.contractor)}`
+          )
+          .addTo(radarMarkersLayer);
+      });
+    }
   }
 
   function updateRadarMap(forceMarkers = false) {
@@ -494,6 +514,23 @@ window.RimReaperMaps = (function () {
 
       marker.addTo(reviewMarkersLayer);
     });
+
+    if (treisOverlayEnabled && window.NZ_DATA && Array.isArray(window.NZ_DATA.TREIS_EVENTS)) {
+      window.NZ_DATA.TREIS_EVENTS.forEach((ev) => {
+        const treisIcon = window.L.divIcon({
+          className: 'gps-hazard-pin-wrap',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+          popupAnchor: [0, -13],
+          html: `<div class="gps-hazard-pin severity-bump" style="border-color:#06b6d4;"><span class="hazard-emoji">🚧</span></div>`
+        });
+        window.L.marker([ev.lat, ev.lon], { icon: treisIcon })
+          .bindPopup(
+            `<b>🚧 WAKA KOTAHI TREIS: ${escapeHtml(ev.id)}</b><br>${escapeHtml(ev.title)}<br><b>${escapeHtml(ev.type)}</b><br>${escapeHtml(ev.status)}`
+          )
+          .addTo(reviewMarkersLayer);
+      });
+    }
   }
 
   function renderPlannerMapRoute(orig, dest, corridorHazards) {
@@ -549,6 +586,13 @@ window.RimReaperMaps = (function () {
     }
   }
 
+  function setTreisOverlay(enabled) {
+    treisOverlayEnabled = Boolean(enabled);
+    renderRadarHazardMarkers(true);
+    renderReviewMapMarkers();
+    return treisOverlayEnabled;
+  }
+
   return {
     initLeafletMaps,
     cycleRadarViewMode,
@@ -560,6 +604,7 @@ window.RimReaperMaps = (function () {
     renderPlannerMapRoute,
     setMapProvider,
     cycleMapProvider,
+    setTreisOverlay,
     downloadOfflineMapPack,
     invalidateRadar: () => radarMap && radarMap.invalidateSize(),
     invalidateReview: () => {

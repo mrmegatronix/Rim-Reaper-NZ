@@ -196,7 +196,7 @@ window.RimReaperPinSync = (function () {
     });
 
     row.addEventListener('paste', (e) => {
-      if (cells[0] && cells[0].readOnly) return;
+      if (cells.some((c) => c.readOnly)) return;
       e.preventDefault();
       clearVisualValidation();
       const raw = (e.clipboardData || window.clipboardData).getData('text') || '';
@@ -352,7 +352,25 @@ window.RimReaperPinSync = (function () {
     notifyStatus();
 
     if (envelope.type === 'pair_hello') {
-      publishToPinRoom('pair_ack', { role: document.title.includes('Remote') ? 'passenger' : 'driver' });
+      const isDriver = !document.title.includes('Remote') && !document.title.includes('Admin');
+      publishToPinRoom('pair_ack', { role: isDriver ? 'driver' : 'passenger' });
+      if (isDriver && window.RimReaperDB && window.RimReaperDB.getAllHazards) {
+        const all = await window.RimReaperDB.getAllHazards();
+        const compactList = all.slice(0, 6).map((h) => ({
+          id: h.id,
+          lat: h.lat,
+          lon: h.lon,
+          heading: h.heading,
+          cardinal: h.cardinal,
+          laneSide: h.laneSide,
+          wheelTrack: h.wheelTrack,
+          severity: h.severity,
+          hazardType: h.hazardType,
+          roadName: h.roadName,
+          status: h.status
+        }));
+        publishToPinRoom('sync_snapshot', compactList);
+      }
       return;
     }
 
@@ -371,14 +389,27 @@ window.RimReaperPinSync = (function () {
         if (window.RimReaperDrive && window.RimReaperDrive.refreshTelemetryAndHUD) {
           window.RimReaperDrive.refreshTelemetryAndHUD();
         }
+      } else if (envelope.type === 'sync_snapshot' && Array.isArray(envelope.payload) && window.RimReaperDB) {
+        for (const item of envelope.payload) {
+          if (item && typeof item.lat === 'number' && typeof item.lon === 'number') {
+            await window.RimReaperDB.logHazard(
+              Object.assign({}, item, { manualOverride: true, _fromPinSync: true })
+            );
+          }
+        }
       } else if (
         (envelope.type === 'hazard_added' || envelope.type === 'hazard_deduped') &&
         envelope.payload &&
         window.RimReaperDB
       ) {
-        await window.RimReaperDB.logHazard(Object.assign({}, envelope.payload, { manualOverride: true }));
+        await window.RimReaperDB.logHazard(
+          Object.assign({}, envelope.payload, { manualOverride: true, _fromPinSync: true })
+        );
       } else if (envelope.type === 'hazard_updated' && envelope.payload && window.RimReaperDB) {
-        await window.RimReaperDB.updateHazard(envelope.payload.id, envelope.payload);
+        await window.RimReaperDB.updateHazard(
+          envelope.payload.id,
+          Object.assign({}, envelope.payload, { _fromPinSync: true })
+        );
       } else if (envelope.type === 'hazard_deleted' && envelope.payload && window.RimReaperDB) {
         await window.RimReaperDB.deleteHazard(envelope.payload.id);
       }
@@ -390,6 +421,7 @@ window.RimReaperPinSync = (function () {
 
   function publishToPinRoom(type, payload) {
     if (applyingRemoteEvent || !/^\d{6}$/.test(activePin)) return;
+    if (payload && payload._fromPinSync) return;
 
     // Rate-limit continuous slider telemetry to 350ms on cloud relay
     const now = Date.now();
@@ -415,12 +447,23 @@ window.RimReaperPinSync = (function () {
     }
     if (isTelemetry) lastTelemetryPublishTime = now;
 
-    // Zero-config cross-device mobile cloud pub/sub relay (works across separate 4G/5G/WiFi phones)
+    // Zero-config cross-device mobile cloud pub/sub relay (enforce <3800 byte limit for ntfy.sh inline JSON)
     try {
-      fetch(`https://ntfy.sh/rim-reaper-nz-pin-${activePin}`, {
-        method: 'POST',
-        body: JSON.stringify(envelope)
-      }).catch(() => {});
+      let cloudEnvelope = envelope;
+      let bodyStr = JSON.stringify(cloudEnvelope);
+      if (bodyStr.length > 3800 && payload && typeof payload === 'object') {
+        const slimPayload = Object.assign({}, payload);
+        delete slimPayload.photoDataUrl;
+        delete slimPayload.afterPhotoDataUrl;
+        cloudEnvelope = Object.assign({}, envelope, { payload: slimPayload });
+        bodyStr = JSON.stringify(cloudEnvelope);
+      }
+      if (bodyStr.length <= 4000) {
+        fetch(`https://ntfy.sh/rim-reaper-nz-pin-${activePin}`, {
+          method: 'POST',
+          body: bodyStr
+        }).catch(() => {});
+      }
     } catch (e) {}
   }
 

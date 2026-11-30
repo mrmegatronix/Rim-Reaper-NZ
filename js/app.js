@@ -249,6 +249,34 @@ window.RimReaperApp = (function () {
       showToast(e.target.checked ? 'NZ Holiday Road Toll High-Alert Preset ACTIVE' : 'Standard Alert Sensitivity');
     });
 
+    bind('chk-treis-overlay', 'change', (e) => {
+      if (window.RimReaperMaps && window.RimReaperMaps.setTreisOverlay) {
+        window.RimReaperMaps.setTreisOverlay(e.target.checked);
+      }
+      showToast(e.target.checked ? '🚧 Waka Kotahi NZTA TREIS Roadworks Overlay ON' : 'TREIS Overlay OFF');
+    });
+
+    // Mobile 100dvh Sub-Tab Switcher for Views 2 (Log) & 4 (Report)
+    document.querySelectorAll('.mobile-subtab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const group = btn.getAttribute('data-subview-group');
+        const targetId = btn.getAttribute('data-subview-target');
+        if (!group || !targetId) return;
+        document.querySelectorAll(`.mobile-subtab-btn[data-subview-group="${group}"]`).forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+        document.querySelectorAll(`[data-subview-card="${group}"]`).forEach((card) => {
+          card.classList.toggle('mobile-subcard-hidden', card.id !== targetId);
+        });
+        if (targetId === 'review-card-map' && window.RimReaperMaps) {
+          setTimeout(() => window.RimReaperMaps.invalidateReview(), 60);
+        }
+        if (targetId === 'council-card-qr' && window.RimReaperReport && window.RimReaperReport.renderShareQr) {
+          window.RimReaperReport.renderShareQr(window.RimReaperReport.getActiveTargets().report, false);
+        }
+      });
+    });
+
     bind('chk-battery-saver', 'change', (e) => {
       window.GeoLaneEngine.setBatterySaver(e.target.checked);
       showToast(e.target.checked ? '🔋 Battery Saver & Low-Glare Dimming ACTIVE' : 'Standard Power Mode');
@@ -553,7 +581,11 @@ window.RimReaperApp = (function () {
     if (params.has('p2p')) {
       try {
         const p2pObj = JSON.parse(params.get('p2p'));
-        await window.RimReaperDB.importBackupBundle(p2pObj);
+        if (p2pObj && p2pObj.cipher) {
+          await window.RimReaperDB.importBackupBundle(p2pObj);
+        } else if (p2pObj && typeof p2pObj.lat === 'number' && typeof p2pObj.lon === 'number') {
+          await window.RimReaperDB.logHazard(Object.assign({}, p2pObj, { manualOverride: true }));
+        }
         state.cachedHazards = await window.RimReaperDB.getAllHazards();
         window.RimReaperDrive.refreshTelemetryAndHUD();
         showToast(`📡 P2P Hazard Synced: ${p2pObj.id || 'New Hazard'}`);

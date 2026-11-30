@@ -679,12 +679,72 @@ window.NZ_DATA = (function () {
     };
   }
 
+  // Waka Kotahi NZTA TREIS (Traffic and Road Event Information System) Active Advisories
+  const TREIS_EVENTS = [
+    {
+      id: 'TREIS-SH1-342',
+      highway: 'SH1',
+      title: 'SH1 Dome Valley Reseal & 30 km/h Loose Chip Zone',
+      type: 'Temporary Speed Limit (30 km/h)',
+      tempLimitKmh: 30,
+      lat: -36.3658,
+      lon: 174.6212,
+      status: 'Active Roadworks — Stop/Go & Loose Chipseal',
+      contractor: 'Fulton Hogan Northland/Auckland'
+    },
+    {
+      id: 'TREIS-SH1-760',
+      highway: 'SH1',
+      title: 'SH1 Desert Road Ice & Freeze-Thaw Surface Repairs',
+      type: 'Lane Restriction (50 km/h)',
+      tempLimitKmh: 50,
+      lat: -39.2940,
+      lon: 175.7385,
+      status: 'Active Pavement Patching — Keep Left',
+      contractor: 'Downer Central Plateau'
+    },
+    {
+      id: 'TREIS-SH25-098',
+      highway: 'SH25',
+      title: 'SH25 Kūaotunu Hill Underslip & Single-Lane Signal Control',
+      type: 'Slip / Single-Lane Control (30 km/h)',
+      tempLimitKmh: 30,
+      lat: -36.8340,
+      lon: 175.6985,
+      status: 'Retaining Wall Rebuild — Expect 5 min Delays',
+      contractor: 'Higgins Coromandel'
+    },
+    {
+      id: 'TREIS-SH2-805',
+      highway: 'SH2',
+      title: 'SH2 Remutaka Hill Summit Night & Wet-Weather Resurfacing',
+      type: 'Temporary Speed Limit (50 km/h)',
+      tempLimitKmh: 50,
+      lat: -41.1155,
+      lon: 175.2275,
+      status: 'Uneven Surface & Raised Ironworks',
+      contractor: 'Welington Transport Alliance'
+    },
+    {
+      id: 'TREIS-SH73-152',
+      highway: 'SH73',
+      title: 'SH73 Otira Viaduct & Rockfall Shelter Expansion Joint Works',
+      type: 'Bridge Deck Restriction (30 km/h)',
+      tempLimitKmh: 30,
+      lat: -42.9048,
+      lon: 171.5605,
+      status: 'Single-Lane Priority — Heavy Vehicles 30 km/h',
+      contractor: 'Fulton Hogan West Coast'
+    }
+  ];
+
   return {
     NZTA_AGENCY,
     COUNCILS,
     STATE_HIGHWAYS,
     TOWNS,
     SEED_HAZARDS,
+    TREIS_EVENTS,
     haversineMeters,
     resolveJurisdiction
   };

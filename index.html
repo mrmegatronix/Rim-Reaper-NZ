@@ -111,6 +111,7 @@
           <div class="control-row" style="justify-content:space-between;flex-wrap:wrap;font-size:11px;font-family:var(--font-mono);">
             <label class="nowrap"><input type="checkbox" id="chk-gravel-suppress" /> Suppress Gravel</label>
             <label class="nowrap"><input type="checkbox" id="chk-holiday-preset" /> Holiday Toll Preset</label>
+            <label class="nowrap"><input type="checkbox" id="chk-treis-overlay" checked /> NZTA TREIS Roadworks</label>
             <label class="nowrap"><input type="checkbox" id="chk-battery-saver" /> Battery Saver</label>
             <label class="nowrap"><input type="checkbox" id="chk-large-text" /> Large Text</label>
             <button id="btn-copilot-toggle" class="btn">CO-PILOT: LOCKED</button>
@@ -488,7 +489,13 @@
            VIEW 2: LOG (Interactive NZ Map, SLA Table, Photo Sizing & Manual Entry)
            ==================================================================== -->
       <section id="view-review" class="view-panel" aria-label="Review and Manual Input Mode">
-        <div class="panel-card">
+        <!-- Mobile 100dvh Sub-Tab Switcher (<1200px) -->
+        <div class="mobile-subtabs" role="tablist">
+          <button type="button" class="mobile-subtab-btn active" data-subview-group="review" data-subview-target="review-card-map">🗺️ MAP &amp; SLA LOGS</button>
+          <button type="button" class="mobile-subtab-btn" data-subview-group="review" data-subview-target="review-card-entry">➕ ADD / CAMERA</button>
+        </div>
+
+        <div id="review-card-map" class="panel-card" data-subview-card="review">
           <div class="card-header">
             <span class="card-title">NZ POTHOLE MAP &amp; COUNCIL SLA TRACKER</span>
             <select id="review-filter-select" class="input-field" style="width:185px;">
@@ -521,7 +528,7 @@
           </div>
         </div>
 
-        <div class="panel-card">
+        <div id="review-card-entry" class="panel-card mobile-subcard-hidden" data-subview-card="review">
           <div class="card-header">
             <span class="card-title">CAMERA EVIDENCE &amp; MANUAL ENTRY</span>
             <div class="control-row">
@@ -692,7 +699,14 @@
            VIEW 4: REPORT (Council/NZTA Email, Claim, OIA, Share & Export Menu)
            ==================================================================== -->
       <section id="view-council" class="view-panel" aria-label="NZ Council and NZTA Export Suite">
-        <div class="panel-card">
+        <!-- Mobile 100dvh Sub-Tab Switcher (<1200px) -->
+        <div class="mobile-subtabs" role="tablist">
+          <button type="button" class="mobile-subtab-btn active" data-subview-group="council" data-subview-target="council-card-doc">📄 DOSSIER</button>
+          <button type="button" class="mobile-subtab-btn" data-subview-group="council" data-subview-target="council-card-qr">📲 QR SHARE</button>
+          <button type="button" class="mobile-subtab-btn" data-subview-group="council" data-subview-target="council-card-league">🏆 LEAGUE SLA</button>
+        </div>
+
+        <div id="council-card-doc" class="panel-card" data-subview-card="council">
           <div class="card-header" style="flex-wrap:wrap;">
             <span class="card-title">COUNCIL / NZTA / CLAIM / OIA</span>
             <div class="segmented-control">
@@ -726,7 +740,7 @@
         </div>
 
         <!-- Dedicated Offline QR Code Share Card -->
-        <div class="panel-card qr-share-card">
+        <div id="council-card-qr" class="panel-card qr-share-card mobile-subcard-hidden" data-subview-card="council">
           <div class="card-header" style="flex-wrap:wrap;">
             <span class="card-title">📲 SCAN &amp; SHARE RIM-REAPER-NZ (OFFLINE QR CODES)</span>
             <div class="segmented-control" id="qr-target-tabs">
@@ -747,7 +761,7 @@
           </div>
         </div>
 
-        <div class="panel-card">
+        <div id="council-card-league" class="panel-card mobile-subcard-hidden" data-subview-card="council">
           <div class="card-header">
             <span class="card-title">NZ COUNCIL &amp; WAKA KOTAHI ACCOUNTABILITY LEAGUE TABLE</span>
           </div>

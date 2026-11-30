@@ -26,9 +26,14 @@
     </header>
 
     <main class="main-stage">
+      <input type="file" id="rem-camera-input" accept="image/*" capture="environment" style="display:none;" />
+      <div class="mobile-subtabs" role="tablist" style="margin-bottom:8px;">
+        <button type="button" class="mobile-subtab-btn active" data-rem-target="rem-card-logger">🕹️ CO-PILOT LOGGER</button>
+        <button type="button" class="mobile-subtab-btn" data-rem-target="rem-card-telemetry">📡 TELEMETRY FEEDER</button>
+      </div>
       <section class="view-panel active-view remote-view-grid">
         <!-- Left Panel: PIN-Coded Driver Pairing & Passenger Co-Pilot Instant Logger -->
-        <div class="panel-card">
+        <div id="rem-card-logger" class="panel-card">
           <div class="card-header">
             <span class="card-title">🔐 6-DIGIT DRIVER DEVICE SYNC &amp; CO-PILOT LOGGER</span>
           </div>
@@ -75,13 +80,15 @@
             </button>
             <button id="rem-btn-bump" class="btn-secondary-log">
               <span>⚠️ LOG BUMP / RUT</span>
-              <span style="font-size:10px;color:var(--text-secondary);">Moderate Delamination</span>
+            </button>
+            <button id="rem-btn-photo" class="btn-secondary-log" style="color:var(--accent-green);border-color:var(--accent-green);">
+              <span>📷 SNAP PHOTO &amp; LOG</span>
             </button>
           </div>
 
           <div class="nz-lane-diagram" style="margin-top:8px;">
             <span class="hud-metric-label" style="color:var(--accent-cyan);">OPPOSITE-CARRIAGEWAY FILTER TEST</span>
-            <span style="font-size:11px;color:var(--text-secondary);">
+            <span class="wrap-text" style="font-size:11px;color:var(--text-secondary);">
               Inject a pothole on the opposing lane (180° reverse heading) to verify that the Radar HUD ignores opposite-direction potholes.
             </span>
             <button id="rem-btn-opposing" class="btn btn-amber">
@@ -91,7 +98,7 @@
         </div>
 
         <!-- Right Panel: Live Vehicle Telemetry Feeder -->
-        <div class="panel-card">
+        <div id="rem-card-telemetry" class="panel-card mobile-subcard-hidden">
           <div class="card-header">
             <span class="card-title">LIVE VEHICLE TELEMETRY FEEDER (SYNCED TO HUD)</span>
           </div>
@@ -255,7 +262,7 @@
         pushTelemetry();
       });
 
-      async function remoteLog(severity, opposite = false) {
+      async function remoteLog(severity, opposite = false, photoDataUrl = null) {
         const lat = parseFloat(document.getElementById('rem-lat').value);
         const lon = parseFloat(document.getElementById('rem-lon').value);
         const rawHeading = Number(headingInput.value);
@@ -277,6 +284,7 @@
           depthCm: severity === 'Rim Bender' ? 14 : 8,
           gForce: severity === 'Rim Bender' ? 2.9 : 2.0,
           accuracyM: 3.8,
+          photoDataUrl,
           notes: opposite
             ? 'Logged on opposing carriageway (180° opposite bearing) to verify directional filter.'
             : 'Logged via Passenger Co-Pilot Remote.'
@@ -288,6 +296,50 @@
       document.getElementById('rem-btn-rim').addEventListener('click', () => remoteLog('Rim Bender', false));
       document.getElementById('rem-btn-bump').addEventListener('click', () => remoteLog('Bump', false));
       document.getElementById('rem-btn-opposing').addEventListener('click', () => remoteLog('Rim Bender', true));
+      document.getElementById('rem-btn-photo').addEventListener('click', () => {
+        document.getElementById('rem-camera-input').click();
+      });
+      document.getElementById('rem-camera-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxDim = 480;
+            let w = img.width;
+            let h = img.height;
+            if (w > h && w > maxDim) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else if (h > maxDim) {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            remoteLog('Rim Bender', false, canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      document.querySelectorAll('.mobile-subtab-btn[data-rem-target]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-rem-target');
+          document.querySelectorAll('.mobile-subtab-btn[data-rem-target]').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          ['rem-card-logger', 'rem-card-telemetry'].forEach((cid) => {
+            const card = document.getElementById(cid);
+            if (card) card.classList.toggle('mobile-subcard-hidden', cid !== targetId);
+          });
+        });
+      });
 
       let freezeLocked = false;
       window.RimReaperDB.onUpdate((type, payload) => {

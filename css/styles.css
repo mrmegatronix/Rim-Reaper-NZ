@@ -1798,7 +1798,7 @@ body.tile-mode-satellite .leaflet-tile-pane,
 
 table {
   width: 100%;
-  min-width: 100%;
+  min-width: 540px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -1876,6 +1876,8 @@ textarea.input-field {
 
 .segmented-control {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   background: #080c12;
   padding: 3px;
   border-radius: 6px;
@@ -2400,5 +2402,73 @@ body.large-text-mode .export-preview {
     grid-template-columns: 1.35fr 0.65fr;
     height: 100%;
     overflow: hidden;
+  }
+  .companion-shell .mobile-subtabs {
+    display: none !important;
+  }
+  .companion-shell .mobile-subcard-hidden {
+    display: flex !important;
+  }
+}
+
+/* Mobile 100dvh Sub-Tab Switcher for Views 2, 4 & Remote */
+.mobile-subtabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px;
+  background: rgba(8, 12, 20, 0.94);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  flex-shrink: 0;
+}
+
+.mobile-subtab-btn {
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.mobile-subtab-btn.active {
+  background: var(--accent-cyan);
+  color: #031118;
+  box-shadow: 0 2px 10px rgba(6, 182, 212, 0.35);
+}
+
+.mobile-subcard-hidden {
+  display: none !important;
+}
+
+@media (min-width: 1200px) {
+  .mobile-subtabs {
+    display: none !important;
+  }
+  .mobile-subcard-hidden {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand-title {
+    font-size: 11.5px;
+    letter-spacing: 0.2px;
+  }
+  .pair-pill-btn {
+    padding: 3px 7px;
+    font-size: 10px;
+  }
+  .companion-shell .top-bar {
+    height: auto;
+    min-height: 48px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
   }
 }
