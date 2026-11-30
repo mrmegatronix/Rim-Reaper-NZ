@@ -315,6 +315,13 @@ window.RimReaperReport = (function () {
   let activeModalQrTarget = 'pwa';
 
   function getTargetPayload(target) {
+    if (target === 'remote') {
+      const pin =
+        window.RimReaperPinSync && window.RimReaperPinSync.getActivePin
+          ? window.RimReaperPinSync.getActivePin()
+          : '';
+      return pin ? `${SHARE_TARGETS.remote}?pair=${pin}` : SHARE_TARGETS.remote;
+    }
     if (target === 'p2p') {
       const h = getSelectedHazard();
       if (h) {

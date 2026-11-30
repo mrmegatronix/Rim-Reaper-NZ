@@ -266,6 +266,10 @@
             <span class="nav-tab-label">REPORT</span>
           </button>
         </nav>
+        <button id="btn-open-pair" class="pair-pill-btn" title="Pair Passenger Co-Pilot Phone via 6-Digit PIN Code">
+          <span id="pair-status-dot" class="pair-status-dot"></span>
+          <span id="top-pair-label">PAIR PIN</span>
+        </button>
         <button id="btn-open-share" class="btn btn-amber" title="Share App via Offline QR Code"><span>🔗</span><span class="btn-lbl"> SHARE</span></button>
         <button id="btn-open-settings" class="btn" title="Open Settings, Sound, Simulator &amp; Telemetry">⚙️</button>
         <div class="hud-clock live-clock-target" aria-label="Digital Clock">20<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
@@ -811,17 +815,52 @@
     </div>
   </div>
 
-  <script src="./js/leaflet.min.js?v=2.7.0"></script>
-  <script src="./js/qrcode.min.js?v=2.7.0"></script>
-  <script src="./js/nz-councils.js?v=2.7.0"></script>
-  <script src="./js/db.js?v=2.7.0"></script>
-  <script src="./js/audio-radar.js?v=2.7.0"></script>
-  <script src="./js/geo-lane.js?v=2.7.0"></script>
-  <script src="./js/ui-core.js?v=2.7.0"></script>
-  <script src="./js/maps.js?v=2.7.0"></script>
-  <script src="./js/drive.js?v=2.7.0"></script>
-  <script src="./js/log.js?v=2.7.0"></script>
-  <script src="./js/report.js?v=2.7.0"></script>
-  <script src="./js/app.js?v=2.7.0"></script>
+  <!-- 🔐 DRIVER–PASSENGER 6-DIGIT PIN PAIRING MODAL (`pin-coded-access` Standard) -->
+  <div id="pin-pair-modal" class="qr-modal" role="dialog" aria-label="Driver-Passenger 6-Digit PIN Sync">
+    <div id="pin-modal-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel" style="max-width:460px;">
+      <div class="card-header">
+        <span class="card-title">🔐 PASSENGER CO-PILOT 6-DIGIT PIN SYNC</span>
+        <button id="btn-close-pin-modal" class="btn">✕</button>
+      </div>
+
+      <!-- 1. Driver's Active Vehicle Pairing PIN -->
+      <div class="pair-pin-hero">
+        <div>
+          <span class="hud-metric-label" style="color:var(--accent-cyan);">DRIVER VEHICLE PIN CODE</span>
+          <div id="driver-pin-display" class="pair-pin-digits">------</div>
+        </div>
+        <div class="control-row">
+          <button id="btn-regen-pin" class="btn btn-amber" title="Generate a fresh 6-digit pairing PIN">🎲 NEW PIN</button>
+          <button id="btn-copy-pin-link" class="btn btn-primary" title="Copy Passenger Remote Auto-Pair Link">📋 COPY</button>
+        </div>
+      </div>
+
+      <!-- 2. Passenger Enter / Verify 6-Digit PIN (`pin-coded-access` Skill Widget) -->
+      <div class="nz-lane-diagram" style="align-items:center;text-align:center;">
+        <span class="hud-metric-label" style="color:var(--accent-green);">ENTER 6-DIGIT SYNC PIN TO LINK DEVICES</span>
+        <div id="hud-otp-container" style="width:100%;margin-top:4px;"></div>
+        <div class="control-row" style="justify-content:center;margin-top:4px;">
+          <button id="btn-verify-hud-pin" class="btn btn-success">✓ LINK PIN</button>
+          <button id="btn-clear-hud-pin" class="btn">✕ CLEAR</button>
+          <a href="./remote.html" target="_blank" class="btn btn-amber" style="text-decoration:none;">🕹️ OPEN REMOTE</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/leaflet.min.js?v=2.8.0"></script>
+  <script src="./js/qrcode.min.js?v=2.8.0"></script>
+  <script src="./js/nz-councils.js?v=2.8.0"></script>
+  <script src="./js/db.js?v=2.8.0"></script>
+  <script src="./js/pin-sync.js?v=2.8.0"></script>
+  <script src="./js/audio-radar.js?v=2.8.0"></script>
+  <script src="./js/geo-lane.js?v=2.8.0"></script>
+  <script src="./js/ui-core.js?v=2.8.0"></script>
+  <script src="./js/maps.js?v=2.8.0"></script>
+  <script src="./js/drive.js?v=2.8.0"></script>
+  <script src="./js/log.js?v=2.8.0"></script>
+  <script src="./js/report.js?v=2.8.0"></script>
+  <script src="./js/app.js?v=2.8.0"></script>
 </body>
 </html>

@@ -5,34 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rim-Reaper-NZ — Contractor Ops, SLA &amp; 67 Council / NZTA Admin</title>
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
-  <link rel="stylesheet" href="./css/styles.css?v=2.7.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.8.0" />
 </head>
 <body>
   <input type="file" id="admin-restore-file" accept=".json,.geojson,.pothole,application/json" style="display:none;" />
-  <div class="app-shell">
+  <div class="app-shell companion-shell">
     <header class="top-bar">
       <div class="brand-cluster">
         <img src="./logo.jpg" alt="Rim-Reaper-NZ Logo" class="brand-logo-img" />
-        <div class="brand-title">RIM-REAPER-NZ // CONTRACTOR &amp; COUNCIL OPS ADMIN</div>
-        <span class="brand-sub">WAKA KOTAHI &amp; 67 TA DISPATCH</span>
+        <div class="brand-title">OPS ADMIN</div>
+        <span id="admin-pair-pill" class="pair-pill-btn">
+          <span class="pair-status-dot"></span>
+          <span id="admin-pair-label">PIN SYNC</span>
+        </span>
       </div>
       <div class="top-controls">
-        <a href="./index.html" class="btn">⬅ RADAR HUD</a>
-        <a rel="noopener noreferrer" href="./remote.html" target="_blank" class="btn btn-amber">📱 REMOTE CO-PILOT (R)</a>
-        <button id="admin-btn-restore" class="btn btn-success">📂 RESTORE DB</button>
-        <button id="admin-reset-seed" class="btn">🔄 RESET SEED DATA</button>
+        <a href="./index.html" class="btn">⬅ HUD</a>
+        <a rel="noopener noreferrer" href="./remote.html" target="_blank" class="btn btn-amber">📱 REMOTE</a>
+        <button id="admin-btn-restore" class="btn btn-success">📂 RESTORE</button>
+        <button id="admin-reset-seed" class="btn">🔄 SEED</button>
         <div class="hud-clock" id="admin-clock">20<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
     </header>
 
     <main class="main-stage">
-      <section class="view-panel active-view" style="grid-template-columns: 1.35fr 0.65fr;">
+      <section class="view-panel active-view admin-view-grid">
         <!-- Incident Queue & Contractor Dispatch Table -->
         <div class="panel-card">
-          <div class="card-header">
+          <div class="card-header" style="flex-wrap:wrap;">
             <span class="card-title">NATIONAL INCIDENT DISPATCH QUEUE (RAMM RS/RP)</span>
             <div class="control-row">
-              <select id="admin-council-filter" class="input-field" style="width:240px;">
+              <select id="admin-council-filter" class="input-field" style="max-width:240px;">
                 <option value="ALL">All Authorities (NZTA + 67 Councils)</option>
                 <option value="NZTA">Waka Kotahi NZTA State Highways Only</option>
                 <option value="COUNCIL">Local Territorial Authorities Only</option>
@@ -94,10 +97,23 @@
     </footer>
   </div>
 
-  <script src="./js/nz-councils.js"></script>
-  <script src="./js/db.js"></script>
+  <script src="./js/nz-councils.js?v=2.8.0"></script>
+  <script src="./js/db.js?v=2.8.0"></script>
+  <script src="./js/pin-sync.js?v=2.8.0"></script>
   <script>
     (function () {
+      if (window.RimReaperPinSync) {
+        const pin = window.RimReaperPinSync.getActivePin();
+        if (pin) window.RimReaperPinSync.connectToPinChannel(pin);
+        window.RimReaperPinSync.onStatusChange((info) => {
+          const pill = document.getElementById('admin-pair-pill');
+          const lbl = document.getElementById('admin-pair-label');
+          if (pill && lbl) {
+            pill.classList.toggle('paired-active', Boolean(info.isPaired && info.pin));
+            lbl.textContent = info.pin ? 'PIN ' + info.pin : 'PIN SYNC';
+          }
+        });
+      }
       function tickClock() {
         const d = new Date();
         const hh = String(d.getHours()).padStart(2, '0');

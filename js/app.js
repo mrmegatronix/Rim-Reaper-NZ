@@ -450,6 +450,78 @@ window.RimReaperApp = (function () {
       window.RimReaperReport.shareAppLink(window.RimReaperReport.getActiveTargets().modal);
     });
 
+    // 6-Digit PIN-Coded Driver–Passenger Live Sync (`pin-coded-access` Standard)
+    let hudOtpController = null;
+    if (window.RimReaperPinSync) {
+      const initialPin = window.RimReaperPinSync.ensureDriverPin();
+      hudOtpController = window.RimReaperPinSync.createOtpInput(el('hud-otp-container'), {
+        length: 6,
+        ariaLabel: 'Passenger Co-Pilot 6-digit pairing PIN',
+        validate: (code) => {
+          if (!/^\d{6}$/.test(code)) return false;
+          const ok = window.RimReaperPinSync.connectToPinChannel(code);
+          if (ok) {
+            showToast(`🔐 Linked Driver & Co-Pilot on PIN ${code.slice(0, 3)}-${code.slice(3)}`);
+            return `Verified • Linked to PIN ${code.slice(0, 3)}-${code.slice(3)}`;
+          }
+          return false;
+        }
+      });
+
+      if (hudOtpController && initialPin) {
+        hudOtpController.setValue(initialPin);
+        hudOtpController.setSuccess(`Verified • Active Vehicle PIN ${initialPin.slice(0, 3)}-${initialPin.slice(3)}`);
+      }
+
+      window.RimReaperPinSync.onStatusChange((info) => {
+        if (el('driver-pin-display')) el('driver-pin-display').textContent = info.formattedPin;
+        if (el('top-pair-label')) el('top-pair-label').textContent = `PIN ${info.pin || '------'}`;
+        if (el('btn-open-pair')) {
+          el('btn-open-pair').classList.toggle('paired-active', Boolean(info.isPaired));
+        }
+      });
+
+      bind('btn-open-pair', 'click', () => {
+        if (el('pin-pair-modal')) el('pin-pair-modal').classList.add('open');
+      });
+      bind('btn-close-pin-modal', 'click', () => {
+        if (el('pin-pair-modal')) el('pin-pair-modal').classList.remove('open');
+      });
+      bind('pin-modal-backdrop', 'click', () => {
+        if (el('pin-pair-modal')) el('pin-pair-modal').classList.remove('open');
+      });
+      bind('btn-regen-pin', 'click', () => {
+        const nextPin = window.RimReaperPinSync.regenerateDriverPin();
+        if (hudOtpController) {
+          hudOtpController.setValue(nextPin);
+          hudOtpController.setSuccess(`Verified • New Vehicle PIN ${nextPin.slice(0, 3)}-${nextPin.slice(3)}`);
+        }
+        showToast(`🎲 Generated New Vehicle Pairing PIN: ${nextPin.slice(0, 3)}-${nextPin.slice(3)}`);
+      });
+      bind('btn-copy-pin-link', 'click', () => {
+        const pairUrl = window.RimReaperPinSync.getPairRemoteUrl();
+        if (navigator.clipboard) navigator.clipboard.writeText(pairUrl);
+        showToast(`📋 Copied Co-Pilot Auto-Pair Link: ${pairUrl}`);
+      });
+      bind('btn-verify-hud-pin', 'click', () => {
+        if (!hudOtpController) return;
+        const val = hudOtpController.getValue();
+        if (/^\d{6}$/.test(val)) {
+          window.RimReaperPinSync.connectToPinChannel(val);
+          hudOtpController.setSuccess(`Verified • Linked to PIN ${val.slice(0, 3)}-${val.slice(3)}`);
+          showToast(`🔐 Linked to PIN ${val.slice(0, 3)}-${val.slice(3)}`);
+        } else {
+          hudOtpController.setError('Invalid code, enter 6 digits');
+        }
+      });
+      bind('btn-clear-hud-pin', 'click', () => {
+        if (hudOtpController) {
+          hudOtpController.clear();
+          hudOtpController.focus();
+        }
+      });
+    }
+
     // Initialize Sensors & Hands-Free Media/Voice Triggers
     window.AudioRadar.initHandsFreeTriggers({
       onQuickLog: (sev, src, hType) => window.RimReaperDrive.handleQuickLog(sev, src, hType),
@@ -467,8 +539,17 @@ window.RimReaperApp = (function () {
 
     window.RimReaperDrive.refreshTelemetryAndHUD();
 
-    // Parse PWA Shortcut & P2P QR Share Query Parameters
+    // Parse PWA Shortcut, PIN Pairing & P2P QR Share Query Parameters
     const params = new URLSearchParams(window.location.search);
+    const urlPin = params.get('pair') || params.get('pin');
+    if (urlPin && /^\d{6}$/.test(urlPin) && window.RimReaperPinSync) {
+      window.RimReaperPinSync.connectToPinChannel(urlPin);
+      if (hudOtpController) {
+        hudOtpController.setValue(urlPin);
+        hudOtpController.setSuccess(`Verified • Linked to PIN ${urlPin.slice(0, 3)}-${urlPin.slice(3)}`);
+      }
+      showToast(`🔐 Paired with Co-Pilot PIN ${urlPin.slice(0, 3)}-${urlPin.slice(3)}`);
+    }
     if (params.has('p2p')) {
       try {
         const p2pObj = JSON.parse(params.get('p2p'));

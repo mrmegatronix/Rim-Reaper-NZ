@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rim-reaper-nz-v2.7.0';
+const CACHE_NAME = 'rim-reaper-nz-v2.8.0';
 const TILE_CACHE_NAME = 'rim-reaper-nz-tiles-v1';
 
 const CORE_ASSETS = [
@@ -14,6 +14,7 @@ const CORE_ASSETS = [
   './js/qrcode.min.js',
   './js/nz-councils.js',
   './js/db.js',
+  './js/pin-sync.js',
   './js/audio-radar.js',
   './js/geo-lane.js',
   './js/ui-core.js',

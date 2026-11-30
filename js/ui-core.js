@@ -239,6 +239,8 @@ window.RimReaperCore = (function () {
         toggleSettingsSheet(false);
         const qrModal = el('qr-share-modal');
         if (qrModal) qrModal.classList.remove('open');
+        const pinModal = el('pin-pair-modal');
+        if (pinModal) pinModal.classList.remove('open');
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         prevSlide();

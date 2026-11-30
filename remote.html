@@ -5,33 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rim-Reaper-NZ — Passenger Co-Pilot &amp; Drive Telemetry Remote</title>
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
-  <link rel="stylesheet" href="./css/styles.css?v=2.7.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.8.0" />
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell companion-shell">
     <header class="top-bar">
       <div class="brand-cluster">
         <img src="./logo.jpg" alt="Rim-Reaper-NZ Logo" class="brand-logo-img" />
-        <div class="brand-title">RIM-REAPER-NZ // PASSENGER CO-PILOT &amp; TELEMETRY REMOTE</div>
-        <span class="brand-sub">LIVE HUD INJECTOR</span>
+        <div class="brand-title">CO-PILOT REMOTE</div>
+        <span id="remote-pair-pill" class="pair-pill-btn">
+          <span class="pair-status-dot"></span>
+          <span id="remote-pair-label">UNPAIRED</span>
+        </span>
       </div>
       <div class="top-controls">
-        <a href="./index.html" class="btn">⬅ RADAR HUD</a>
-        <a rel="noopener noreferrer" href="./admin.html" target="_blank" class="btn">🛠️ OPS ADMIN (A)</a>
+        <a href="./index.html" class="btn">⬅ HUD</a>
+        <a rel="noopener noreferrer" href="./admin.html" target="_blank" class="btn">🛠️ ADMIN</a>
         <div class="hud-clock" id="remote-clock">20<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
     </header>
 
     <main class="main-stage">
-      <section class="view-panel active-view" style="grid-template-columns: 1fr 1fr;">
-        <!-- Left Panel: Passenger Co-Pilot Instant Logger -->
+      <section class="view-panel active-view remote-view-grid">
+        <!-- Left Panel: PIN-Coded Driver Pairing & Passenger Co-Pilot Instant Logger -->
         <div class="panel-card">
           <div class="card-header">
-            <span class="card-title">PASSENGER CO-PILOT INSTANT LOGGER</span>
+            <span class="card-title">🔐 6-DIGIT DRIVER DEVICE SYNC &amp; CO-PILOT LOGGER</span>
           </div>
 
-          <p class="nowrap" style="font-size:11.5px;color:var(--text-secondary);">
-            Triggers immediate Left-Hand Lane hazard logging on the primary Radar HUD with 1.75s reaction lookback.
+          <!-- `pin-coded-access` 6-Digit OTP Input Widget -->
+          <div class="nz-lane-diagram" style="align-items:center;text-align:center;">
+            <span class="hud-metric-label" style="color:var(--accent-cyan);">ENTER 6-DIGIT VEHICLE PIN FROM DRIVER DISPLAY</span>
+            <div id="remote-otp-container" style="width:100%;margin-top:4px;"></div>
+            <div class="control-row" style="justify-content:center;flex-wrap:wrap;margin-top:4px;">
+              <button id="rem-btn-verify-pin" class="btn btn-success">✓ LINK DRIVER</button>
+              <button id="rem-btn-gen-pin" class="btn btn-amber">🎲 NEW PIN</button>
+              <button id="rem-btn-clear-pin" class="btn">✕ CLEAR</button>
+            </div>
+          </div>
+
+          <p class="wrap-text" style="font-size:11.5px;color:var(--text-secondary);">
+            Triggers immediate Left-Hand Lane hazard logging on the Driver Radar HUD across linked smartphones with 1.75s reaction lookback.
           </p>
 
           <div class="telemetry-grid">
@@ -129,9 +143,10 @@
     </footer>
   </div>
 
-  <script src="./js/nz-councils.js"></script>
-  <script src="./js/db.js"></script>
-  <script src="./js/geo-lane.js"></script>
+  <script src="./js/nz-councils.js?v=2.8.0"></script>
+  <script src="./js/db.js?v=2.8.0"></script>
+  <script src="./js/pin-sync.js?v=2.8.0"></script>
+  <script src="./js/geo-lane.js?v=2.8.0"></script>
   <script>
     (function () {
       function tickClock() {
@@ -144,6 +159,62 @@
       }
       setInterval(tickClock, 1000);
       tickClock();
+
+      // Initialize 6-Digit PIN-Coded Access Widget (`pin-coded-access` Standard)
+      const otpContainer = document.getElementById('remote-otp-container');
+      const remoteOtp = window.RimReaperPinSync.createOtpInput(otpContainer, {
+        length: 6,
+        ariaLabel: '6-digit driver vehicle sync PIN',
+        validate: (code) => {
+          if (!/^\d{6}$/.test(code)) return false;
+          const ok = window.RimReaperPinSync.connectToPinChannel(code);
+          if (ok) {
+            document.getElementById('rem-status').textContent =
+              'PAIRED WITH DRIVER HUD (PIN ' + code.slice(0, 3) + '-' + code.slice(3) + ')';
+            return 'Verified • Linked to Driver PIN ' + code.slice(0, 3) + '-' + code.slice(3);
+          }
+          return false;
+        }
+      });
+
+      window.RimReaperPinSync.onStatusChange((info) => {
+        const pill = document.getElementById('remote-pair-pill');
+        const lbl = document.getElementById('remote-pair-label');
+        if (pill && lbl) {
+          pill.classList.toggle('paired-active', Boolean(info.isPaired && info.pin));
+          lbl.textContent = info.pin ? 'PIN ' + info.pin : 'UNPAIRED';
+        }
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const initialPin = params.get('pair') || params.get('pin') || window.RimReaperPinSync.getActivePin();
+      if (initialPin && /^\d{6}$/.test(initialPin)) {
+        window.RimReaperPinSync.connectToPinChannel(initialPin);
+        remoteOtp.setValue(initialPin);
+        remoteOtp.setSuccess('Verified • Linked to Driver PIN ' + initialPin.slice(0, 3) + '-' + initialPin.slice(3));
+      }
+
+      document.getElementById('rem-btn-verify-pin').addEventListener('click', () => {
+        const code = remoteOtp.getValue();
+        if (/^\d{6}$/.test(code)) {
+          window.RimReaperPinSync.connectToPinChannel(code);
+          remoteOtp.setSuccess('Verified • Linked to Driver PIN ' + code.slice(0, 3) + '-' + code.slice(3));
+        } else {
+          remoteOtp.setError('Invalid code, try again');
+        }
+      });
+
+      document.getElementById('rem-btn-gen-pin').addEventListener('click', () => {
+        const nextPin = window.RimReaperPinSync.regenerateDriverPin();
+        remoteOtp.setValue(nextPin);
+        remoteOtp.setSuccess('Verified • Active PIN ' + nextPin.slice(0, 3) + '-' + nextPin.slice(3));
+      });
+
+      document.getElementById('rem-btn-clear-pin').addEventListener('click', () => {
+        window.RimReaperPinSync.disconnectPinChannel();
+        remoteOtp.clear();
+        remoteOtp.focus();
+      });
 
       const speedInput = document.getElementById('rem-speed');
       const headingInput = document.getElementById('rem-heading');
