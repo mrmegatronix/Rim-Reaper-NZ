@@ -3,12 +3,13 @@
  */
 
 window.RimReaperMaps = (function () {
-  const { el, state, showToast } = window.RimReaperCore;
+  const { el, state, showToast, escapeHtml, isSafeDataImage } = window.RimReaperCore;
 
   let radarMap = null;
   let radarVehicleMarker = null;
   let radarConeLayer = null;
   let radarMarkersLayer = null;
+  let lastRenderedHazardsSignature = '';
   let reviewMap = null;
   let reviewMarkersLayer = null;
   let reviewClickMarker = null;
@@ -23,7 +24,25 @@ window.RimReaperMaps = (function () {
   let viewModeIdx = 0;
 
   const MAP_PROVIDERS = {
-    'google-hybrid': {
+    'google-dark': {
+      label: '🚗 DARK GPS',
+      icon: '🚗',
+      name: 'Google Maps / Waze (Dark GPS)',
+      url: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      subdomains: '0123',
+      attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
+      cls: 'tile-mode-google-dark'
+    },
+    'google-day': {
+      label: '☀️ GOOGLE MAP',
+      icon: '☀️',
+      name: 'Google Maps (Daylight Waze)',
+      url: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      subdomains: '0123',
+      attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
+      cls: 'tile-mode-google-day'
+    },
+    'google-satellite': {
       label: '🛰️ SATELLITE',
       icon: '🛰️',
       name: 'Google Hybrid (Satellite + Roads)',
@@ -32,14 +51,14 @@ window.RimReaperMaps = (function () {
       attrib: '&copy; Google Imagery &bull; Rim-Reaper-NZ',
       cls: 'tile-mode-satellite'
     },
-    'google-day': {
-      label: '☀️ GOOGLE MAP',
-      icon: '☀️',
-      name: 'Google Maps (Daylight)',
-      url: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
-      subdomains: '0123',
-      attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
-      cls: 'tile-mode-google-day'
+    'osm-dark': {
+      label: '🌑 OSM DARK',
+      icon: '🌑',
+      name: 'OpenStreetMap (Dark GPS)',
+      url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      subdomains: 'abc',
+      attrib: '&copy; OpenStreetMap contributors &bull; Rim-Reaper-NZ',
+      cls: 'tile-mode-osm-dark'
     },
     'osm-day': {
       label: '🗺️ OSM STREET',
@@ -51,15 +70,17 @@ window.RimReaperMaps = (function () {
       cls: 'tile-mode-osm-day'
     }
   };
+  MAP_PROVIDERS['google-hybrid'] = MAP_PROVIDERS['google-satellite'];
 
-  const PROVIDER_KEYS = ['google-hybrid', 'google-day', 'osm-day'];
-  let currentProviderKey = 'google-hybrid';
+  const PROVIDER_KEYS = ['google-dark', 'google-day', 'google-satellite', 'osm-dark', 'osm-day'];
+  let currentProviderKey = 'google-dark';
   let radarTileLayer = null;
   let reviewTileLayer = null;
   let plannerTileLayer = null;
 
   function setMapProvider(key) {
-    if (!MAP_PROVIDERS[key]) key = 'google-hybrid';
+    if (key === 'google-hybrid') key = 'google-satellite';
+    if (!MAP_PROVIDERS[key]) key = 'google-dark';
     currentProviderKey = key;
     const provider = MAP_PROVIDERS[key];
     const tileOpts = { maxZoom: 20, subdomains: provider.subdomains, attribution: provider.attrib };
@@ -164,8 +185,13 @@ window.RimReaperMaps = (function () {
       try {
         const cached = await cache.match(u);
         if (!cached) {
-          const res = await fetch(u, { mode: 'cors' });
-          if (res.ok) await cache.put(u, res);
+          let res = null;
+          try {
+            res = await fetch(u, { mode: 'cors' });
+          } catch (corsErr) {
+            res = await fetch(u, { mode: 'no-cors' });
+          }
+          if (res && (res.ok || res.type === 'opaque')) await cache.put(u, res);
         }
         downloaded++;
       } catch (err) {}
@@ -282,7 +308,41 @@ window.RimReaperMaps = (function () {
     }
   }
 
-  function updateRadarMap() {
+  function renderRadarHazardMarkers(forceRebuild = false) {
+    if (!radarMap || !radarMarkersLayer || typeof window.L === 'undefined') return;
+    const sig = state.cachedHazards.map((h) => `${h.id}:${h.status}:${h.severity}:${Boolean(h.photoDataUrl)}`).join('|');
+    if (!forceRebuild && sig === lastRenderedHazardsSignature) return;
+    lastRenderedHazardsSignature = sig;
+    radarMarkersLayer.clearLayers();
+
+    state.cachedHazards.forEach((h) => {
+      const isRim = h.severity === 'Rim Bender';
+      const isBump = h.severity === 'Bump';
+      const isFixed = h.status === 'Fixed';
+      const glyph = isFixed ? '✅' : isRim ? '💥' : isBump ? '⚠️' : '⛰️';
+      const colorCls = isFixed ? 'status-fixed' : isRim ? 'severity-rim' : isBump ? 'severity-bump' : 'severity-slip';
+
+      const hazardIcon = window.L.divIcon({
+        className: 'gps-hazard-pin-wrap',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14],
+        html: `<div class="gps-hazard-pin ${colorCls}"><span class="hazard-emoji">${glyph}</span></div>`
+      });
+
+      const photoHtml = isSafeDataImage(h.photoDataUrl)
+        ? `<br><img src="${h.photoDataUrl}" style="width:140px;height:95px;object-fit:cover;border-radius:6px;margin-top:5px;border:1px solid #00d4ff;" alt="Pothole Photo" />`
+        : '';
+
+      window.L.marker([h.lat, h.lon], { icon: hazardIcon })
+        .bindPopup(
+          `<b>${escapeHtml(h.id)} — ${escapeHtml(h.severity)}</b><br>${escapeHtml(h.roadName)}<br>${escapeHtml(h.laneSide)} (${escapeHtml(h.wheelTrack)})<br>RAMM: ${escapeHtml(h.rammRef)}<br>Authority: ${escapeHtml(h.authorityName)}${photoHtml}`
+        )
+        .addTo(radarMarkersLayer);
+    });
+  }
+
+  function updateRadarMap(forceMarkers = false) {
     if (!radarMap || typeof window.L === 'undefined') return;
     const t = window.GeoLaneEngine.getState();
     const juris = window.NZ_DATA.resolveJurisdiction(t.lat, t.lon, t.roadName);
@@ -311,7 +371,6 @@ window.RimReaperMaps = (function () {
     const targetZoom = is3dCockpit ? 19 : 17.5;
     radarMap.setView([centerLat, centerLon], targetZoom, { animate: false });
     radarConeLayer.clearLayers();
-    radarMarkersLayer.clearLayers();
 
     // Projected course guidance line (480m ahead along heading)
     const endLat = t.lat + (480 * Math.cos(rad)) / 111320;
@@ -357,10 +416,10 @@ window.RimReaperMaps = (function () {
 
     const popupHtml = `<div style="font-family:monospace;font-size:11.5px;line-height:1.35;background:#090d14;color:#fff;padding:4px;">
       <b style="color:#00f58c;">📍 GPS NAVIGATION LOCKED</b><br>
-      <b>${t.placeLabel || t.roadName}</b><br>
-      Heading: ${Math.round(t.heading)}° (${t.cardinal}) • Speed: ${Math.round(t.speedKmh)} km/h<br>
+      <b>${escapeHtml(t.placeLabel || t.roadName)}</b><br>
+      Heading: ${Math.round(t.heading)}° (${escapeHtml(t.cardinal)}) • Speed: ${Math.round(t.speedKmh)} km/h<br>
       Coords: ${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}<br>
-      Authority: ${juris.council.name}
+      Authority: ${escapeHtml(juris.council.name)}
     </div>`;
 
     if (!radarVehicleMarker) {
@@ -376,32 +435,7 @@ window.RimReaperMaps = (function () {
       radarVehicleMarker.setPopupContent(popupHtml);
     }
 
-    // Hazard Pins with GPS styling
-    state.cachedHazards.forEach((h) => {
-      const isRim = h.severity === 'Rim Bender';
-      const isBump = h.severity === 'Bump';
-      const isFixed = h.status === 'Fixed';
-      const glyph = isFixed ? '✅' : isRim ? '💥' : isBump ? '⚠️' : '⛰️';
-      const colorCls = isFixed ? 'status-fixed' : isRim ? 'severity-rim' : isBump ? 'severity-bump' : 'severity-slip';
-
-      const hazardIcon = window.L.divIcon({
-        className: 'gps-hazard-pin-wrap',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        popupAnchor: [0, -14],
-        html: `<div class="gps-hazard-pin ${colorCls}"><span class="hazard-emoji">${glyph}</span></div>`
-      });
-
-      const photoHtml = h.photoDataUrl
-        ? `<br><img src="${h.photoDataUrl}" style="width:140px;height:95px;object-fit:cover;border-radius:6px;margin-top:5px;border:1px solid #00d4ff;" alt="Pothole Photo" />`
-        : '';
-
-      window.L.marker([h.lat, h.lon], { icon: hazardIcon })
-        .bindPopup(
-          `<b>${h.id} — ${h.severity}</b><br>${h.roadName}<br>${h.laneSide} (${h.wheelTrack})<br>RAMM: ${h.rammRef}<br>Authority: ${h.authorityName}${photoHtml}`
-        )
-        .addTo(radarMarkersLayer);
-    });
+    renderRadarHazardMarkers(forceMarkers);
   }
 
   function focusDeviceLocationOnMap(openPopup = false, forceSplit = false) {
@@ -445,12 +479,12 @@ window.RimReaperMaps = (function () {
         html: `<div class="gps-hazard-pin ${colorCls}"><span class="hazard-emoji">${glyph}</span></div>`
       });
 
-      const photoHtml = h.photoDataUrl
+      const photoHtml = isSafeDataImage(h.photoDataUrl)
         ? `<br><img src="${h.photoDataUrl}" style="width:140px;height:95px;object-fit:cover;border-radius:6px;margin-top:5px;border:1px solid #00d4ff;" alt="Pothole Photo" />`
         : '';
 
       const marker = window.L.marker([h.lat, h.lon], { icon: hazardIcon }).bindPopup(
-        `<b>${h.id} (${h.severity})</b><br>${h.roadName}<br>${h.laneSide}<br>Authority: ${h.authorityName}${photoHtml}`
+        `<b>${escapeHtml(h.id)} (${escapeHtml(h.severity)})</b><br>${escapeHtml(h.roadName)}<br>${escapeHtml(h.laneSide)}<br>Authority: ${escapeHtml(h.authorityName)}${photoHtml}`
       );
 
       marker.on('click', () => {
@@ -480,7 +514,7 @@ window.RimReaperMaps = (function () {
       fillColor: '#00f58c',
       fillOpacity: 1
     })
-      .bindPopup(`<b>ORIGIN: ${orig.name}</b>`)
+      .bindPopup(`<b>ORIGIN: ${escapeHtml(orig.name)}</b>`)
       .addTo(plannerRouteLayer);
 
     window.L.circleMarker([dest.lat, dest.lon], {
@@ -489,7 +523,7 @@ window.RimReaperMaps = (function () {
       fillColor: '#ffb000',
       fillOpacity: 1
     })
-      .bindPopup(`<b>DESTINATION: ${dest.name}</b>`)
+      .bindPopup(`<b>DESTINATION: ${escapeHtml(dest.name)}</b>`)
       .addTo(plannerRouteLayer);
 
     corridorHazards.forEach((h) => {
@@ -500,7 +534,7 @@ window.RimReaperMaps = (function () {
         fillColor: h.severity === 'Rim Bender' ? '#ff2a2a' : '#ffb000',
         fillOpacity: 0.95
       })
-        .bindPopup(`<b>${h.id} — ${h.severity}</b><br>${h.roadName}<br>${h.laneSide}`)
+        .bindPopup(`<b>${escapeHtml(h.id)} — ${escapeHtml(h.severity)}</b><br>${escapeHtml(h.roadName)}<br>${escapeHtml(h.laneSide)}`)
         .addTo(plannerRouteLayer);
     });
 
@@ -509,10 +543,18 @@ window.RimReaperMaps = (function () {
     } catch (e) {}
   }
 
+  function panReviewMapToHazard(lat, lon) {
+    if (reviewMap && typeof lat === 'number' && typeof lon === 'number') {
+      reviewMap.setView([lat, lon], Math.max(14, reviewMap.getZoom()), { animate: true });
+    }
+  }
+
   return {
     initLeafletMaps,
     cycleRadarViewMode,
     updateRadarMap,
+    renderRadarHazardMarkers,
+    panReviewMapToHazard,
     focusDeviceLocationOnMap,
     renderReviewMapMarkers,
     renderPlannerMapRoute,

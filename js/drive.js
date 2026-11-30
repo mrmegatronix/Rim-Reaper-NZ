@@ -3,7 +3,7 @@
  */
 
 window.RimReaperDrive = (function () {
-  const { el, state, showToast, showView, toggleSettingsSheet } = window.RimReaperCore;
+  const { el, state, showToast, showView, toggleSettingsSheet, escapeHtml } = window.RimReaperCore;
 
   let splashCountdownInterval = null;
 
@@ -253,12 +253,12 @@ window.RimReaperDrive = (function () {
         const distLabel = typeof h.distanceM === 'number' ? `${h.distanceM}m` : 'Corridor';
         const sevClass =
           h.severity === 'Rim Bender' ? 'sev-rim' : h.severity === 'Bump' ? 'sev-bump' : 'sev-ding';
-        return `<tr data-id="${h.id}" style="cursor:pointer;">
-          <td><span class="status-pill ${sevClass}">${h.severity}</span></td>
-          <td>${h.roadName}</td>
-          <td>${h.wheelTrack.replace(/ \(.*\)/, '')}</td>
-          <td style="font-family:var(--font-mono);font-weight:800;color:var(--accent-amber);">${distLabel}</td>
-          <td>${h.confidenceScore}% (${h.confirmations}x)</td>
+        return `<tr data-id="${escapeHtml(h.id)}" style="cursor:pointer;">
+          <td><span class="status-pill ${sevClass}">${escapeHtml(h.severity)}</span></td>
+          <td>${escapeHtml(h.roadName)}</td>
+          <td>${escapeHtml((h.wheelTrack || '').replace(/ \(.*\)/, ''))}</td>
+          <td style="font-family:var(--font-mono);font-weight:800;color:var(--accent-amber);">${escapeHtml(distLabel)}</td>
+          <td>${Number(h.confidenceScore || 90)}% (${Number(h.confirmations || 1)}x)</td>
         </tr>`;
       })
       .join('');
@@ -314,6 +314,7 @@ window.RimReaperDrive = (function () {
     setTxt('min-speed-num', `${t.speedKmh}`);
     setTxt('minimal-heading-pill', `${t.heading}° ${t.cardinal}`);
     setTxt('hud-speed-limit', `${t.speedLimitKmh}`);
+    setTxt('nav-hud-speed-limit', `${t.speedLimitKmh}`);
     setTxt('hud-heading-val', `${t.heading}° ${t.cardinal}`);
     setTxt('sheet-heading-val', `${t.heading}° ${t.cardinal}`);
     setTxt('hud-coords-val', `${t.lat.toFixed(4)}, ${t.lon.toFixed(4)}`);
@@ -517,6 +518,15 @@ window.RimReaperDrive = (function () {
     const ctx = canvas.getContext('2d');
 
     function frame() {
+      if (state.currentViewIdx !== 0) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      const splitWrap = el('radar-display-split');
+      if (splitWrap && splitWrap.classList.contains('mode-map-only')) {
+        requestAnimationFrame(frame);
+        return;
+      }
       const rect = canvas.parentElement.getBoundingClientRect();
       const targetW = Math.max(180, Math.floor(rect.width));
       const targetH = Math.max(100, Math.floor(rect.height));
@@ -535,8 +545,6 @@ window.RimReaperDrive = (function () {
 
       const topHalfW = w * 0.12;
       const botHalfW = w * 0.44;
-
-      const splitWrap = el('radar-display-split');
       const is3dCockpit = splitWrap && splitWrap.classList.contains('mode-3d-cockpit');
 
       if (is3dCockpit) {

@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rim-Reaper-NZ — Contractor Ops, SLA &amp; 67 Council / NZTA Admin</title>
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
-  <link rel="stylesheet" href="./css/styles.css?v=2.6.5" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.7.0" />
 </head>
 <body>
+  <input type="file" id="admin-restore-file" accept=".json,.geojson,.pothole,application/json" style="display:none;" />
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand-cluster">
@@ -18,6 +19,7 @@
       <div class="top-controls">
         <a href="./index.html" class="btn">⬅ RADAR HUD</a>
         <a rel="noopener noreferrer" href="./remote.html" target="_blank" class="btn btn-amber">📱 REMOTE CO-PILOT (R)</a>
+        <button id="admin-btn-restore" class="btn btn-success">📂 RESTORE DB</button>
         <button id="admin-reset-seed" class="btn">🔄 RESET SEED DATA</button>
         <div class="hud-clock" id="admin-clock">20<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
@@ -107,6 +109,18 @@
       setInterval(tickClock, 1000);
       tickClock();
 
+      let freezeLocked = false;
+
+      function esc(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
       async function renderQueue() {
         const list = await window.RimReaperDB.getAllHazards();
         const filter = document.getElementById('admin-council-filter').value;
@@ -124,16 +138,16 @@
           .map((h) => {
             const sevClass = h.severity === 'Rim Bender' ? 'sev-rim' : h.severity === 'Bump' ? 'sev-bump' : 'sev-ding';
             return `<tr>
-              <td style="font-family:var(--font-mono);font-weight:800;">${h.id}</td>
-              <td><span class="status-pill ${sevClass}">${h.severity}</span></td>
-              <td>${h.roadName} <span style="color:var(--accent-cyan);">(${h.rammRef})</span></td>
-              <td>${h.authorityName} (${h.contractor})</td>
-              <td>${h.laneSide}</td>
-              <td><span class="status-pill ${h.status === 'Fixed' ? 'stat-fixed' : 'sev-bump'}">${h.status}</span></td>
+              <td style="font-family:var(--font-mono);font-weight:800;">${esc(h.id)}</td>
+              <td><span class="status-pill ${sevClass}">${esc(h.severity)}</span></td>
+              <td>${esc(h.roadName)} <span style="color:var(--accent-cyan);">(${esc(h.rammRef)})</span></td>
+              <td>${esc(h.authorityName)} (${esc(h.contractor)})</td>
+              <td>${esc(h.laneSide)}</td>
+              <td><span class="status-pill ${h.status === 'Fixed' ? 'stat-fixed' : 'sev-bump'}">${esc(h.status)}</span></td>
               <td>
-                <button class="btn btn-dispatch" data-id="${h.id}" data-status="Exported">Crew</button>
-                <button class="btn btn-success btn-dispatch" data-id="${h.id}" data-status="Fixed">Fix</button>
-                <button class="btn btn-del" data-id="${h.id}">✕</button>
+                <button class="btn btn-dispatch" data-id="${esc(h.id)}" data-status="Exported">Crew</button>
+                <button class="btn btn-success btn-dispatch" data-id="${esc(h.id)}" data-status="Fixed">Fix</button>
+                <button class="btn btn-del" data-id="${esc(h.id)}">✕</button>
               </td>
             </tr>`;
           })
@@ -143,9 +157,10 @@
           btn.addEventListener('click', async () => {
             const id = btn.getAttribute('data-id');
             const st = btn.getAttribute('data-status');
+            const target = list.find((x) => x.id === id);
             await window.RimReaperDB.updateHazard(id, {
               status: st,
-              exportedAt: st === 'Exported' ? Date.now() : Date.now(),
+              exportedAt: st === 'Exported' ? Date.now() : target && target.exportedAt ? target.exportedAt : Date.now(),
               fixedAt: st === 'Fixed' ? Date.now() : null
             });
             renderQueue();
@@ -172,10 +187,10 @@
         document.getElementById('directory-tbody').innerHTML = rows
           .map(
             (c) => `<tr>
-            <td style="font-weight:700;">${c.name}</td>
-            <td>${c.ward || 'National SH1–SH99 Network'}</td>
-            <td>${c.contractor}</td>
-            <td style="font-family:var(--font-mono);color:var(--accent-amber);">${c.slaHours}h</td>
+            <td style="font-weight:700;">${esc(c.name)}</td>
+            <td>${esc(c.ward || 'National SH1–SH99 Network')}</td>
+            <td>${esc(c.contractor)}</td>
+            <td style="font-family:var(--font-mono);color:var(--accent-amber);">${Number(c.slaHours || 48)}h</td>
           </tr>`
           )
           .join('');
@@ -184,17 +199,49 @@
       document.getElementById('admin-council-filter').addEventListener('change', renderQueue);
       document.getElementById('council-search-input').addEventListener('input', (e) => renderDirectory(e.target.value));
       document.getElementById('admin-reset-seed').addEventListener('click', async () => {
-        await window.RimReaperDB.saveAllHazards([]);
-        await window.RimReaperDB.getAllHazards();
-        window.RimReaperDB.broadcast('db_restored', {});
+        await window.RimReaperDB.restoreFakeData();
+        document.getElementById('admin-status').textContent = 'SEED DATA RESTORED • BROADCASTED TO ALL DISPLAYS';
         renderQueue();
+      });
+
+      document.getElementById('admin-btn-restore').addEventListener('click', () => {
+        document.getElementById('admin-restore-file').click();
+      });
+
+      document.getElementById('admin-restore-file').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const txt = await file.text();
+          const count = await window.RimReaperDB.importBackupBundle(JSON.parse(txt));
+          document.getElementById('admin-status').textContent = 'RESTORED ' + count + ' HAZARDS FROM BACKUP BUNDLE';
+          renderQueue();
+        } catch (err) {
+          document.getElementById('admin-status').textContent = 'RESTORE ERROR: ' + (err.message || 'Invalid JSON');
+        }
+        e.target.value = '';
       });
 
       window.RimReaperDB.onUpdate(() => renderQueue());
       window.addEventListener('keydown', (e) => {
         const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
-        if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
-        if (e.key === 'r' || e.key === 'R') window.open('remote.html', '_blank');
+        if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.target.isContentEditable) return;
+        if (e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          window.open('admin.html', '_blank');
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          window.open('remote.html', '_blank');
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          window.location.href = './index.html';
+        } else if (e.key === '0') {
+          e.preventDefault();
+          freezeLocked = !freezeLocked;
+          document.getElementById('admin-status').textContent = freezeLocked
+            ? 'LOCKED / FREEZE ACTIVE (Press 0 to unlock)'
+            : 'LIVE SYNC CONNECTED • BROADCASTING TO RADAR HUD & REMOTE CO-PILOT';
+        }
       });
 
       renderQueue();

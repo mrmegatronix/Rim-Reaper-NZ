@@ -206,19 +206,60 @@ window.RimReaperDB = (function () {
     return active;
   }
 
-  async function saveAllHazards(list) {
+  function syncFallbackStorage(list, stripPhotos = true) {
     try {
-      localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(list));
+      const safeList = stripPhotos
+        ? list.map((item) => {
+            if (!item.photoDataUrl && !item.afterPhotoDataUrl) return item;
+            const copy = Object.assign({}, item);
+            delete copy.photoDataUrl;
+            delete copy.afterPhotoDataUrl;
+            return copy;
+          })
+        : list;
+      localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(safeList));
     } catch (e) {
       // Ignore quota errors
     }
+  }
+
+  async function saveAllHazards(list) {
     const db = await openDB();
+    syncFallbackStorage(list, Boolean(db));
     if (!db) return;
     await new Promise((resolve) => {
       const tx = db.transaction(STORE_HAZARDS, 'readwrite');
       const store = tx.objectStore(STORE_HAZARDS);
       store.clear();
       list.forEach((item) => store.put(item));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
+
+  async function putSingleHazard(record, fullListForFallback) {
+    const db = await openDB();
+    if (fullListForFallback) {
+      syncFallbackStorage(fullListForFallback, Boolean(db));
+    }
+    if (!db) return;
+    await new Promise((resolve) => {
+      const tx = db.transaction(STORE_HAZARDS, 'readwrite');
+      tx.objectStore(STORE_HAZARDS).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  }
+
+  async function deleteSingleHazard(id, fullListForFallback) {
+    const db = await openDB();
+    if (fullListForFallback) {
+      syncFallbackStorage(fullListForFallback, Boolean(db));
+    }
+    if (!db) return;
+    await new Promise((resolve) => {
+      const tx = db.transaction(STORE_HAZARDS, 'readwrite');
+      tx.objectStore(STORE_HAZARDS).delete(id);
       tx.oncomplete = () => resolve();
       tx.onerror = () => resolve();
     });
@@ -255,7 +296,8 @@ window.RimReaperDB = (function () {
       if (rawHazard.severity === 'Rim Bender') duplicate.severity = 'Rim Bender';
       if (rawHazard.photoDataUrl) duplicate.photoDataUrl = rawHazard.photoDataUrl;
       const updated = enrichWithJurisdiction(duplicate);
-      await saveAllHazards(all.map((x) => (x.id === updated.id ? updated : x)));
+      const nextList = all.map((x) => (x.id === updated.id ? updated : x));
+      await putSingleHazard(updated, nextList);
       await incrementStat('confirmationsLogged', 1);
       broadcast('hazard_deduped', updated);
       return { deduplicated: true, record: updated };
@@ -283,12 +325,12 @@ window.RimReaperDB = (function () {
       timestamp: Date.now(),
       exportedAt: null,
       photoDataUrl: rawHazard.photoDataUrl || null,
-      afterPhotoDataUrl: null,
+      afterPhotoDataUrl: rawHazard.afterPhotoDataUrl || null,
       notes: rawHazard.notes || 'Logged via Rim-Reaper-NZ Left-Lane Radar.'
     });
 
     all.unshift(newRecord);
-    await saveAllHazards(all);
+    await putSingleHazard(newRecord, all);
     await incrementStat('potholesLogged', 1);
     broadcast('hazard_added', newRecord);
     return { deduplicated: false, record: newRecord };
@@ -305,7 +347,7 @@ window.RimReaperDB = (function () {
       return item;
     });
     if (updatedItem) {
-      await saveAllHazards(next);
+      await putSingleHazard(updatedItem, next);
       if (patch.status === 'Fixed') {
         await incrementStat('repairsConfirmed', 1);
       }
@@ -317,7 +359,7 @@ window.RimReaperDB = (function () {
   async function deleteHazard(id) {
     const all = await getAllHazards();
     const next = all.filter((x) => x.id !== id);
-    await saveAllHazards(next);
+    await deleteSingleHazard(id, next);
     broadcast('hazard_deleted', { id });
   }
 
@@ -392,19 +434,39 @@ window.RimReaperDB = (function () {
   }
 
   async function importBackupBundle(bundleObj, passphrase = 'NZ-RIM-REAPER') {
-    if (!bundleObj || !bundleObj.cipher) throw new Error('Invalid backup bundle');
-    const rawXor = decodeURIComponent(escape(atob(bundleObj.cipher)));
-    const jsonStr = rawXor
-      .split('')
-      .map((ch, idx) => String.fromCharCode(ch.charCodeAt(0) ^ passphrase.charCodeAt(idx % passphrase.length)))
-      .join('');
-    const parsed = JSON.parse(jsonStr);
-    if (Array.isArray(parsed.hazards)) {
-      await saveAllHazards(parsed.hazards.map(enrichWithJurisdiction));
-      broadcast('db_restored', { count: parsed.hazards.length });
-      return parsed.hazards.length;
+    if (!bundleObj) throw new Error('Invalid backup bundle');
+    if (bundleObj.cipher) {
+      const rawXor = decodeURIComponent(escape(atob(bundleObj.cipher)));
+      const jsonStr = rawXor
+        .split('')
+        .map((ch, idx) => String.fromCharCode(ch.charCodeAt(0) ^ passphrase.charCodeAt(idx % passphrase.length)))
+        .join('');
+      const parsed = JSON.parse(jsonStr);
+      if (Array.isArray(parsed.hazards)) {
+        await saveAllHazards(parsed.hazards.map(enrichWithJurisdiction));
+        if (parsed.stats) {
+          localStorage.setItem(LS_STATS_KEY, JSON.stringify(parsed.stats));
+        }
+        broadcast('db_restored', { count: parsed.hazards.length });
+        return parsed.hazards.length;
+      }
+    } else if (Array.isArray(bundleObj.hazards)) {
+      await saveAllHazards(bundleObj.hazards.map(enrichWithJurisdiction));
+      broadcast('db_restored', { count: bundleObj.hazards.length });
+      return bundleObj.hazards.length;
+    } else if (bundleObj.type === 'FeatureCollection' && Array.isArray(bundleObj.features)) {
+      const imported = bundleObj.features
+        .map((f) => f && f.properties)
+        .filter((p) => p && typeof p.lat === 'number' && typeof p.lon === 'number')
+        .map(enrichWithJurisdiction);
+      await saveAllHazards(imported);
+      broadcast('db_restored', { count: imported.length });
+      return imported.length;
+    } else if (typeof bundleObj.lat === 'number' && typeof bundleObj.lon === 'number') {
+      await logHazard(Object.assign({}, bundleObj, { manualOverride: true }));
+      return 1;
     }
-    throw new Error('Decoded payload did not contain hazards array');
+    throw new Error('Decoded payload did not contain valid hazards');
   }
 
   return {

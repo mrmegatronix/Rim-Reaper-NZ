@@ -27,22 +27,48 @@ window.RimReaperCore = (function () {
 
   const I18N = {
     en: {
-      tabRadar: '1. DRIVE',
-      tabReview: '2. LOG',
-      tabPlanner: '3. ROUTE',
-      tabCouncil: '4. REPORT',
-      tapLogMain: '💥 TAP TO LOG POTHOLE (LEFT LANE)',
-      tapLogSub: '1.75s Reaction Lookback • Auto-Deduplicates ≤8m • NZ Left-Hand Lane'
+      tabRadar: 'DRIVE',
+      tabReview: 'LOG',
+      tabPlanner: 'ROUTE',
+      tabCouncil: 'REPORT',
+      tapLogMain: '💥 REPORT POTHOLE (LEFT LANE)',
+      tapLogSub: 'Auto-Logged to NZ Council & NZTA RAMM',
+      btnBump: '⚠️ BUMP',
+      btnSlip: '⛰️ SLIP',
+      btnPhoto: '📷 PHOTO',
+      btnMore: '⚙️ MORE',
+      passbyStill: '⚠️ STILL THERE (+1)',
+      passbyFixed: '✅ FIXED'
     },
     mi: {
-      tabRadar: '1. MATAWAI',
-      tabReview: '2. RĀRANGI',
-      tabPlanner: '3. HAERENGA',
-      tabCouncil: '4. KAUNIHERA',
+      tabRadar: 'MATAWAI',
+      tabReview: 'RĀRANGI',
+      tabPlanner: 'HAERENGA',
+      tabCouncil: 'KAUNIHERA',
       tapLogMain: '💥 RĒHITA KŌHAO (ARA MAUĪ)',
-      tapLogSub: '1.75s Hoki-Whakamuri • Kaunihera & Waka Kotahi • Ara Mauī o Aotearoa'
+      tapLogSub: '1.75s Hoki-Whakamuri • Kaunihera & Waka Kotahi',
+      btnBump: '⚠️ PŪKī',
+      btnSlip: '⛰️ HORO',
+      btnPhoto: '📷 WHAKAAHUA',
+      btnMore: '⚙️ KŌWHIRINGA',
+      passbyStill: '⚠️ KEI KONEI TONU (+1)',
+      passbyFixed: '✅ KUA WHAKATIKAINA'
     }
   };
+
+  function escapeHtml(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function isSafeDataImage(url) {
+    return typeof url === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url);
+  }
 
   function el(id) {
     return document.getElementById(id);
@@ -102,28 +128,31 @@ window.RimReaperCore = (function () {
 
   function applyLanguage(lang) {
     state.currentLang = lang === 'mi' ? 'mi' : 'en';
+    document.documentElement.lang = state.currentLang === 'mi' ? 'mi-NZ' : 'en-NZ';
     window.AudioRadar.setLanguage(state.currentLang);
     const dict = I18N[state.currentLang];
     const updateTab = (btnId, text) => {
       const btn = el(btnId);
       if (!btn) return;
-      const label = btn.querySelector('.nav-tab-label');
+      const label = btn.querySelector('.nav-tab-label') || btn.querySelectorAll('span')[1];
       if (label) {
-        label.textContent = text.replace(/^\d+\.\s*/, '');
+        label.textContent = text;
       } else {
         btn.textContent = text;
       }
     };
-    updateTab('tab-btn-radar', dict.tabRadar);
-    updateTab('tab-btn-log', dict.tabReview);
-    updateTab('tab-btn-planner', dict.tabPlanner);
-    updateTab('tab-btn-report', dict.tabCouncil);
-    if (el('tab-radar')) el('tab-radar').textContent = dict.tabRadar;
-    if (el('tab-review')) el('tab-review').textContent = dict.tabReview;
-    if (el('tab-planner')) el('tab-planner').textContent = dict.tabPlanner;
-    if (el('tab-council')) el('tab-council').textContent = dict.tabCouncil;
+    updateTab('tab-radar', dict.tabRadar);
+    updateTab('tab-review', dict.tabReview);
+    updateTab('tab-planner', dict.tabPlanner);
+    updateTab('tab-council', dict.tabCouncil);
     if (el('btn-giant-title')) el('btn-giant-title').textContent = dict.tapLogMain;
     if (el('btn-giant-sub')) el('btn-giant-sub').textContent = dict.tapLogSub;
+    if (el('btn-log-bump')) el('btn-log-bump').innerHTML = `<span>${dict.btnBump}</span>`;
+    if (el('btn-log-slip')) el('btn-log-slip').innerHTML = `<span>${dict.btnSlip}</span>`;
+    if (el('btn-camera-hud')) el('btn-camera-hud').innerHTML = `<span>${dict.btnPhoto}</span>`;
+    if (el('btn-drive-settings')) el('btn-drive-settings').innerHTML = `<span>${dict.btnMore}</span>`;
+    if (el('btn-passby-still')) el('btn-passby-still').textContent = dict.passbyStill;
+    if (el('btn-passby-fixed')) el('btn-passby-fixed').textContent = dict.passbyFixed;
   }
 
   function showView(index, force = false) {
@@ -142,8 +171,12 @@ window.RimReaperCore = (function () {
     VIEWS.forEach((v, idx) => {
       const panel = el(`view-${v}`);
       const tab = el(`tab-${v}`);
-      if (panel) panel.classList.toggle('active-view', idx === state.currentViewIdx);
-      if (tab) tab.classList.toggle('active', idx === state.currentViewIdx);
+      const isActive = idx === state.currentViewIdx;
+      if (panel) panel.classList.toggle('active-view', isActive);
+      if (tab) {
+        tab.classList.toggle('active', isActive);
+        tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      }
     });
 
     if (viewName === 'radar' && window.RimReaperMaps) {
@@ -204,6 +237,8 @@ window.RimReaperCore = (function () {
 
       if (e.key === 'Escape') {
         toggleSettingsSheet(false);
+        const qrModal = el('qr-share-modal');
+        if (qrModal) qrModal.classList.remove('open');
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         prevSlide();
@@ -258,6 +293,8 @@ window.RimReaperCore = (function () {
     state,
     el,
     bind,
+    escapeHtml,
+    isSafeDataImage,
     updateClock,
     showToast,
     downloadTextFile,

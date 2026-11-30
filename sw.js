@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rim-reaper-nz-v2.6.5';
+const CACHE_NAME = 'rim-reaper-nz-v2.7.0';
 const TILE_CACHE_NAME = 'rim-reaper-nz-tiles-v1';
 
 const CORE_ASSETS = [
@@ -8,7 +8,9 @@ const CORE_ASSETS = [
   './remote.html',
   './logo.jpg',
   './manifest.json',
+  './css/leaflet.css',
   './css/styles.css',
+  './js/leaflet.min.js',
   './js/qrcode.min.js',
   './js/nz-councils.js',
   './js/db.js',
@@ -21,6 +23,13 @@ const CORE_ASSETS = [
   './js/report.js',
   './js/app.js'
 ];
+
+const OFFLINE_TILE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" fill="#060a10"/>
+  <path d="M0 64h256M0 128h256M0 192h256M64 0v256M128 0v256M192 0v256" stroke="#0d1b2a" stroke-width="1"/>
+  <rect width="256" height="256" fill="none" stroke="#13263b" stroke-width="1.5"/>
+  <text x="128" y="132" text-anchor="middle" fill="#1e3a56" font-family="monospace" font-size="10">OFFLINE VECTOR GRID</text>
+</svg>`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -59,12 +68,18 @@ self.addEventListener('fetch', (event) => {
         cache.match(event.request).then((cached) => {
           const networkFetch = fetch(event.request)
             .then((response) => {
-              if (response && response.status === 200) {
+              if (response && (response.status === 200 || response.type === 'opaque')) {
                 cache.put(event.request, response.clone());
               }
               return response;
             })
-            .catch(() => cached);
+            .catch(() => {
+              if (cached) return cached;
+              return new Response(OFFLINE_TILE_SVG, {
+                status: 200,
+                headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }
+              });
+            });
           return cached || networkFetch;
         })
       )
@@ -72,7 +87,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with offline cache fallback for app shell & static assets
+  // Network-first with offline cache fallback (ignoreSearch so ?v=2.7.0 hits precached CORE_ASSETS)
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
@@ -83,12 +98,12 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       })
       .catch(() =>
-        caches.match(event.request).then((cachedResponse) => {
+        caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
           if (cachedResponse) {
             return cachedResponse;
           }
           if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
+            return caches.match('./index.html', { ignoreSearch: true });
           }
           return new Response('Offline', { status: 503, statusText: 'Offline' });
         })

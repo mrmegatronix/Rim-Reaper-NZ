@@ -3,7 +3,14 @@
  */
 
 window.RimReaperReport = (function () {
-  const { el, state, showToast, downloadTextFile } = window.RimReaperCore;
+  const { el, state, showToast, downloadTextFile, escapeHtml } = window.RimReaperCore;
+
+  // Approximate WGS84 / NZGD2000 to NZTM2000 (Easting / Northing in meters, central meridian 173°E)
+  function wgs84ToNztm2000(lat, lon) {
+    const easting = Math.round(1600000 + (lon - 173.0) * 111320 * Math.cos((lat * Math.PI) / 180) * 0.9996);
+    const northing = Math.round(10000000 + lat * 110940 * 0.9996);
+    return `${easting}E, ${northing}N (NZTM2000 / NZGD2000)`;
+  }
 
   function getSelectedHazard() {
     return state.cachedHazards.find((h) => h.id === state.selectedHazardId) || state.cachedHazards[0];
@@ -19,6 +26,7 @@ window.RimReaperReport = (function () {
     });
 
     const mapsLink = `https://www.google.com/maps?q=${h.lat},${h.lon}`;
+    const nztmStr = wgs84ToNztm2000(h.lat, h.lon);
     const reportedDate = new Date(h.timestamp).toLocaleString('en-NZ');
 
     if (mode === 'email') {
@@ -38,6 +46,7 @@ window.RimReaperReport = (function () {
         `• NZ Left-Lane Side:  ${h.laneSide} — ${h.wheelTrack}`,
         `• Travel Bearing:     ${h.heading}° (${h.cardinal})`,
         `• WGS84 Coordinates:  ${h.lat.toFixed(6)}, ${h.lon.toFixed(6)} (±${h.accuracyM}m)`,
+        `• NZGD2000 / NZTM:    ${nztmStr}`,
         `• Google Maps Pin:    ${mapsLink}`,
         `• Estimated Size:     ${h.diameterCm}cm diameter × ${h.depthCm}cm depth`,
         `• Impact G-Force:     ${h.gForce} G (${h.confirmations} independent driver confirmations, ${h.confidenceScore}% confidence)`,
@@ -135,8 +144,8 @@ window.RimReaperReport = (function () {
       .map(
         (r, i) => `<tr>
         <td style="font-family:var(--font-mono);font-weight:800;">#${i + 1}</td>
-        <td>${r.name}</td>
-        <td>${r.contractor}</td>
+        <td>${escapeHtml(r.name)}</td>
+        <td>${escapeHtml(r.contractor)}</td>
         <td style="color:var(--accent-red);font-weight:800;">${r.open}</td>
         <td style="color:var(--accent-amber);font-weight:800;">${r.rimBenders}</td>
         <td style="color:var(--accent-green);font-weight:800;">${r.fixed}</td>
@@ -243,6 +252,58 @@ window.RimReaperReport = (function () {
     showToast('Downloaded Encrypted Offline Database Backup');
   }
 
+  function exportEml() {
+    const h = getSelectedHazard();
+    if (!h) return;
+    renderCouncilPreview('email');
+    const bodyText = el('council-export-preview') ? el('council-export-preview').textContent : '';
+    const eml = [
+      `To: ${h.authorityEmail}`,
+      `Cc: ${h.councillorEmail}`,
+      `Subject: [URGENT ROAD DEFECT] ${h.severity} ${h.hazardType} - ${h.roadName} (${h.rammRef})`,
+      `Date: ${new Date().toUTCString()}`,
+      `MIME-Version: 1.0`,
+      `Content-Type: text/plain; charset=UTF-8`,
+      ``,
+      bodyText
+    ].join('\r\n');
+    downloadTextFile(`Rim-Reaper-NZ-${h.id}.eml`, eml, 'message/rfc822');
+    showToast(`Downloaded ${h.id} Council Report (.EML)`);
+  }
+
+  function exportLeagueSummary() {
+    const byAuth = {};
+    state.cachedHazards.forEach((h) => {
+      const key = h.authorityName || 'Waka Kotahi NZTA';
+      if (!byAuth[key]) {
+        byAuth[key] = { name: key, open: 0, fixed: 0, rimBenders: 0, slaBreaches: 0, contractor: h.contractor };
+      }
+      if (h.status === 'Fixed') byAuth[key].fixed++;
+      else {
+        byAuth[key].open++;
+        if (h.severity === 'Rim Bender') byAuth[key].rimBenders++;
+        if (h.exportedAt && (Date.now() - h.exportedAt) / (1000 * 60 * 60) > (h.slaHours || 48)) {
+          byAuth[key].slaBreaches++;
+        }
+      }
+    });
+    const rows = Object.values(byAuth).sort((a, b) => b.open - a.open);
+    const lines = [
+      `================================================================================`,
+      `RIM-REAPER-NZ // NATIONAL COUNCIL & WAKA KOTAHI ACCOUNTABILITY LEAGUE REPORT`,
+      `Generated: ${new Date().toLocaleString('en-NZ')}`,
+      `================================================================================`,
+      `RANK | AUTHORITY                              | OPEN | CRIT | FIXED | SLA BREACH`,
+      `--------------------------------------------------------------------------------`,
+      ...rows.map(
+        (r, i) =>
+          `#${String(i + 1).padEnd(3)} | ${String(r.name).slice(0, 38).padEnd(38)} | ${String(r.open).padEnd(4)} | ${String(r.rimBenders).padEnd(4)} | ${String(r.fixed).padEnd(5)} | ${r.slaBreaches} overdue`
+      )
+    ];
+    downloadTextFile('Rim-Reaper-NZ-Council-League-Report.txt', lines.join('\n'), 'text/plain');
+    showToast('Exported National Council Accountability League Summary');
+  }
+
   const SHARE_TARGETS = {
     pwa: 'https://mrmegatronix.github.io/Rim-Reaper-NZ/',
     remote: 'https://mrmegatronix.github.io/Rim-Reaper-NZ/remote.html',
@@ -252,6 +313,29 @@ window.RimReaperReport = (function () {
 
   let activeReportQrTarget = 'pwa';
   let activeModalQrTarget = 'pwa';
+
+  function getTargetPayload(target) {
+    if (target === 'p2p') {
+      const h = getSelectedHazard();
+      if (h) {
+        const base = SHARE_TARGETS.pwa;
+        const p2pPayload = encodeURIComponent(
+          JSON.stringify({
+            id: h.id,
+            lat: h.lat,
+            lon: h.lon,
+            heading: h.heading,
+            severity: h.severity,
+            hazardType: h.hazardType,
+            roadName: h.roadName,
+            wheelTrack: h.wheelTrack
+          })
+        );
+        return `${base}?p2p=${p2pPayload}`;
+      }
+    }
+    return SHARE_TARGETS[target] || SHARE_TARGETS.pwa;
+  }
 
   function generateQrCode(url, containerEl) {
     if (!containerEl) return;
@@ -271,7 +355,7 @@ window.RimReaperReport = (function () {
   }
 
   function renderShareQr(target = 'pwa', isModal = false) {
-    const url = SHARE_TARGETS[target] || SHARE_TARGETS.pwa;
+    const url = getTargetPayload(target);
     if (isModal) {
       activeModalQrTarget = target;
       generateQrCode(url, el('modal-qr-code-box'));
@@ -284,7 +368,7 @@ window.RimReaperReport = (function () {
   }
 
   function copyShareLink(target = 'pwa') {
-    const url = SHARE_TARGETS[target] || SHARE_TARGETS.pwa;
+    const url = getTargetPayload(target);
     if (navigator.clipboard) {
       navigator.clipboard.writeText(url);
     }
@@ -292,7 +376,7 @@ window.RimReaperReport = (function () {
   }
 
   async function shareAppLink(target = 'pwa') {
-    const url = SHARE_TARGETS[target] || SHARE_TARGETS.pwa;
+    const url = getTargetPayload(target);
     if (navigator.share) {
       try {
         await navigator.share({
@@ -329,6 +413,8 @@ window.RimReaperReport = (function () {
     exportCsv,
     exportGeoJson,
     exportBackupDb,
+    exportEml,
+    exportLeagueSummary,
     renderShareQr,
     copyShareLink,
     shareAppLink,

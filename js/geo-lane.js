@@ -13,8 +13,11 @@ window.GeoLaneEngine = (function () {
   let currentProfile = 'Car';
   let gravelSuppression = false;
   let holidayPreset = false;
+  let batterySaver = false;
   let watchId = null;
   let simTimer = null;
+  let lastAutoBumpTime = 0;
+  let chatterTimestamps = [];
 
   // Default telemetry state (starts near SH1 Dome Valley so approaching hazards can be tested immediately)
   const state = {
@@ -189,6 +192,19 @@ window.GeoLaneEngine = (function () {
     const slips = corridorHazards.filter((h) => h.hazardType && h.hazardType.includes('Slip')).length;
     const wetHazards = corridorHazards.filter((h) => h.wetWeatherRisk).length;
 
+    let swissCheeseZones = 0;
+    const visitedClusterIds = new Set();
+    for (const h of corridorHazards) {
+      if (visitedClusterIds.has(h.id)) continue;
+      const cluster = corridorHazards.filter(
+        (m) => window.NZ_DATA.haversineMeters(h.lat, h.lon, m.lat, m.lon) <= 55
+      );
+      if (cluster.length >= 3) {
+        swissCheeseZones++;
+        cluster.forEach((c) => visitedClusterIds.add(c.id));
+      }
+    }
+
     return {
       origin,
       destination,
@@ -198,7 +214,8 @@ window.GeoLaneEngine = (function () {
       corridorHazards,
       rimBenders,
       slips,
-      wetHazards
+      wetHazards,
+      swissCheeseZones
     };
   }
 
@@ -233,10 +250,25 @@ window.GeoLaneEngine = (function () {
           state.wheelTrack = (acc.x || 0) < 0 ? 'Left Wheel Track (Verge Side)' : 'Right Wheel Track (Centerline Side)';
         }
 
+        const now = Date.now();
+        // Automatic unsealed gravel vibration detector (>12 medium oscillations within 1.5s)
+        if (totalG >= 1.35 && totalG < 2.2) {
+          chatterTimestamps.push(now);
+          chatterTimestamps = chatterTimestamps.filter((ts) => now - ts < 1500);
+        }
+        const autoGravelDetected = chatterTimestamps.length > 14;
+
         const profile = VEHICLE_PROFILES[currentProfile] || VEHICLE_PROFILES.Car;
         const threshold = holidayPreset ? profile.gThreshold * 0.85 : profile.gThreshold;
 
-        if (!gravelSuppression && state.speedKmh >= 15 && totalG >= threshold) {
+        if (
+          !gravelSuppression &&
+          !autoGravelDetected &&
+          state.speedKmh >= 15 &&
+          totalG >= threshold &&
+          now - lastAutoBumpTime >= 2500
+        ) {
+          lastAutoBumpTime = now;
           if (typeof autoBumpCallback === 'function') {
             autoBumpCallback(state.gForceZ, state.wheelTrack);
           }
@@ -574,12 +606,14 @@ window.GeoLaneEngine = (function () {
     return true;
   }
 
-  function setManualTelemetry(patch, onTick) {
+  function setManualTelemetry(patch, onTick, shouldBroadcast = true) {
     Object.assign(state, patch);
     state.cardinal = headingToCardinal(state.heading);
     state.isMoving = state.speedKmh > 10;
     if (typeof onTick === 'function') onTick(state);
-    window.RimReaperDB.broadcast('telemetry_override', state);
+    if (shouldBroadcast !== false) {
+      window.RimReaperDB.broadcast('telemetry_override', state);
+    }
   }
 
   function markGracePeriod(id) {
@@ -604,6 +638,12 @@ window.GeoLaneEngine = (function () {
       return holidayPreset;
     },
     isHolidayPreset: () => holidayPreset,
+    setBatterySaver: (val) => {
+      batterySaver = Boolean(val);
+      document.body.classList.toggle('battery-saver-dim', batterySaver);
+      return batterySaver;
+    },
+    isBatterySaver: () => batterySaver,
     computeBearing,
     headingToCardinal,
     computeBacktrackedLeftLanePosition,

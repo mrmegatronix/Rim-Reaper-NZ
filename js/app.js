@@ -36,7 +36,7 @@ window.RimReaperApp = (function () {
 
     window.RimReaperDB.onUpdate(async (type, payload) => {
       if (type === 'telemetry_override' && payload) {
-        window.GeoLaneEngine.setManualTelemetry(payload);
+        window.GeoLaneEngine.setManualTelemetry(payload, null, false);
       }
       state.cachedHazards = await window.RimReaperDB.getAllHazards();
       window.RimReaperDrive.refreshTelemetryAndHUD();
@@ -96,6 +96,8 @@ window.RimReaperApp = (function () {
       });
     };
     bind('map-device-location-bar', 'click', triggerLocateMe);
+    bind('map-loc-text', 'click', triggerLocateMe);
+    bind('btn-locate-me', 'click', triggerLocateMe);
 
     // Drive Simulator (Inside Settings Sheet & Desktop Side Panel)
     const toggleSimDrive = () => {
@@ -178,10 +180,17 @@ window.RimReaperApp = (function () {
         }
         showToast('🚫 ALL FAKE DATA PURGED — RUNNING 100% ON LIVE HARDWARE SENSORS');
       }
+      state.cachedHazards = await window.RimReaperDB.getAllHazards();
       window.RimReaperDrive.refreshTelemetryAndHUD();
-      if (window.RimReaperLog) window.RimReaperLog.renderLeagueTable();
+      if (window.RimReaperLog) {
+        window.RimReaperLog.renderReviewTable();
+        window.RimReaperLog.runCorridorScan();
+      }
+      if (window.RimReaperReport) {
+        window.RimReaperReport.renderLeagueTable();
+      }
       if (window.RimReaperMaps) {
-        window.RimReaperMaps.updateRadarMap();
+        window.RimReaperMaps.updateRadarMap(true);
         window.RimReaperMaps.renderReviewMapMarkers();
       }
     };
@@ -240,6 +249,16 @@ window.RimReaperApp = (function () {
       showToast(e.target.checked ? 'NZ Holiday Road Toll High-Alert Preset ACTIVE' : 'Standard Alert Sensitivity');
     });
 
+    bind('chk-battery-saver', 'change', (e) => {
+      window.GeoLaneEngine.setBatterySaver(e.target.checked);
+      showToast(e.target.checked ? '🔋 Battery Saver & Low-Glare Dimming ACTIVE' : 'Standard Power Mode');
+    });
+
+    bind('chk-large-text', 'change', (e) => {
+      document.body.classList.toggle('large-text-mode', Boolean(e.target.checked));
+      showToast(e.target.checked ? '🔎 Large-Text Accessibility Mode ACTIVE' : 'Standard Font Scale');
+    });
+
     // Audio, Haptic, Voice & Language Controls
     bind('btn-mute-audio', 'click', () => {
       const m = window.AudioRadar.setMuted(!window.AudioRadar.isMuted());
@@ -271,8 +290,16 @@ window.RimReaperApp = (function () {
     bind('btn-passby-still', 'click', () => window.RimReaperDrive.handlePassByResponse('StillThere'));
     bind('btn-passby-fixed', 'click', () => window.RimReaperDrive.handlePassByResponse('Fixed'));
 
-    // Mode 2: Review Filter, Manual Save, Scale Calculator & Camera Capture
+    // Mode 2: Review Filter, Column Sorting, Manual Save, Scale Calculator & Camera Capture
     bind('review-filter-select', 'change', window.RimReaperLog.renderReviewTable);
+    document.querySelectorAll('#view-review th[data-sort]').forEach((th) => {
+      th.addEventListener('click', () => {
+        const field = th.getAttribute('data-sort');
+        if (field && window.RimReaperLog.setSortField) {
+          window.RimReaperLog.setSortField(field);
+        }
+      });
+    });
     bind('btn-manual-save', 'click', window.RimReaperLog.saveManualEntry);
     bind('btn-calc-scale', 'click', window.RimReaperLog.estimateReferenceScale);
 
@@ -284,12 +311,39 @@ window.RimReaperApp = (function () {
       state.cameraCaptureSource = 'review';
       if (el('camera-file-input')) el('camera-file-input').click();
     });
+    bind('btn-camera-after', 'click', () => {
+      state.cameraCaptureSource = 'after';
+      if (el('camera-file-input')) el('camera-file-input').click();
+    });
     bind('camera-file-input', 'change', async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const dataUrl = await window.RimReaperLog.compressCameraImage(file);
+
+      if (state.cameraCaptureSource === 'after') {
+        if (el('review-photo-box')) el('review-photo-box').style.display = 'flex';
+        if (el('review-after-photo-wrap')) el('review-after-photo-wrap').style.display = 'flex';
+        if (el('review-after-photo-preview')) el('review-after-photo-preview').src = dataUrl;
+        if (state.selectedHazardId) {
+          await window.RimReaperDB.updateHazard(state.selectedHazardId, {
+            afterPhotoDataUrl: dataUrl,
+            status: 'Fixed',
+            fixedAt: Date.now()
+          });
+          state.cachedHazards = await window.RimReaperDB.getAllHazards();
+          window.RimReaperLog.renderReviewTable();
+          window.RimReaperDrive.refreshTelemetryAndHUD();
+          showToast(`✅ After-Repair Photo Attached & ${state.selectedHazardId} Marked Fixed!`);
+        }
+        e.target.value = '';
+        return;
+      }
+
       state.pendingPhotoDataUrl = dataUrl;
-      if (el('review-photo-preview')) el('review-photo-preview').src = dataUrl;
+      if (el('review-photo-preview')) {
+        el('review-photo-preview').src = dataUrl;
+        el('review-photo-preview').style.display = 'block';
+      }
       if (el('review-photo-box')) el('review-photo-box').style.display = 'flex';
 
       if (state.cameraCaptureSource === 'hud') {
@@ -333,7 +387,32 @@ window.RimReaperApp = (function () {
     bind('btn-send-mailto', 'click', window.RimReaperReport.sendMailtoCouncil);
     bind('btn-export-csv', 'click', window.RimReaperReport.exportCsv);
     bind('btn-export-geojson', 'click', window.RimReaperReport.exportGeoJson);
+    bind('btn-export-eml', 'click', window.RimReaperReport.exportEml);
+    bind('btn-export-league', 'click', window.RimReaperReport.exportLeagueSummary);
+    bind('btn-export-srt-report', 'click', window.RimReaperLog.downloadDashcamSRT);
     bind('btn-backup-db', 'click', window.RimReaperReport.exportBackupDb);
+    bind('btn-restore-db', 'click', () => {
+      if (el('restore-db-file-input')) el('restore-db-file-input').click();
+    });
+    bind('restore-db-file-input', 'change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const txt = await file.text();
+        const parsed = JSON.parse(txt);
+        const count = await window.RimReaperDB.importBackupBundle(parsed);
+        state.cachedHazards = await window.RimReaperDB.getAllHazards();
+        state.selectedHazardId = state.cachedHazards[0] ? state.cachedHazards[0].id : null;
+        window.RimReaperDrive.refreshTelemetryAndHUD();
+        window.RimReaperLog.renderReviewTable();
+        window.RimReaperReport.renderCouncilPreview('email');
+        window.RimReaperReport.renderLeagueTable();
+        showToast(`✅ Restored ${count} Hazards from Backup Bundle`);
+      } catch (err) {
+        showToast(`Restore Failed: ${err.message || 'Invalid backup file'}`);
+      }
+      e.target.value = '';
+    });
 
     // QR Code Share Suite & Modal Controls
     bind('btn-open-share', 'click', () => window.RimReaperReport.openShareModal('pwa'));
@@ -388,7 +467,34 @@ window.RimReaperApp = (function () {
 
     window.RimReaperDrive.refreshTelemetryAndHUD();
 
-    // Automatic 15s Pothole Radar Self-Test & Auto-Open 3D Split Map Mode
+    // Parse PWA Shortcut & P2P QR Share Query Parameters
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('p2p')) {
+      try {
+        const p2pObj = JSON.parse(params.get('p2p'));
+        await window.RimReaperDB.importBackupBundle(p2pObj);
+        state.cachedHazards = await window.RimReaperDB.getAllHazards();
+        window.RimReaperDrive.refreshTelemetryAndHUD();
+        showToast(`📡 P2P Hazard Synced: ${p2pObj.id || 'New Hazard'}`);
+      } catch (e) {}
+    }
+
+    if (params.has('view')) {
+      const vIdx = parseInt(params.get('view'), 10);
+      if (!isNaN(vIdx) && vIdx >= 0 && vIdx < VIEWS.length) {
+        window.RimReaperDrive.dismissSplashIntoSplitMap();
+        showView(vIdx, true);
+        return;
+      }
+    }
+
+    if (params.get('action') === 'quicklog') {
+      window.RimReaperDrive.dismissSplashIntoSplitMap();
+      await window.RimReaperDrive.handleQuickLog('Rim Bender', 'PWA Home Screen Shortcut');
+      return;
+    }
+
+    // Automatic 10s Pothole Radar Self-Test & Auto-Open 3D Split Map Mode
     window.RimReaperDrive.runBootSequence(false);
   }
 

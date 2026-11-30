@@ -1990,7 +1990,7 @@ textarea.input-field {
   }
 
   #view-council.active-view {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.15fr 0.78fr 1.07fr;
   }
 
   .panel-card.radar-side-panel,
@@ -2152,4 +2152,21 @@ textarea.input-field {
   flex-direction: column;
   gap: 14px;
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9);
+}
+
+tr.selected-row td {
+  background: rgba(6, 182, 212, 0.14);
+  border-bottom-color: var(--accent-cyan);
+}
+
+body.battery-saver-dim .radar-3d-stage {
+  filter: brightness(72%) contrast(94%);
+}
+
+body.large-text-mode th,
+body.large-text-mode td,
+body.large-text-mode .btn,
+body.large-text-mode .input-field,
+body.large-text-mode .export-preview {
+  font-size: 13.5px !important;
 }
