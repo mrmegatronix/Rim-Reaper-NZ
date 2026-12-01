@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#06080d" />
+  <title>codebynikko — Developer Studio &amp; Rim-Reaper-NZ Engineering</title>
+  <link rel="icon" type="image/jpeg" href="./codebynikko-logo.jpg" />
+  <link rel="apple-touch-icon" href="./codebynikko-logo.jpg" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.9.0" />
+  <style>
+    .dev-hero-card {
+      align-items: center;
+      text-align: center;
+      justify-content: center;
+      gap: 14px;
+      background: radial-gradient(circle at top, rgba(6, 182, 212, 0.14), rgba(10, 14, 22, 0.96) 65%);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .dev-logo-frame {
+      width: clamp(148px, 34vw, 220px);
+      height: clamp(148px, 34vw, 220px);
+      border-radius: 24px;
+      object-fit: cover;
+      border: 2px solid rgba(0, 255, 136, 0.45);
+      box-shadow: 0 20px 55px -10px rgba(0, 0, 0, 0.9), 0 0 36px rgba(6, 182, 212, 0.25);
+    }
+    .dev-brand-heading {
+      font-family: var(--font-mono);
+      font-size: clamp(24px, 5vw, 34px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, #00c4ff 0%, #00ff88 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .dev-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .dev-chip {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+    .dev-feature-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .dev-feature-item {
+      background: rgba(8, 12, 20, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .dev-feature-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent-cyan);
+    }
+    .dev-feature-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      white-space: normal;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell companion-shell">
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <img src="./codebynikko-logo.jpg" alt="codebynikko Logo" class="brand-logo-img" style="border-color:var(--accent-cyan);box-shadow:0 0 12px rgba(6,182,212,0.4);" />
+        <div class="brand-title">codebynikko // DEV STUDIO</div>
+        <span class="pair-pill-btn paired-active"><span class="pair-status-dot"></span><span>AOTEAROA NZ</span></span>
+      </div>
+      <div class="top-controls">
+        <a href="./index.html" class="btn btn-primary" style="text-decoration:none;">🚘 3D / LANES HUD</a>
+        <a rel="noopener noreferrer" href="./remote.html" target="_blank" class="btn btn-amber" style="text-decoration:none;">🕹️ REMOTE</a>
+        <a rel="noopener noreferrer" href="./admin.html" target="_blank" class="btn" style="text-decoration:none;">🛠️ ADMIN</a>
+        <div class="hud-clock" id="dev-clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <section class="view-panel active-view remote-view-grid">
+        <!-- Left Column: codebynikko Brand Identity & Live Links -->
+        <div class="panel-card dev-hero-card">
+          <img src="./codebynikko-logo.jpg" alt="codebynikko Developer Logo" class="dev-logo-frame" />
+          <h1 class="dev-brand-heading">codebynikko</h1>
+          <div style="font-family:var(--font-mono);font-size:12px;color:var(--accent-amber);font-weight:800;letter-spacing:1px;">
+            AUTOMOTIVE TELEMETRY • OFFLINE-FIRST PWAs • FULL-STACK SYSTEMS
+          </div>
+          <p class="wrap-text" style="max-width:460px;font-size:13px;color:var(--text-secondary);">
+            Designed and engineered in Aotearoa New Zealand for Canterbury, Waimate District, and nationwide highway resilience. Built with zero-bloat vanilla web standards, real-road OSRM routing, Web Audio synthesis, and offline IndexedDB persistence.
+          </p>
+
+          <div class="dev-badge-row">
+            <span class="dev-chip" style="border-color:#00c4ff;color:#00c4ff;">📍 1 Daniels Rd, Christchurch</span>
+            <span class="dev-chip" style="border-color:#00ff88;color:#00ff88;">🛣️ Waimate &amp; SH82 / SH1 Ready</span>
+            <span class="dev-chip" style="border-color:#f59e0b;color:#f59e0b;">⚡ Zero-Dependency PWA</span>
+            <span class="dev-chip">🔐 6-Digit PIN Co-Pilot Sync</span>
+          </div>
+
+          <div class="control-row" style="flex-wrap:wrap;justify-content:center;margin-top:8px;">
+            <a href="./index.html" class="btn btn-primary" style="text-decoration:none;padding:10px 16px;">🚘 LAUNCH RIM-REAPER-NZ</a>
+            <a rel="noopener noreferrer" href="https://github.com/mrmegatronix/Rim-Reaper-NZ" target="_blank" class="btn btn-success" style="text-decoration:none;padding:10px 16px;">💻 GITHUB REPOSITORY</a>
+          </div>
+        </div>
+
+        <!-- Right Column: Engineering Architecture & Project Portfolio -->
+        <div class="panel-card">
+          <div class="card-header">
+            <span class="card-title">⚡ RIM-REAPER-NZ ENGINEERING STACK BY codebynikko</span>
+          </div>
+
+          <div class="dev-feature-list">
+            <div class="dev-feature-item">
+              <span class="dev-feature-title">🚘 3D / LANES PERSPECTIVE HUD</span>
+              <span class="dev-feature-desc">Tilted 3D Leaflet road stage paired with real-time NZ Keep-Left Lane vector overlays, dynamic crater avoidance beams, and road-locked OSRM vehicle traversal.</span>
+            </div>
+            <div class="dev-feature-item">
+              <span class="dev-feature-title">🎙️ HANDS-FREE VOICE &amp; WEB AUDIO</span>
+              <span class="dev-feature-desc">Default-on continuous NZ English voice triggers, Geiger-counter proximity alerts, and zero-file Web Audio API radar sweep synthesis.</span>
+            </div>
+            <div class="dev-feature-item">
+              <span class="dev-feature-title">🔐 6-DIGIT PIN CO-PILOT SYNC</span>
+              <span class="dev-feature-desc">Multi-transport driver-to-passenger live pairing built to the pin-coded-access standard over cloud pub/sub SSE + local BroadcastChannel.</span>
+            </div>
+            <div class="dev-feature-item">
+              <span class="dev-feature-title">🏛️ 67 NZ COUNCILS + WAKA KOTAHI</span>
+              <span class="dev-feature-desc">Offline jurisdiction resolver covering Waimate District, Christchurch City, all 67 Territorial Authorities, SH1–SH94 RAMM RS/RP referencing, and TREIS roadworks.</span>
+            </div>
+          </div>
+
+          <div class="nz-lane-diagram" style="margin-top:auto;">
+            <span class="hud-metric-label" style="color:var(--accent-cyan);">ACTIVE DEPLOYMENT ENDPOINTS</span>
+            <div class="control-row" style="flex-wrap:wrap;">
+              <a rel="noopener noreferrer" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/" target="_blank" class="btn" style="text-decoration:none;">🌐 Live PWA</a>
+              <a rel="noopener noreferrer" href="./remote.html" target="_blank" class="btn" style="text-decoration:none;">🕹️ Passenger Remote</a>
+              <a rel="noopener noreferrer" href="./admin.html" target="_blank" class="btn" style="text-decoration:none;">🛠️ Contractor Ops Admin</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <div class="nowrap">CRAFTED BY codebynikko • AOTEAROA NEW ZEALAND • RIM-REAPER-NZ SUITE</div>
+      <div class="kbd-hint">
+        <span><kbd>↑</kbd> Radar HUD</span>
+        <span><kbd>A</kbd> Admin</span>
+        <span><kbd>R</kbd> Remote</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      function tickClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        const node = document.getElementById('dev-clock');
+        if (node) {
+          node.innerHTML = hh + '<span class="blink-colon">:</span>' + mm + '<span class="blink-colon">:</span>' + ss;
+        }
+      }
+      setInterval(tickClock, 1000);
+      tickClock();
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+        if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.target.isContentEditable) return;
+        if (e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          window.open('admin.html', '_blank');
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          window.open('remote.html', '_blank');
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          window.location.href = './index.html';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

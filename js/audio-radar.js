@@ -11,6 +11,7 @@ window.AudioRadar = (function () {
   let lastBeepTime = 0;
   let voiceRecognizer = null;
   let voiceActive = false;
+  let voiceDesired = true; // Voice trigger & announcements default ON
 
   function ensureContext() {
     if (!ctx) {
@@ -266,17 +267,46 @@ window.AudioRadar = (function () {
       voiceRecognizer.onerror = () => {
         voiceActive = false;
       };
+      voiceRecognizer.onend = () => {
+        voiceActive = false;
+        if (voiceDesired) {
+          setTimeout(() => {
+            if (voiceDesired && !voiceActive) {
+              try {
+                voiceRecognizer.start();
+                voiceActive = true;
+              } catch (e) {}
+            }
+          }, 900);
+        }
+      };
     }
   }
 
+  function ensureVoiceArmed() {
+    if (!voiceRecognizer || !voiceDesired || voiceActive) return voiceActive;
+    try {
+      voiceRecognizer.start();
+      voiceActive = true;
+    } catch (e) {
+      voiceActive = false;
+    }
+    return voiceActive;
+  }
+
   function toggleVoiceTrigger() {
-    if (!voiceRecognizer) return false;
-    if (voiceActive) {
+    if (!voiceRecognizer) {
+      voiceDesired = !voiceDesired;
+      return voiceDesired;
+    }
+    if (voiceDesired || voiceActive) {
+      voiceDesired = false;
       try {
         voiceRecognizer.stop();
       } catch (e) {}
       voiceActive = false;
     } else {
+      voiceDesired = true;
       try {
         voiceRecognizer.start();
         voiceActive = true;
@@ -284,7 +314,7 @@ window.AudioRadar = (function () {
         voiceActive = false;
       }
     }
-    return voiceActive;
+    return voiceDesired;
   }
 
   function setMuted(val) {
@@ -310,12 +340,14 @@ window.AudioRadar = (function () {
     playLogConfirmationTone,
     speakAnnouncement,
     initHandsFreeTriggers,
+    ensureVoiceArmed,
     toggleVoiceTrigger,
     setMuted,
     setHapticOnly,
     setLanguage,
     isMuted: () => muted,
     isHapticOnly: () => hapticOnly,
-    isVoiceActive: () => voiceActive
+    isVoiceActive: () => voiceActive,
+    isVoiceDesired: () => voiceDesired
   };
 })();

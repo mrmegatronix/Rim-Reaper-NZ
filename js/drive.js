@@ -28,14 +28,9 @@ window.RimReaperDrive = (function () {
   function runBootSequence(reopenSplash = false) {
     toggleSettingsSheet(false);
     window.GeoLaneEngine.requestMobileHardwarePermissions();
-    window.GeoLaneEngine.locateMeNow((res) => {
-      if (res && res.ok && window.RimReaperMaps) {
-        window.RimReaperMaps.focusDeviceLocationOnMap(false, true);
-      }
-      if (res && res.httpsRequired && el('btn-https-switch')) {
-        el('btn-https-switch').style.display = 'inline-flex';
-      }
-    });
+    if (!window.isSecureContext && el('btn-https-switch')) {
+      el('btn-https-switch').style.display = 'inline-flex';
+    }
 
     const splashEl = el('boot-splash-screen');
     if (reopenSplash && splashEl) {
@@ -558,7 +553,65 @@ window.RimReaperDrive = (function () {
       const is3dCockpit = splitWrap && splitWrap.classList.contains('mode-3d-cockpit');
 
       if (is3dCockpit) {
-        // Dynamic Lane Guidance Trajectory Beam in 3D Cockpit
+        // 3D / Lanes Perspective NZ Keep-Left Overlay over 3D Road Map
+        const laneTopY = h * 0.42;
+        const laneTopHalfW = w * 0.11;
+        const laneBotHalfW = w * 0.41;
+
+        ctx.fillStyle = 'rgba(0, 245, 140, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(cx - laneTopHalfW, laneTopY);
+        ctx.lineTo(cx, laneTopY);
+        ctx.lineTo(cx, bottomY);
+        ctx.lineTo(cx - laneBotHalfW, bottomY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Left Verge Neon Edge
+        ctx.strokeStyle = 'rgba(0, 245, 140, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - laneTopHalfW, laneTopY);
+        ctx.lineTo(cx - laneBotHalfW, bottomY);
+        ctx.stroke();
+
+        // Opposing Lane Subtle Right Edge
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + laneTopHalfW, laneTopY);
+        ctx.lineTo(cx + laneBotHalfW, bottomY);
+        ctx.stroke();
+
+        // NZ Yellow Dashed Centerline
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(cx, laneTopY);
+        ctx.lineTo(cx, bottomY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Distance Gates (100m & 250m)
+        [
+          { frac: 0.74, label: '100m' },
+          { frac: 0.42, label: '250m' }
+        ].forEach((m) => {
+          const y = laneTopY + (bottomY - laneTopY) * m.frac;
+          const halfW = laneTopHalfW + (laneBotHalfW - laneTopHalfW) * m.frac;
+          ctx.strokeStyle = 'rgba(0, 212, 255, 0.24)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfW, y);
+          ctx.lineTo(cx + halfW, y);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(0, 212, 255, 0.8)';
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(m.label, cx - halfW + 6, y - 4);
+        });
+
+        // Dynamic Lane Guidance Trajectory Beam in 3D / Lanes View
         const scan = window.GeoLaneEngine.scanApproachingHazards(state.cachedHazards);
         let laneBiasX = 0;
         let alertLabel = '';
@@ -572,12 +625,12 @@ window.RimReaperDrive = (function () {
           }
         }
 
-        const guideY1 = h * 0.65;
-        const guideY2 = h * 0.94;
-        const startX = cx - (w * 0.16);
-        const endX = cx - (w * 0.06) + laneBiasX;
+        const guideY1 = h * 0.62;
+        const guideY2 = h * 0.92;
+        const startX = cx - w * 0.17;
+        const endX = cx - w * 0.06 + laneBiasX;
 
-        ctx.strokeStyle = laneBiasX !== 0 ? 'rgba(0, 212, 255, 0.75)' : 'rgba(0, 245, 140, 0.45)';
+        ctx.strokeStyle = laneBiasX !== 0 ? 'rgba(0, 212, 255, 0.85)' : 'rgba(0, 245, 140, 0.65)';
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.moveTo(startX, guideY2);

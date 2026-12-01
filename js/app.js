@@ -60,20 +60,35 @@ window.RimReaperApp = (function () {
     bind('settings-sheet-backdrop', 'click', () => toggleSettingsSheet(false));
 
     // Splash Screen Power-On & Replay Boot
-    bind('btn-splash-boot', 'click', () => window.RimReaperDrive.dismissSplashIntoSplitMap());
-    bind('splash-logo-img', 'click', () => window.RimReaperDrive.dismissSplashIntoSplitMap());
+    bind('btn-splash-boot', 'click', () => {
+      if (window.AudioRadar && window.AudioRadar.ensureVoiceArmed) window.AudioRadar.ensureVoiceArmed();
+      window.RimReaperDrive.dismissSplashIntoSplitMap();
+    });
+    bind('splash-logo-img', 'click', () => {
+      if (window.AudioRadar && window.AudioRadar.ensureVoiceArmed) window.AudioRadar.ensureVoiceArmed();
+      window.RimReaperDrive.dismissSplashIntoSplitMap();
+    });
     bind('btn-boot-sweep', 'click', () => window.RimReaperDrive.runBootSequence(true));
 
-    // Transparent tap anywhere on splash unlocks mobile Web Audio & permissions without interrupting 15s countdown
+    // Transparent tap anywhere on splash unlocks mobile Web Audio, voice recognition & permissions
     const splashScreen = el('boot-splash-screen');
     if (splashScreen) {
       splashScreen.addEventListener('pointerdown', () => {
         if (window.AudioRadar && window.AudioRadar.ensureContext) window.AudioRadar.ensureContext();
+        if (window.AudioRadar && window.AudioRadar.ensureVoiceArmed) window.AudioRadar.ensureVoiceArmed();
         if (window.GeoLaneEngine && window.GeoLaneEngine.requestMobileHardwarePermissions) {
           window.GeoLaneEngine.requestMobileHardwarePermissions();
         }
       }, { passive: true });
     }
+    document.addEventListener(
+      'pointerdown',
+      () => {
+        if (window.AudioRadar && window.AudioRadar.ensureContext) window.AudioRadar.ensureContext();
+        if (window.AudioRadar && window.AudioRadar.ensureVoiceArmed) window.AudioRadar.ensureVoiceArmed();
+      },
+      { once: true, passive: true }
+    );
 
     // Single Map/3D-Lane/Split Cycle Button on Map Corner
     bind('btn-cycle-view', 'click', () => window.RimReaperMaps.cycleRadarViewMode());
@@ -105,7 +120,7 @@ window.RimReaperApp = (function () {
         showToast('Fake data & simulation disabled. Re-enable in Settings to run simulator.');
         return;
       }
-      const corridor = el('sim-corridor-select') ? el('sim-corridor-select').value : 'SH1-DOME';
+      const corridor = el('sim-corridor-select') ? el('sim-corridor-select').value : 'CHCH-DANIELS';
       const active = window.GeoLaneEngine.toggleDriveSimulation(corridor, () => {
         window.RimReaperDrive.refreshTelemetryAndHUD();
       });
@@ -151,7 +166,7 @@ window.RimReaperApp = (function () {
           badge.className = 'status-pill stat-unreported';
         }
         if (note) {
-          note.textContent = 'Purges all 11 seed demo potholes, stops test drive simulation, and runs 100% on live physical GPS and motion sensors.';
+          note.textContent = 'Purges all 15 seed demo potholes, stops test drive simulation, and runs 100% on live physical GPS and motion sensors.';
         }
         if (simBtn) {
           simBtn.textContent = '▶ SIMULATE NZ DRIVE';
@@ -550,11 +565,19 @@ window.RimReaperApp = (function () {
       });
     }
 
-    // Initialize Sensors & Hands-Free Media/Voice Triggers
+    // Initialize Sensors & Hands-Free Media/Voice Triggers (Voice Default ON)
     window.AudioRadar.initHandsFreeTriggers({
       onQuickLog: (sev, src, hType) => window.RimReaperDrive.handleQuickLog(sev, src, hType),
       onPassByVerify: (choice) => window.RimReaperDrive.handlePassByResponse(choice)
     });
+    if (window.AudioRadar.ensureVoiceArmed) {
+      window.AudioRadar.ensureVoiceArmed();
+    }
+    if (el('btn-voice-trigger') && window.AudioRadar.isVoiceDesired) {
+      const voiceOn = window.AudioRadar.isVoiceDesired();
+      el('btn-voice-trigger').textContent = voiceOn ? '🎙️ VOICE: ON' : '🎙️ VOICE LOG';
+      el('btn-voice-trigger').className = voiceOn ? 'btn btn-primary' : 'btn';
+    }
     window.GeoLaneEngine.startSensors(
       () => window.RimReaperDrive.refreshTelemetryAndHUD(),
       (gForce, track) => {

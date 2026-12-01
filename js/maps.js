@@ -17,9 +17,9 @@ window.RimReaperMaps = (function () {
   let plannerRouteLayer = null;
 
   const VIEW_MODES = [
-    { cls: 'mode-3d-cockpit', label: '🚘 3D COCKPIT', icon: '🚘' },
-    { cls: 'mode-map-only', label: '🗺️ 2D MAP', icon: '🗺️' },
-    { cls: 'split-map-radar', label: '⚡ DUAL VIEW', icon: '⚡' }
+    { cls: 'mode-3d-cockpit', label: '🚘 3D / LANES', icon: '🚘' },
+    { cls: 'split-map-radar', label: '⚡ DUAL LANES', icon: '⚡' },
+    { cls: 'mode-map-only', label: '🗺️ 2D MAP', icon: '🗺️' }
   ];
   let viewModeIdx = 0;
 
@@ -392,27 +392,41 @@ window.RimReaperMaps = (function () {
     radarMap.setView([centerLat, centerLon], targetZoom, { animate: false });
     radarConeLayer.clearLayers();
 
-    // Projected course guidance line (480m ahead along heading)
-    const endLat = t.lat + (480 * Math.cos(rad)) / 111320;
-    const endLon = t.lon + (480 * Math.sin(rad)) / (111320 * Math.cos((t.lat * Math.PI) / 180));
+    // Draw actual road-following corridor polyline when active, else short ahead indicator along road heading
+    if (Array.isArray(t.activeRoutePath) && t.activeRoutePath.length >= 2) {
+      window.L.polyline(t.activeRoutePath, {
+        color: '#00d4ff',
+        weight: 8,
+        opacity: 0.32,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(radarConeLayer);
 
-    // Outer cyan guidance glow beam
-    window.L.polyline(
-      [
-        [t.lat, t.lon],
-        [endLat, endLon]
-      ],
-      { color: '#00d4ff', weight: 8, opacity: 0.35, lineCap: 'round' }
-    ).addTo(radarConeLayer);
-
-    // Inner bright neon green dashed track line
-    window.L.polyline(
-      [
-        [t.lat, t.lon],
-        [endLat, endLon]
-      ],
-      { color: '#00f58c', weight: 3.5, dashArray: '10, 8', lineCap: 'round' }
-    ).addTo(radarConeLayer);
+      window.L.polyline(t.activeRoutePath, {
+        color: '#00f58c',
+        weight: 3.5,
+        dashArray: '10, 8',
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(radarConeLayer);
+    } else {
+      const endLat = t.lat + (120 * Math.cos(rad)) / 111320;
+      const endLon = t.lon + (120 * Math.sin(rad)) / (111320 * Math.cos((t.lat * Math.PI) / 180));
+      window.L.polyline(
+        [
+          [t.lat, t.lon],
+          [endLat, endLon]
+        ],
+        { color: '#00d4ff', weight: 7, opacity: 0.3, lineCap: 'round' }
+      ).addTo(radarConeLayer);
+      window.L.polyline(
+        [
+          [t.lat, t.lon],
+          [endLat, endLon]
+        ],
+        { color: '#00f58c', weight: 3, dashArray: '8, 8', lineCap: 'round' }
+      ).addTo(radarConeLayer);
+    }
 
     // GPS Navigation Arrow Puck
     const puckHtml = `
@@ -544,6 +558,25 @@ window.RimReaperMaps = (function () {
       ],
       { color: '#00d4ff', weight: 4, dashArray: '10, 6' }
     ).addTo(plannerRouteLayer);
+
+    // Upgrade straight corridor preview to actual OSRM road route when online
+    fetch(
+      `https://router.project-osrm.org/route/v1/driving/${orig.lon},${orig.lat};${dest.lon},${dest.lat}?overview=simplified&geometries=geojson`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && data.routes && data.routes[0] && data.routes[0].geometry) {
+          const roadLatLngs = data.routes[0].geometry.coordinates.map((c) => [c[1], c[0]]);
+          if (plannerRouteLayer.hasLayer(routeLine)) {
+            routeLine.setLatLngs(roadLatLngs);
+            routeLine.setStyle({ dashArray: null, color: '#00f58c', weight: 4.5, opacity: 0.9 });
+            try {
+              plannerMap.fitBounds(routeLine.getBounds().pad(0.18));
+            } catch (e) {}
+          }
+        }
+      })
+      .catch(() => {});
 
     window.L.circleMarker([orig.lat, orig.lon], {
       radius: 8,

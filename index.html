@@ -12,8 +12,8 @@
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
   <link rel="apple-touch-icon" href="./logo.jpg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=2.7.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=2.7.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=2.9.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.9.0" />
 </head>
 <body>
   <!-- Hidden Rear Smartphone Camera Input for Instant Pothole Evidence Capture -->
@@ -81,7 +81,7 @@
           <div class="control-row" style="flex-wrap:wrap;">
             <button id="btn-mute-audio" class="btn">🔊 AUDIO ON</button>
             <button id="btn-haptic-mode" class="btn">📳 HAPTIC+AUDIO</button>
-            <button id="btn-voice-trigger" class="btn">🎙️ VOICE LOG</button>
+            <button id="btn-voice-trigger" class="btn btn-primary">🎙️ VOICE: ON</button>
             <button id="btn-boot-sweep" class="btn btn-amber">⚡ REPLAY BOOT</button>
           </div>
         </div>
@@ -131,14 +131,17 @@
             </button>
           </div>
           <div id="fake-data-status-note" style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);margin-top:5px;line-height:1.4;">
-            Purges all 11 seed demo potholes, stops test drive simulation, and runs 100% on live physical GPS and motion sensors.
+            Purges all 15 seed demo potholes, stops test drive simulation, and runs 100% on live physical GPS and motion sensors.
           </div>
         </div>
 
         <div class="nz-lane-diagram">
-          <span class="hud-metric-label" style="color:var(--accent-amber);">TEST MODE (NZ HIGHWAY SIMULATOR) &amp; LOG DEFAULTS</span>
+          <span class="hud-metric-label" style="color:var(--accent-amber);">TEST MODE (ROAD-LOCKED NZ SIMULATOR) &amp; LOG DEFAULTS</span>
           <div class="control-row">
             <select id="sim-corridor-select" class="input-field">
+              <option value="CHCH-DANIELS" selected>1 Daniels Rd → Main North Rd, Christchurch</option>
+              <option value="WAIMATE-TOWN">Waimate (Queen St) → SH82 Studholme → SH1 Makikihi</option>
+              <option value="WAIMATE-SH82">SH82 Waimate → Waihao Downs → Ikawai → Kurow</option>
               <option value="SH1-DOME">SH1 Dome Valley (Swiss Cheese Cluster)</option>
               <option value="SH1-DESERT">SH1 Desert Road Summit (Southbound)</option>
               <option value="SH73-OTIRA">SH73 Otira Viaduct / Arthur’s Pass</option>
@@ -171,19 +174,19 @@
           <div class="telemetry-grid">
             <div class="hud-metric-box">
               <span class="hud-metric-label">SPEED / HEADING</span>
-              <span class="hud-metric-value" style="font-size:14px;"><span id="sheet-speed-val">0 km/h</span> • <span id="sheet-heading-val">345° NNW</span></span>
+              <span class="hud-metric-value" style="font-size:14px;"><span id="sheet-speed-val">0 km/h</span> • <span id="sheet-heading-val">38° NE</span></span>
             </div>
             <div class="hud-metric-box">
               <span class="hud-metric-label">WGS84 / G-FORCE</span>
-              <span class="hud-metric-value" style="font-size:13px;"><span id="sheet-coords-val">-36.8485, 174.7633</span> (<span id="sheet-gforce-val">1.00 G</span>)</span>
+              <span class="hud-metric-value" style="font-size:13px;"><span id="sheet-coords-val">-43.4782, 172.6175</span> (<span id="sheet-gforce-val">1.00 G</span>)</span>
             </div>
             <div class="hud-metric-box">
               <span class="hud-metric-label">CORRIDOR &amp; RAMM</span>
-              <span id="sheet-road-badge" class="hud-metric-value" style="font-size:12px;color:var(--accent-cyan);">Locating...</span>
+              <span id="sheet-road-badge" class="hud-metric-value" style="font-size:12px;color:var(--accent-cyan);">1 Daniels Rd, Redwood, Christchurch</span>
             </div>
             <div class="hud-metric-box">
               <span class="hud-metric-label">AUTHORITY</span>
-              <span id="sheet-council-badge" class="hud-metric-value" style="font-size:12px;color:var(--accent-amber);">Waka Kotahi NZTA</span>
+              <span id="sheet-council-badge" class="hud-metric-value" style="font-size:12px;color:var(--accent-amber);">Christchurch City Council</span>
             </div>
           </div>
           <div class="telemetry-grid" style="grid-template-columns:repeat(3,1fr);">
@@ -219,6 +222,22 @@
           </div>
           <div id="offline-cache-status" style="font-family:var(--font-mono);font-size:11px;color:var(--accent-green);margin-top:4px;">
             100% Offline Capable: All road tiles automatically cached to phone memory for zero-cellular rural driving.
+          </div>
+        </div>
+
+        <!-- 6. Developer Studio: codebynikko -->
+        <div class="nz-lane-diagram" style="border:1px solid rgba(56, 189, 248, 0.35);background:rgba(56, 189, 248, 0.06);">
+          <div class="control-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <img src="./codebynikko-logo.jpg" alt="codebynikko Logo" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid rgba(56,189,248,0.5);flex-shrink:0;" />
+              <div style="display:flex;flex-direction:column;min-width:0;">
+                <span class="hud-metric-label" style="color:var(--accent-cyan);font-weight:900;">ENGINEERED BY CODEBYNIKKO</span>
+                <span class="nowrap" style="font-size:11px;color:var(--text-secondary);">Aotearoa Road Intelligence • Waimate &amp; Christchurch</span>
+              </div>
+            </div>
+            <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" class="btn btn-primary" style="text-decoration:none;">
+              ⚡ DEVELOPER PAGE
+            </a>
           </div>
         </div>
       </div>
@@ -287,7 +306,7 @@
         <div class="panel-card radar-side-panel">
           <div class="card-header">
             <span class="card-title">NZ LEFT-LANE TELEMETRY</span>
-            <div class="speed-limit-disc" id="hud-speed-limit" title="Corridor Speed Limit">100</div>
+            <div class="speed-limit-disc" id="hud-speed-limit" title="Corridor Speed Limit">50</div>
           </div>
 
           <div class="telemetry-grid">
@@ -297,11 +316,11 @@
             </div>
             <div class="hud-metric-box">
               <span class="hud-metric-label">COMPASS BEARING</span>
-              <span class="hud-metric-value" id="hud-heading-val">345° NNW</span>
+              <span class="hud-metric-value" id="hud-heading-val">38° NE</span>
             </div>
             <div class="hud-metric-box">
               <span class="hud-metric-label">WGS84 GPS FIX</span>
-              <span class="hud-metric-value" id="hud-coords-val" style="font-size:13px;">-36.8485, 174.7633</span>
+              <span class="hud-metric-value" id="hud-coords-val" style="font-size:13px;">-43.4782, 172.6175</span>
             </div>
             <div class="hud-metric-box">
               <span class="hud-metric-label">Z-AXIS IMPULSE</span>
@@ -312,7 +331,7 @@
           <div class="nz-lane-diagram">
             <div class="control-row" style="justify-content:space-between;">
               <span class="hud-metric-label" style="color:var(--accent-green);">KEEP-LEFT NZ VECTOR</span>
-              <span id="hud-lane-vector" class="status-pill stat-fixed">NNW-Bound Left-Hand Lane (LHL)</span>
+              <span id="hud-lane-vector" class="status-pill stat-fixed">NE-Bound Left-Hand Lane (LHL)</span>
             </div>
             <div class="carriageway-visual">
               <div class="lane-half lane-left-nz">
@@ -332,8 +351,8 @@
 
           <div class="hud-metric-box">
             <span class="hud-metric-label">ACTIVE CORRIDOR &amp; RAMM STATION</span>
-            <span class="hud-metric-value" id="hud-road-badge" style="font-size:13px;color:var(--accent-cyan);">Locating...</span>
-            <span class="hud-metric-label" id="hud-council-badge" style="color:var(--accent-amber);margin-top:2px;">Waka Kotahi NZ Transport Agency</span>
+            <span class="hud-metric-value" id="hud-road-badge" style="font-size:13px;color:var(--accent-cyan);">1 Daniels Rd, Redwood, Christchurch</span>
+            <span class="hud-metric-label" id="hud-council-badge" style="color:var(--accent-amber);margin-top:2px;">Christchurch City Council</span>
           </div>
         </div>
 
@@ -362,13 +381,13 @@
                   <div class="nav-hud-main-row">
                     <div class="nav-hud-speed-cluster">
                       <span id="minimal-speed-pill" class="minimal-hud-speed"><span id="min-speed-num">0</span> <small>KM/H</small></span>
-                      <div class="speed-limit-disc" id="nav-hud-speed-limit" title="Corridor Speed Limit">100</div>
+                      <div class="speed-limit-disc" id="nav-hud-speed-limit" title="Corridor Speed Limit">50</div>
                     </div>
 
                     <div class="nav-hud-guidance-cluster">
                       <div class="nav-hud-road-line">
-                        <span id="map-loc-text" class="nav-road-title" style="cursor:pointer;" title="Tap to Lock Real Device GPS Location">📍 LOCATING ROAD...</span>
-                        <span id="minimal-heading-pill" class="nav-heading-tag">345° NNW</span>
+                        <span id="map-loc-text" class="nav-road-title" style="cursor:pointer;" title="Tap to Lock Real Device GPS Location">📍 1 Daniels Rd, Redwood, Christchurch</span>
+                        <span id="minimal-heading-pill" class="nav-heading-tag">38° NE</span>
                       </div>
                       <div id="lane-guidance-instruction" class="nav-instruction-line">
                         STAY IN LEFT LANE • ROAD CLEAR
@@ -569,19 +588,19 @@
           <div class="telemetry-grid">
             <div>
               <label class="hud-metric-label">ROAD NAME OR STATE HIGHWAY</label>
-              <input id="man-road" class="input-field" value="SH1 Waikato Expressway (Northbound)" />
+              <input id="man-road" class="input-field" value="1 Daniels Road, Redwood, Christchurch" />
             </div>
             <div>
               <label class="hud-metric-label">TRAVEL HEADING (0°–360°)</label>
-              <input id="man-heading" type="number" class="input-field" value="340" />
+              <input id="man-heading" type="number" class="input-field" value="38" />
             </div>
             <div>
               <label class="hud-metric-label">LATITUDE (CLICK MAP OR TYPE)</label>
-              <input id="man-lat" type="number" step="0.0001" class="input-field" value="-37.5520" />
+              <input id="man-lat" type="number" step="0.0001" class="input-field" value="-43.4782" />
             </div>
             <div>
               <label class="hud-metric-label">LONGITUDE (CLICK MAP OR TYPE)</label>
-              <input id="man-lon" type="number" step="0.0001" class="input-field" value="175.1540" />
+              <input id="man-lon" type="number" step="0.0001" class="input-field" value="172.6175" />
             </div>
             <div>
               <label class="hud-metric-label">SEVERITY</label>
@@ -799,6 +818,12 @@
         <span><kbd>0</kbd> Freeze</span>
         <span><kbd>A</kbd> <a rel="noopener noreferrer" href="admin.html" target="_blank" style="color:var(--accent-cyan);text-decoration:none;">Ops Admin</a></span>
         <span><kbd>R</kbd> <a rel="noopener noreferrer" href="remote.html" target="_blank" style="color:var(--accent-amber);text-decoration:none;">Remote Co-Pilot</a></span>
+        <span style="display:inline-flex;align-items:center;gap:5px;">
+          <a rel="noopener noreferrer" href="codebynikko.html" target="_blank" style="display:inline-flex;align-items:center;gap:5px;color:var(--accent-green);text-decoration:none;font-weight:700;">
+            <img src="./codebynikko-logo.jpg" alt="codebynikko" style="width:16px;height:16px;border-radius:4px;object-fit:cover;" />
+            codebynikko
+          </a>
+        </span>
       </div>
     </footer>
   </div>
@@ -863,18 +888,19 @@
     </div>
   </div>
 
-  <script src="./js/leaflet.min.js?v=2.8.0"></script>
-  <script src="./js/qrcode.min.js?v=2.8.0"></script>
-  <script src="./js/nz-councils.js?v=2.8.0"></script>
-  <script src="./js/db.js?v=2.8.0"></script>
-  <script src="./js/pin-sync.js?v=2.8.0"></script>
-  <script src="./js/audio-radar.js?v=2.8.0"></script>
-  <script src="./js/geo-lane.js?v=2.8.0"></script>
-  <script src="./js/ui-core.js?v=2.8.0"></script>
-  <script src="./js/maps.js?v=2.8.0"></script>
-  <script src="./js/drive.js?v=2.8.0"></script>
-  <script src="./js/log.js?v=2.8.0"></script>
-  <script src="./js/report.js?v=2.8.0"></script>
-  <script src="./js/app.js?v=2.8.0"></script>
+  <script src="./js/leaflet.min.js?v=2.9.0"></script>
+  <script src="./js/qrcode.min.js?v=2.9.0"></script>
+  <script src="./js/nz-councils.js?v=2.9.0"></script>
+  <script src="./js/road-routes.js?v=2.9.0"></script>
+  <script src="./js/db.js?v=2.9.0"></script>
+  <script src="./js/pin-sync.js?v=2.9.0"></script>
+  <script src="./js/audio-radar.js?v=2.9.0"></script>
+  <script src="./js/geo-lane.js?v=2.9.0"></script>
+  <script src="./js/ui-core.js?v=2.9.0"></script>
+  <script src="./js/maps.js?v=2.9.0"></script>
+  <script src="./js/drive.js?v=2.9.0"></script>
+  <script src="./js/log.js?v=2.9.0"></script>
+  <script src="./js/report.js?v=2.9.0"></script>
+  <script src="./js/app.js?v=2.9.0"></script>
 </body>
 </html>

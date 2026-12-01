@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rim-Reaper-NZ — Passenger Co-Pilot &amp; Drive Telemetry Remote</title>
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
-  <link rel="stylesheet" href="./css/styles.css?v=2.8.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.9.0" />
 </head>
 <body>
   <div class="app-shell companion-shell">
@@ -106,27 +106,31 @@
           <div class="telemetry-grid">
             <div>
               <label class="hud-metric-label">SIMULATED SPEED (KM/H)</label>
-              <input id="rem-speed" type="range" min="0" max="115" value="92" class="input-field" />
-              <span id="rem-speed-lbl" class="hud-metric-value" style="color:var(--accent-green);">92 km/h</span>
+              <input id="rem-speed" type="range" min="0" max="115" value="50" class="input-field" />
+              <span id="rem-speed-lbl" class="hud-metric-value" style="color:var(--accent-green);">50 km/h</span>
             </div>
             <div>
               <label class="hud-metric-label">COMPASS HEADING (0°–360°)</label>
-              <input id="rem-heading" type="range" min="0" max="359" value="345" class="input-field" />
-              <span id="rem-heading-lbl" class="hud-metric-value">345° NNW</span>
+              <input id="rem-heading" type="range" min="0" max="359" value="38" class="input-field" />
+              <span id="rem-heading-lbl" class="hud-metric-value">38° NE</span>
             </div>
             <div>
               <label class="hud-metric-label">LATITUDE</label>
-              <input id="rem-lat" type="number" step="0.0002" value="-36.3652" class="input-field" />
+              <input id="rem-lat" type="number" step="0.0002" value="-43.4782" class="input-field" />
             </div>
             <div>
               <label class="hud-metric-label">LONGITUDE</label>
-              <input id="rem-lon" type="number" step="0.0002" value="174.6210" class="input-field" />
+              <input id="rem-lon" type="number" step="0.0002" value="172.6175" class="input-field" />
             </div>
           </div>
 
           <div>
             <label class="hud-metric-label">QUICK TELEPORT TO NZ CORRIDOR</label>
             <select id="rem-preset" class="input-field">
+              <option value="-43.4782,172.6175,38,1 Daniels Road, Redwood, Christchurch" selected>1 Daniels Road, Redwood, Christchurch (Default)</option>
+              <option value="-44.7335,171.0468,95,Waimate Town (Queen St / CBD)">Waimate Town (Queen St / CBD)</option>
+              <option value="-44.7735,171.0038,242,SH82 Waihao Downs (Waimate)">SH82 Waihao Downs (Waimate)</option>
+              <option value="-44.7392,171.1538,10,SH1 / SH82 Studholme Junction">SH1 / SH82 Studholme Junction (Waimate)</option>
               <option value="-36.3652,174.6210,345,SH1 Dome Valley (Northbound)">SH1 Dome Valley (Approaching 3-Crater Cluster)</option>
               <option value="-39.2935,175.7385,185,SH1 Desert Road (Southbound)">SH1 Desert Road Summit (Southbound)</option>
               <option value="-42.9052,171.5612,280,SH73 Otira Viaduct (Westbound)">SH73 Otira Viaduct / Arthur’s Pass</option>
@@ -146,14 +150,21 @@
       <div class="kbd-hint">
         <span><kbd>A</kbd> Ops Admin</span>
         <span><kbd>R</kbd> Remote</span>
+        <span>
+          <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" style="display:inline-flex;align-items:center;gap:4px;color:var(--accent-green);text-decoration:none;font-weight:700;">
+            <img src="./codebynikko-logo.jpg" alt="codebynikko" style="width:15px;height:15px;border-radius:4px;object-fit:cover;" />
+            codebynikko
+          </a>
+        </span>
       </div>
     </footer>
   </div>
 
-  <script src="./js/nz-councils.js?v=2.8.0"></script>
-  <script src="./js/db.js?v=2.8.0"></script>
-  <script src="./js/pin-sync.js?v=2.8.0"></script>
-  <script src="./js/geo-lane.js?v=2.8.0"></script>
+  <script src="./js/nz-councils.js?v=2.9.0"></script>
+  <script src="./js/road-routes.js?v=2.9.0"></script>
+  <script src="./js/db.js?v=2.9.0"></script>
+  <script src="./js/pin-sync.js?v=2.9.0"></script>
+  <script src="./js/geo-lane.js?v=2.9.0"></script>
   <script>
     (function () {
       function tickClock() {

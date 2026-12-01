@@ -4,7 +4,15 @@
 
 window.RimReaperCore = (function () {
   const VIEWS = ['radar', 'review', 'planner', 'council'];
-  const SIM_CORRIDORS = ['SH1-DOME', 'SH1-DESERT', 'SH73-OTIRA', 'SH2-REMUTAKA'];
+  const SIM_CORRIDORS = [
+    'CHCH-DANIELS',
+    'WAIMATE-TOWN',
+    'WAIMATE-SH82',
+    'SH1-DOME',
+    'SH1-DESERT',
+    'SH73-OTIRA',
+    'SH2-REMUTAKA'
+  ];
 
   const state = {
     currentViewIdx: 0,

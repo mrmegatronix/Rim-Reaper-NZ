@@ -19,25 +19,26 @@ window.GeoLaneEngine = (function () {
   let lastAutoBumpTime = 0;
   let chatterTimestamps = [];
 
-  // Default telemetry state (starts near SH1 Dome Valley so approaching hazards can be tested immediately)
+  // Default telemetry state — starts at 1 Daniels Road, Redwood, Christchurch
   const state = {
-    lat: -36.8485,
-    lon: 174.7633,
+    lat: -43.478197,
+    lon: 172.617501,
     speedKmh: 0,
-    heading: 345,
-    cardinal: 'NNW',
-    altitudeM: 42,
-    accuracyM: 4.1,
+    heading: 38,
+    cardinal: 'NE',
+    altitudeM: 18,
+    accuracyM: 3.5,
     gForceZ: 1.0,
     wheelTrack: 'Left Wheel Track (Verge Side)',
-    roadName: 'Locating Device Road Corridor...',
-    placeLabel: 'Locating Device...',
-    locationSource: 'Init',
+    roadName: '1 Daniels Road, Redwood, Christchurch',
+    placeLabel: '1 Daniels Road, Redwood, Christchurch',
+    locationSource: 'Default (1 Daniels Rd)',
     hasRealGps: false,
     hasIpGps: false,
-    speedLimitKmh: 100,
+    speedLimitKmh: 50,
     isMoving: false,
-    isSimulating: false
+    isSimulating: false,
+    activeRoutePath: null
   };
 
   const recentLogTimestamps = new Map(); // id -> timestamp for 5-minute grace period
@@ -406,6 +407,31 @@ window.GeoLaneEngine = (function () {
     return null;
   }
 
+  let lastRoadSnapTime = 0;
+
+  async function snapGpsToRoad(lat, lon) {
+    const now = Date.now();
+    if (now - lastRoadSnapTime < 1500) return;
+    lastRoadSnapTime = now;
+    try {
+      const resp = await fetch(`https://router.project-osrm.org/nearest/v1/driving/${lon},${lat}?number=1`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data && data.waypoints && data.waypoints[0] && data.waypoints[0].location) {
+        const [snappedLon, snappedLat] = data.waypoints[0].location;
+        const dist = window.NZ_DATA.haversineMeters(lat, lon, snappedLat, snappedLon);
+        if (dist <= 65 && !state.isSimulating) {
+          state.lat = Number(snappedLat.toFixed(6));
+          state.lon = Number(snappedLon.toFixed(6));
+          if (data.waypoints[0].name) {
+            state.roadName = data.waypoints[0].name;
+          }
+          if (typeof telemetryCallback === 'function') telemetryCallback(state);
+        }
+      }
+    } catch (e) {}
+  }
+
   function applyGpsPosition(pos) {
     const prevLat = state.lat;
     const prevLon = state.lon;
@@ -435,6 +461,7 @@ window.GeoLaneEngine = (function () {
       state.placeLabel = state.roadName;
     }
 
+    snapGpsToRoad(state.lat, state.lon);
     reverseGeocodeLocation(state.lat, state.lon);
     if (typeof telemetryCallback === 'function') telemetryCallback(state);
   }
@@ -444,16 +471,18 @@ window.GeoLaneEngine = (function () {
     autoBumpCallback = onAutoBumpDetected;
     attachMotionAndCompassListeners();
 
+    if (window.NZ_ROAD_ROUTES && window.NZ_ROAD_ROUTES['CHCH-DANIELS']) {
+      state.activeRoutePath = window.NZ_ROAD_ROUTES['CHCH-DANIELS'];
+    }
+
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         acquireWakeLock();
       }
     });
 
-    // Immediately locate device on startup (Hardware GPS with automatic Network/IP fallback)
-    locateMeNow();
-
-    if ('geolocation' in navigator) {
+    // Watch live hardware GPS when available; preserve 1 Daniels Road, Christchurch as default starting point
+    if ('geolocation' in navigator && window.isSecureContext) {
       try {
         if (watchId !== null) navigator.geolocation.clearWatch(watchId);
         watchId = navigator.geolocation.watchPosition(
@@ -552,10 +581,11 @@ window.GeoLaneEngine = (function () {
   }
 
   /**
-   * Built-In NZ Highway Telemetry Simulator so users can test approaching alerts,
-   * 10 km/h safety lock-out, and pass-by verification immediately.
+   * Built-In NZ Road-Locked Highway Telemetry Simulator
+   * Traverses real OpenStreetMap / OSRM road polylines segment-by-segment so the vehicle marker
+   * strictly stays on the road network like a real car.
    */
-  function toggleDriveSimulation(corridorKey = 'SH1-DOME', onTick) {
+  function toggleDriveSimulation(corridorKey = 'CHCH-DANIELS', onTick) {
     if (simTimer) {
       clearInterval(simTimer);
       simTimer = null;
@@ -575,28 +605,97 @@ window.GeoLaneEngine = (function () {
     }
 
     const presets = {
-      'SH1-DOME': { lat: -36.3702, lon: 174.6190, heading: 345, speed: 94, roadName: 'SH1 Dome Valley (Northbound)', limit: 100 },
-      'SH1-DESERT': { lat: -39.2895, lon: 175.7388, heading: 185, speed: 98, roadName: 'SH1 Desert Road (Southbound)', limit: 100 },
-      'SH73-OTIRA': { lat: -42.9050, lon: 171.5665, heading: 280, speed: 78, roadName: 'SH73 Otira Viaduct (Westbound)', limit: 80 },
-      'SH2-REMUTAKA': { lat: -41.1172, lon: 175.2235, heading: 60, speed: 65, roadName: 'SH2 Remutaka Hill (Eastbound)', limit: 80 }
+      'CHCH-DANIELS': {
+        lat: -43.478197,
+        lon: 172.617501,
+        heading: 38,
+        speed: 50,
+        roadName: '1 Daniels Road → Main North Rd, Christchurch',
+        limit: 50
+      },
+      'WAIMATE-TOWN': {
+        lat: -44.7335,
+        lon: 171.0468,
+        heading: 102,
+        speed: 86,
+        roadName: 'Waimate (Queen St) → SH82 Studholme → SH1 Makikihi',
+        limit: 100
+      },
+      'WAIMATE-SH82': {
+        lat: -44.7335,
+        lon: 171.0468,
+        heading: 240,
+        speed: 92,
+        roadName: 'SH82 Waimate → Waihao Downs → Ikawai → Kurow',
+        limit: 100
+      },
+      'SH1-DOME': { lat: -36.3815, lon: 174.6373, heading: 345, speed: 94, roadName: 'SH1 Dome Valley (Northbound)', limit: 100 },
+      'SH1-DESERT': { lat: -39.2702, lon: 175.7377, heading: 185, speed: 98, roadName: 'SH1 Desert Road (Southbound)', limit: 100 },
+      'SH73-OTIRA': { lat: -42.9109, lon: 171.5595, heading: 280, speed: 78, roadName: 'SH73 Otira Viaduct (Westbound)', limit: 80 },
+      'SH2-REMUTAKA': { lat: -41.1140, lon: 175.2183, heading: 60, speed: 65, roadName: 'SH2 Remutaka Hill (Eastbound)', limit: 80 }
     };
 
-    const chosen = presets[corridorKey] || presets['SH1-DOME'];
-    state.lat = chosen.lat;
-    state.lon = chosen.lon;
-    state.heading = chosen.heading;
-    state.cardinal = headingToCardinal(chosen.heading);
+    const chosen = presets[corridorKey] || presets['CHCH-DANIELS'];
+    const roadPath =
+      window.NZ_ROAD_ROUTES && Array.isArray(window.NZ_ROAD_ROUTES[corridorKey]) && window.NZ_ROAD_ROUTES[corridorKey].length >= 2
+        ? window.NZ_ROAD_ROUTES[corridorKey]
+        : null;
+
+    let segIdx = 0;
+    let segDistM = 0;
+
+    if (roadPath) {
+      state.lat = roadPath[0][0];
+      state.lon = roadPath[0][1];
+      state.heading = Math.round(computeBearing(roadPath[0][0], roadPath[0][1], roadPath[1][0], roadPath[1][1]));
+      state.activeRoutePath = roadPath;
+    } else {
+      state.lat = chosen.lat;
+      state.lon = chosen.lon;
+      state.heading = chosen.heading;
+      state.activeRoutePath = null;
+    }
+
+    state.cardinal = headingToCardinal(state.heading);
     state.speedKmh = chosen.speed;
     state.speedLimitKmh = chosen.limit;
     state.roadName = chosen.roadName;
+    state.placeLabel = chosen.roadName;
     state.isMoving = true;
     state.isSimulating = true;
 
     simTimer = setInterval(() => {
-      const stepMeters = (state.speedKmh / 3.6) * 0.5; // 500ms tick
-      const rad = toRad(state.heading);
-      state.lat = Number((state.lat + (stepMeters * Math.cos(rad)) / 111320).toFixed(6));
-      state.lon = Number((state.lon + (stepMeters * Math.sin(rad)) / (111320 * Math.cos(toRad(state.lat)))).toFixed(6));
+      const stepMeters = (state.speedKmh / 3.6) * 0.5; // 500ms tick along actual road
+
+      if (roadPath && roadPath.length >= 2) {
+        let remaining = stepMeters;
+        while (remaining > 0) {
+          const pA = roadPath[segIdx];
+          const pB = roadPath[segIdx + 1];
+          const segLen = Math.max(0.5, window.NZ_DATA.haversineMeters(pA[0], pA[1], pB[0], pB[1]));
+          if (segDistM + remaining < segLen) {
+            segDistM += remaining;
+            const frac = segDistM / segLen;
+            state.lat = Number((pA[0] + (pB[0] - pA[0]) * frac).toFixed(6));
+            state.lon = Number((pA[1] + (pB[1] - pA[1]) * frac).toFixed(6));
+            state.heading = Math.round(computeBearing(pA[0], pA[1], pB[0], pB[1]));
+            state.cardinal = headingToCardinal(state.heading);
+            remaining = 0;
+          } else {
+            remaining -= segLen - segDistM;
+            segIdx++;
+            segDistM = 0;
+            if (segIdx >= roadPath.length - 1) {
+              segIdx = 0; // Loop smoothly back to start of road corridor
+            }
+          }
+        }
+      } else {
+        const rad = toRad(state.heading);
+        state.lat = Number((state.lat + (stepMeters * Math.cos(rad)) / 111320).toFixed(6));
+        state.lon = Number((state.lon + (stepMeters * Math.sin(rad)) / (111320 * Math.cos(toRad(state.lat)))).toFixed(6));
+      }
+
       state.gForceZ = Number((1.0 + Math.random() * 0.35).toFixed(2));
       window.RimReaperDB.incrementStat('kmScanned', Number((stepMeters / 1000).toFixed(4)));
       if (typeof onTick === 'function') onTick(state);

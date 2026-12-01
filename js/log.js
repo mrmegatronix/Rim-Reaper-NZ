@@ -167,8 +167,10 @@ window.RimReaperLog = (function () {
     ).join('');
     origSel.innerHTML = opts;
     destSel.innerHTML = opts;
-    origSel.value = '3'; // Whangārei
-    destSel.value = '5'; // Auckland CBD
+    const waimateIdx = window.NZ_DATA.TOWNS.findIndex((t) => t.name.includes('Waimate Town'));
+    const danielsIdx = window.NZ_DATA.TOWNS.findIndex((t) => t.name.includes('1 Daniels Road'));
+    origSel.value = String(waimateIdx >= 0 ? waimateIdx : 0);
+    destSel.value = String(danielsIdx >= 0 ? danielsIdx : 1);
   }
 
   function runCorridorScan() {

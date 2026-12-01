@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rim-reaper-nz-v2.8.0';
+const CACHE_NAME = 'rim-reaper-nz-v2.9.0';
 const TILE_CACHE_NAME = 'rim-reaper-nz-tiles-v1';
 
 const CORE_ASSETS = [
@@ -6,13 +6,16 @@ const CORE_ASSETS = [
   './index.html',
   './admin.html',
   './remote.html',
+  './codebynikko.html',
   './logo.jpg',
+  './codebynikko-logo.jpg',
   './manifest.json',
   './css/leaflet.css',
   './css/styles.css',
   './js/leaflet.min.js',
   './js/qrcode.min.js',
   './js/nz-councils.js',
+  './js/road-routes.js',
   './js/db.js',
   './js/pin-sync.js',
   './js/audio-radar.js',
