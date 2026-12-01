@@ -1,12 +1,18 @@
 {
   "appId": "nz.rimreaper.radar",
   "appName": "Rim-Reaper-NZ",
-  "webDir": ".",
+  "webDir": "web",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
   },
   "android": {
+    "path": "native/android",
     "allowMixedContent": true,
+    "backgroundColor": "#09090b"
+  },
+  "ios": {
+    "path": "native/ios",
     "backgroundColor": "#09090b"
   }
 }

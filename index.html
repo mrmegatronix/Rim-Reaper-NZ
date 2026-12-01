@@ -1,950 +1,562 @@
 <!DOCTYPE html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#09090b" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="format-detection" content="telephone=no" />
-  <title>Rim-Reaper-NZ — NZ Pothole Radar Detector &amp; Council/NZTA Suite</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg" />
-  <link rel="apple-touch-icon" href="./logo.jpg" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=2.10.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=2.10.0" />
+  <meta name="description" content="Rim-Reaper NZ — Aotearoa Left-Lane Road Hazard Radar, 3D Lanes Driving HUD, and Automated Council & Waka Kotahi NZTA RAMM Reporting Suite." />
+  <title>Rim-Reaper NZ — Aotearoa Road Hazard Intelligence &amp; Council Reporting</title>
+  <link rel="icon" type="image/jpeg" href="./web/logo.jpg" />
+  <link rel="apple-touch-icon" href="./web/logo.jpg" />
+  <link rel="stylesheet" href="./web/css/shadcn-zinc.css?v=3.0.0" />
+  <style>
+    html, body {
+      min-height: 100%;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 58px;
+      background: rgba(9, 9, 11, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+    }
+    .site-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--foreground);
+      font-weight: 600;
+      font-size: 14.5px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-link img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+    }
+    .header-nav {
+      display: none;
+      align-items: center;
+      gap: 20px;
+    }
+    .header-nav a {
+      color: var(--muted-foreground);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+    .header-nav a:hover {
+      color: var(--foreground);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hero-section {
+      padding: 64px 0 48px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: radial-gradient(60% 50% at 50% 0%, rgba(255, 255, 255, 0.055) 0%, rgba(9, 9, 11, 0) 100%);
+    }
+    .hero-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+    }
+    .hero-title {
+      font-size: clamp(32px, 5.2vw, 56px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.06;
+      max-width: 820px;
+      color: var(--foreground);
+    }
+    .hero-desc {
+      font-size: clamp(15px, 1.8vw, 18px);
+      color: var(--muted-foreground);
+      line-height: 1.6;
+      max-width: 650px;
+    }
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .kpi-grid {
+      margin-top: 40px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--card-elevated);
+      overflow: hidden;
+    }
+    .kpi-cell {
+      padding: 18px 16px;
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+    }
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--foreground);
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+    .section {
+      padding: 56px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+    .section-title {
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--foreground);
+    }
+    .section-sub {
+      font-size: 14px;
+      color: var(--muted-foreground);
+      max-width: 620px;
+      line-height: 1.55;
+    }
+    .releases-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .release-card {
+      justify-content: space-between;
+      padding: 20px;
+      gap: 16px;
+    }
+    .release-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--background);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--foreground);
+    }
+    .release-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted-foreground);
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .feature-card {
+      padding: 18px;
+      gap: 8px;
+    }
+    .feature-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--foreground);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .feature-desc {
+      font-size: 13px;
+      color: var(--muted-foreground);
+      line-height: 1.55;
+    }
+    .studio-banner {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+    }
+    .studio-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .studio-left img {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    .site-footer {
+      padding: 28px 0 36px;
+      font-size: 12.5px;
+      color: var(--muted-foreground);
+    }
+    .footer-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-links a {
+      color: var(--muted-foreground);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .footer-links a:hover {
+      color: var(--foreground);
+    }
+    @media (min-width: 768px) {
+      .header-nav { display: flex; }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .releases-grid { grid-template-columns: repeat(3, 1fr); }
+      .features-grid { grid-template-columns: repeat(3, 1fr); }
+      .studio-banner { flex-direction: row; align-items: center; justify-content: space-between; }
+      .footer-inner { flex-direction: row; align-items: center; }
+    }
+  </style>
 </head>
 <body>
-  <!-- Hidden Rear Smartphone Camera Input for Instant Pothole Evidence Capture -->
-  <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" />
-  <!-- Hidden File Input for Encrypted DB Backup & P2P Bundle Restore -->
-  <input type="file" id="restore-db-file-input" accept=".json,.geojson,.pothole,application/json" style="display:none;" />
+  <header class="site-header">
+    <div class="container site-header-inner">
+      <a href="./index.html" class="brand-link">
+        <img src="./web/logo.jpg" alt="Rim-Reaper NZ Logo" />
+        <span>Rim-Reaper NZ</span>
+      </a>
 
-  <!-- Floating Mobile Toast Notification -->
-  <div id="floating-toast" class="floating-toast" role="status" aria-live="polite"></div>
+      <nav class="header-nav" aria-label="Primary Navigation">
+        <a href="#releases">Releases</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="./web/admin.html">Ops Admin</a>
+        <a href="./web/remote.html">Co-Pilot</a>
+        <a href="./web/codebynikko.html">codebynikko</a>
+      </nav>
 
-  <!-- AUTOMATIC 15-SECOND POTHOLE SCANNER LOGO 1 SPLASH SCREEN & AUDIO BOOTUP -->
-  <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper-NZ Pothole Scanner Startup">
-    <div class="boot-splash-card">
-      <img id="splash-logo-img" src="./logo.jpg" alt="Rim-Reaper-NZ Splash Logo" class="boot-splash-logo" />
-      <h1 class="boot-splash-title">RIM-REAPER-NZ</h1>
-      <div class="boot-splash-sub">AOTEAROA LEFT-LANE POTHOLE &amp; ROAD SURFACE SCANNER</div>
-
-      <div class="splash-channel-labels">
-        <span>CRATER</span>
-        <span>BUMP</span>
-        <span>RUT</span>
-        <span>SLIP</span>
-        <span>BRIDGE</span>
-        <span>WET</span>
-        <span>GPS-LHL</span>
-        <span>67-TA</span>
-      </div>
-      <div class="splash-led-bar">
-        <div id="splash-seg-CRATER" class="splash-led-seg"></div>
-        <div id="splash-seg-BUMP" class="splash-led-seg"></div>
-        <div id="splash-seg-RUT" class="splash-led-seg"></div>
-        <div id="splash-seg-SLIP" class="splash-led-seg"></div>
-        <div id="splash-seg-BRIDGE" class="splash-led-seg"></div>
-        <div id="splash-seg-WET" class="splash-led-seg"></div>
-        <div id="splash-seg-GPS" class="splash-led-seg"></div>
-        <div id="splash-seg-NZTA" class="splash-led-seg"></div>
-      </div>
-
-      <div class="splash-progress-track">
-        <div id="splash-progress-fill" class="splash-progress-fill"></div>
-      </div>
-      <div id="splash-countdown-text" class="splash-countdown-text">OPENING 3D COCKPIT IN 10s...</div>
-      <div id="splash-status-text" class="splash-status-text">CHECKING RIM-BENDER CRATER SENSOR...</div>
-
-      <button id="btn-splash-boot" type="button" class="btn-giant-log splash-boot-btn">
-        <span>⚡ ENTER 3D COCKPIT NOW / UNMUTE AUDIO</span>
-        <span class="btn-giant-sub">Auto-opens into 3D Cockpit + Live GPS after 10s self-test</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ⚙️ SETTINGS & CONTROLS BOTTOM SHEET (All Secondary Controls in ≤2 Taps) -->
-  <div id="settings-sheet-modal" class="settings-sheet-modal" role="dialog" aria-label="Scanner Settings &amp; Telemetry">
-    <div id="settings-sheet-backdrop" class="settings-sheet-backdrop"></div>
-    <div class="settings-sheet-panel">
-      <div class="card-header">
-        <span class="card-title">⚙️ RIM-REAPER-NZ SETTINGS, SOUND &amp; TELEMETRY</span>
-        <button id="btn-close-settings" class="btn btn-primary">✕ CLOSE</button>
-      </div>
-
-      <div class="settings-sheet-grid">
-        <!-- 1. Sound, Haptics & Voice -->
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label" style="color:var(--accent-cyan);">SOUND, HAPTICS &amp; HANDS-FREE</span>
-          <div class="control-row" style="flex-wrap:wrap;">
-            <button id="btn-mute-audio" class="btn">🔊 AUDIO ON</button>
-            <button id="btn-haptic-mode" class="btn">📳 HAPTIC+AUDIO</button>
-            <button id="btn-voice-trigger" class="btn btn-primary">🎙️ VOICE: ON</button>
-            <button id="btn-boot-sweep" class="btn btn-amber">⚡ REPLAY BOOT</button>
-          </div>
-        </div>
-
-        <!-- 2. Vehicle Profile, Wheel Track & Display Theme -->
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label" style="color:var(--accent-green);">VEHICLE, NZ LEFT-LANE TRACK &amp; DISPLAY</span>
-          <div class="control-row">
-            <select id="vehicle-profile-select" class="input-field" title="Vehicle Suspension Profile">
-              <option value="Car">🚗 Standard Car (2.2G)</option>
-              <option value="4WD/Ute">🛻 4WD / Dual-Cab Ute (2.6G)</option>
-              <option value="Motorcycle/EV">🏍️ Motorcycle / EV (1.7G)</option>
-              <option value="Heavy Truck">🚛 Heavy Truck / Camper (2.9G)</option>
-            </select>
-            <select id="theme-select" class="input-field" title="HUD Display Palette">
-              <option value="default">🖥️ OLED Default</option>
-              <option value="theme-night-red">🔴 Night-Vision Red</option>
-              <option value="theme-amber-v1">🟠 Valentine-1 Amber</option>
-              <option value="theme-colorblind">🔵 Colour-Blind Safe</option>
-            </select>
-          </div>
-          <div class="wheel-track-selector">
-            <button class="track-btn active" data-track="Left Wheel Track (Verge Side)">LEFT WHEEL (VERGE)</button>
-            <button class="track-btn" data-track="Center Lane">CENTER TRACK</button>
-            <button class="track-btn" data-track="Right Wheel Track (Centerline Side)">RIGHT WHEEL (LINE)</button>
-          </div>
-          <div class="control-row" style="justify-content:space-between;flex-wrap:wrap;font-size:11px;font-family:var(--font-mono);">
-            <label class="nowrap"><input type="checkbox" id="chk-gravel-suppress" /> Suppress Gravel</label>
-            <label class="nowrap"><input type="checkbox" id="chk-holiday-preset" /> Holiday Toll Preset</label>
-            <label class="nowrap"><input type="checkbox" id="chk-treis-overlay" checked /> NZTA TREIS Roadworks</label>
-            <label class="nowrap"><input type="checkbox" id="chk-battery-saver" /> Battery Saver</label>
-            <label class="nowrap"><input type="checkbox" id="chk-large-text" /> Large Text</label>
-            <button id="btn-copilot-toggle" class="btn">CO-PILOT: LOCKED</button>
-            <button id="btn-lang-toggle" class="btn">🌐 EN / MĀORI</button>
-          </div>
-        </div>
-
-        <!-- 3. Test Mode, Fake Data Purge & Quick Defaults -->
-        <div class="nz-lane-diagram" id="card-fake-data-control" style="border:1px solid rgba(239, 68, 68, 0.45);background:rgba(239, 68, 68, 0.08);">
-          <div class="control-row" style="justify-content:space-between;align-items:center;">
-            <span class="hud-metric-label" style="color:var(--accent-red);font-weight:900;">🚫 REAL SENSORS ONLY (FAKE DATA PURGE)</span>
-            <span id="fake-data-badge" class="status-pill stat-unreported">DEMO DATA ACTIVE</span>
-          </div>
-          <div class="control-row" style="margin-top:6px;">
-            <button id="btn-toggle-fake-data" class="btn btn-danger" style="flex:1;font-weight:800;letter-spacing:0.5px;padding:10px 14px;">
-              🚫 TURN OFF ALL FAKE DATA (REAL SENSORS ONLY)
-            </button>
-          </div>
-          <div id="fake-data-status-note" style="font-family:var(--font-mono);font-size:11px;color:var(--text-secondary);margin-top:5px;line-height:1.4;">
-            Purges all 15 seed demo potholes, stops test drive simulation, and runs 100% on live physical GPS and motion sensors.
-          </div>
-        </div>
-
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label" style="color:var(--accent-amber);">TEST MODE (ROAD-LOCKED NZ SIMULATOR) &amp; LOG DEFAULTS</span>
-          <div class="control-row">
-            <select id="sim-corridor-select" class="input-field">
-              <option value="CHCH-DANIELS" selected>1 Daniels Rd → Main North Rd, Christchurch</option>
-              <option value="WAIMATE-TOWN">Waimate (Queen St) → SH82 Studholme → SH1 Makikihi</option>
-              <option value="WAIMATE-SH82">SH82 Waimate → Waihao Downs → Ikawai → Kurow</option>
-              <option value="SH1-DOME">SH1 Dome Valley (Swiss Cheese Cluster)</option>
-              <option value="SH1-DESERT">SH1 Desert Road Summit (Southbound)</option>
-              <option value="SH73-OTIRA">SH73 Otira Viaduct / Arthur’s Pass</option>
-              <option value="SH2-REMUTAKA">SH2 Remutaka Hill Descent</option>
-            </select>
-            <button id="btn-sim-drive" class="btn btn-success">▶ SIMULATE NZ DRIVE</button>
-          </div>
-          <div class="control-row">
-            <select id="quick-hazard-type" class="input-field">
-              <option value="Pothole">Default: Pothole Crater</option>
-              <option value="Slip / Washout / Dropout">Default: Slip / Dropout</option>
-              <option value="Cycleway / Shoulder">Default: Cycleway / Shoulder</option>
-              <option value="Bridge Deck Defect">Default: One-Lane / Bridge Deck</option>
-            </select>
-            <select id="quick-road-type" class="input-field">
-              <option value="State Highway">State Highway (NZTA)</option>
-              <option value="Local Sealed Road">Local Council Sealed</option>
-              <option value="Bridge Deck">Bridge / Viaduct Deck</option>
-              <option value="Unsealed Gravel Road">Unsealed Metal / Gravel</option>
-            </select>
-          </div>
-          <label class="nowrap" style="font-size:11px;font-family:var(--font-mono);color:var(--accent-cyan);">
-            <input type="checkbox" id="quick-wet-flag" checked /> 🌧️ Flag as Wet-Weather / Water-Filled Invisible Crater
-          </label>
-        </div>
-
-        <!-- 4. Live Telemetry Readout & Session Stats -->
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label" style="color:var(--accent-green);">LIVE TELEMETRY &amp; SESSION STATS</span>
-          <div class="telemetry-grid">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">SPEED / HEADING</span>
-              <span class="hud-metric-value" style="font-size:14px;"><span id="sheet-speed-val">0 km/h</span> • <span id="sheet-heading-val">38° NE</span></span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">WGS84 / G-FORCE</span>
-              <span class="hud-metric-value" style="font-size:13px;"><span id="sheet-coords-val">-43.4782, 172.6175</span> (<span id="sheet-gforce-val">1.00 G</span>)</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">CORRIDOR &amp; RAMM</span>
-              <span id="sheet-road-badge" class="hud-metric-value" style="font-size:12px;color:var(--accent-cyan);">1 Daniels Rd, Redwood, Christchurch</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">AUTHORITY</span>
-              <span id="sheet-council-badge" class="hud-metric-value" style="font-size:12px;color:var(--accent-amber);">Christchurch City Council</span>
-            </div>
-          </div>
-          <div class="telemetry-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">KM SCANNED</span>
-              <span id="sheet-stat-km" class="hud-metric-value" style="font-size:14px;color:var(--accent-cyan);">428.6 km</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">ACTIVE LOGS</span>
-              <span id="sheet-stat-logged" class="hud-metric-value" style="font-size:14px;color:var(--accent-amber);">11</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">FIXED</span>
-              <span id="sheet-stat-fixed" class="hud-metric-value" style="font-size:14px;color:var(--accent-green);">1</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. Map Engine & Offline Maps (Google / Waze / Satellite / OSM) -->
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label" style="color:var(--accent-cyan);">🗺️ MAP ENGINE &amp; OFFLINE TILES (GOOGLE / WAZE / OSM)</span>
-          <div class="control-row" style="flex-wrap:wrap;gap:8px;">
-            <select id="sel-map-provider" class="input-field" title="Select Map Provider">
-              <option value="google-dark" selected>🚗 Google Maps / Waze (Dark GPS)</option>
-              <option value="google-day">☀️ Google Maps (Daylight Waze)</option>
-              <option value="google-satellite">🛰️ Google Hybrid (Satellite + Roads)</option>
-              <option value="osm-dark">🌑 OpenStreetMap (Dark GPS)</option>
-              <option value="osm-day">🗺️ OpenStreetMap (Daylight)</option>
-            </select>
-            <button id="btn-download-offline-pack" class="btn btn-cyan" title="Download current corridor tiles for offline driving">
-              ⬇️ CACHE OFFLINE MAP (15KM)
-            </button>
-          </div>
-          <div id="offline-cache-status" style="font-family:var(--font-mono);font-size:11px;color:var(--accent-green);margin-top:4px;">
-            100% Offline Capable: All road tiles automatically cached to phone memory for zero-cellular rural driving.
-          </div>
-        </div>
-
-        <!-- 6. Developer Studio: codebynikko -->
-        <div class="nz-lane-diagram" style="border:1px solid rgba(56, 189, 248, 0.35);background:rgba(56, 189, 248, 0.06);">
-          <div class="control-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-              <img src="./codebynikko-logo.jpg" alt="codebynikko Logo" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid rgba(56,189,248,0.5);flex-shrink:0;" />
-              <div style="display:flex;flex-direction:column;min-width:0;">
-                <span class="hud-metric-label" style="color:var(--accent-cyan);font-weight:900;">ENGINEERED BY CODEBYNIKKO</span>
-                <span class="nowrap" style="font-size:11px;color:var(--text-secondary);">Aotearoa Road Intelligence • Waimate &amp; Christchurch</span>
-              </div>
-            </div>
-            <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" class="btn btn-primary" style="text-decoration:none;">
-              ⚡ DEVELOPER PAGE
-            </a>
-          </div>
-        </div>
+      <div class="header-actions">
+        <div class="hud-clock" id="landing-clock" aria-label="Live NZ Time">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+        <a href="./web/" class="sh-btn sh-btn-primary">
+          <span data-lucide="navigation" data-icon-class="rr-icon-sm"></span>
+          <span>Launch Web App</span>
+        </a>
       </div>
     </div>
-  </div>
+  </header>
 
-  <div class="app-shell">
-    <!-- TOP HEADER BAR -->
-    <header class="top-bar">
-      <div class="brand-cluster">
-        <img id="app-brand-logo" src="./logo.jpg" alt="Rim-Reaper-NZ Logo" class="brand-logo-img" />
-        <div class="brand-title">RIM-REAPER-NZ</div>
-      </div>
-
-      <!-- Desktop Pothole Channel Matrix (>=1200px) -->
-      <div class="band-matrix" aria-label="Pothole Scanner Hazard Channels">
-        <span id="band-CRATER" class="band-pill active-danger">CRATER</span>
-        <span id="band-BUMP" class="band-pill">BUMP</span>
-        <span id="band-RUT" class="band-pill">RUT</span>
-        <span id="band-SLIP" class="band-pill">SLIP</span>
-        <span id="band-BRIDGE" class="band-pill">BRIDGE</span>
-        <span id="band-WET" class="band-pill">WET</span>
-        <span id="band-GPS" class="band-pill active-ok">GPS-LHL</span>
-        <span id="band-NZTA" class="band-pill active-ok">NZTA/67TA</span>
-        <span id="freeze-lock-badge" class="band-pill">UNLOCKED</span>
-      </div>
-
-      <div class="top-controls">
-        <a id="btn-https-switch" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/" class="btn btn-amber" style="display:none;text-decoration:none;" title="Switch to HTTPS for Live Mobile GPS">🔒 HTTPS GPS</a>
-        <button id="btn-install-pwa" class="btn btn-success" style="display:none;" title="Install Rim-Reaper-NZ to Phone Home Screen"><span>📥</span><span class="btn-lbl"> INSTALL</span></button>
-        <nav class="nav-tabs" role="tablist">
-          <button id="tab-radar" class="nav-tab active" role="tab" aria-selected="true" aria-controls="view-radar">
-            <span class="nav-tab-icon">🚘</span>
-            <span class="nav-tab-label">DRIVE</span>
-          </button>
-          <button id="tab-review" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-review">
-            <span class="nav-tab-icon">📋</span>
-            <span class="nav-tab-label">LOG</span>
-          </button>
-          <button id="tab-planner" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-planner">
-            <span class="nav-tab-icon">🗺️</span>
-            <span class="nav-tab-label">ROUTE</span>
-          </button>
-          <button id="tab-council" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-council">
-            <span class="nav-tab-icon">📊</span>
-            <span class="nav-tab-label">REPORT</span>
-          </button>
-        </nav>
-        <button id="btn-open-pair" class="pair-pill-btn" title="Pair Passenger Co-Pilot Phone via 6-Digit PIN Code">
-          <span id="pair-status-dot" class="pair-status-dot"></span>
-          <span id="top-pair-label">PAIR PIN</span>
-        </button>
-        <button id="btn-open-share" class="btn btn-amber" title="Share App via Offline QR Code"><span>🔗</span><span class="btn-lbl"> SHARE</span></button>
-        <button id="btn-open-settings" class="btn" title="Open Settings, Sound, Simulator &amp; Telemetry">⚙️</button>
-        <div class="hud-clock live-clock-target" aria-label="Digital Clock">20<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
-      </div>
-    </header>
-
-    <!-- MAIN STAGE: 4 MODES (1. DRIVE, 2. LOG, 3. ROUTE, 4. REPORT) -->
-    <main class="main-stage">
-      <!-- ====================================================================
-           VIEW 1: DRIVE (Minimal 3-Zone HUD by default; Side Panels on >=1200px)
-           ==================================================================== -->
-      <section id="view-radar" class="view-panel active-view" aria-label="Driving Radar Mode">
-        <!-- Desktop Left Side Panel (>=1200px only) -->
-        <div class="panel-card radar-side-panel">
-          <div class="card-header">
-            <span class="card-title">NZ LEFT-LANE TELEMETRY</span>
-            <div class="speed-limit-disc" id="hud-speed-limit" title="Corridor Speed Limit">50</div>
-          </div>
-
-          <div class="telemetry-grid">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">GROUND SPEED (KM/H)</span>
-              <span class="hud-metric-value" id="hud-speed-val" style="color:var(--accent-green);font-size:26px;">0</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">COMPASS BEARING</span>
-              <span class="hud-metric-value" id="hud-heading-val">38° NE</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">WGS84 GPS FIX</span>
-              <span class="hud-metric-value" id="hud-coords-val" style="font-size:13px;">-43.4782, 172.6175</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Z-AXIS IMPULSE</span>
-              <span class="hud-metric-value" id="hud-gforce-val" style="font-size:15px;color:var(--accent-amber);">1.00 G</span>
-            </div>
-          </div>
-
-          <div class="nz-lane-diagram">
-            <div class="control-row" style="justify-content:space-between;">
-              <span class="hud-metric-label" style="color:var(--accent-green);">KEEP-LEFT NZ VECTOR</span>
-              <span id="hud-lane-vector" class="status-pill stat-fixed">NE-Bound Left-Hand Lane (LHL)</span>
-            </div>
-            <div class="carriageway-visual">
-              <div class="lane-half lane-left-nz">
-                <span>▲ NZ LEFT LANE (ACTIVE)</span>
-                <span style="font-size:9px;opacity:0.85;">Alerts Armed (±45° Cone)</span>
-              </div>
-              <div class="lane-centerline"></div>
-              <div class="lane-half lane-right-opposing">
-                <span>▼ OPPOSING LANE</span>
-                <span style="font-size:9px;">Auto-Filtered Out</span>
-              </div>
-            </div>
-            <div class="hud-metric-label" id="hud-divided-flag" style="color:var(--accent-cyan);">
-              SINGLE CARRIAGEWAY (±45° DIRECTIONAL FILTER ACTIVE)
-            </div>
-          </div>
-
-          <div class="hud-metric-box">
-            <span class="hud-metric-label">ACTIVE CORRIDOR &amp; RAMM STATION</span>
-            <span class="hud-metric-value" id="hud-road-badge" style="font-size:13px;color:var(--accent-cyan);">1 Daniels Rd, Redwood, Christchurch</span>
-            <span class="hud-metric-label" id="hud-council-badge" style="color:var(--accent-amber);margin-top:2px;">Christchurch City Council</span>
-          </div>
-        </div>
-
-        <!-- Center Combined 3D Cockpit Driving HUD -->
-        <div class="radar-center-column">
-          <!-- COMBINED 3D COCKPIT STREET MAP & HEADS-UP RADAR -->
-          <div id="radar-display-split" class="radar-scope-wrapper mode-3d-cockpit">
-            <!-- 3D Perspective Map Stage -->
-            <div id="radar-3d-stage" class="radar-3d-stage">
-              <div id="radar-live-map" class="leaflet-hud-map" aria-label="Live NZ Pothole Road Map"></div>
-            </div>
-
-            <!-- Horizon Sky Gradient (Creates genuine 3D atmospheric driving horizon) -->
-            <div class="cockpit-horizon-sky"></div>
-
-            <!-- Transparent Heads-Up Radar Overlay Canvas -->
-            <div id="radar-canvas-pane" class="radar-canvas-pane">
-              <canvas id="radar-canvas"></canvas>
-            </div>
-
-            <!-- Animated Main Display Boot-Up Scanline Overlay -->
-            <div id="cockpit-boot-scanline" class="cockpit-boot-scanline" aria-hidden="true"></div>
-
-            <!-- FLOATING HUD LAYER -->
-            <div class="hud-floating-layer">
-              <!-- Top Unified Driving HUD (Sleek Waze/CarPlay Style) -->
-              <div class="hud-top-bar">
-                <div id="geiger-banner" class="geiger-alert-banner floating-hud-card unified-nav-card">
-                  <div class="nav-hud-main-row">
-                    <div class="nav-hud-speed-cluster">
-                      <span id="minimal-speed-pill" class="minimal-hud-speed"><span id="min-speed-num">0</span> <small>KM/H</small></span>
-                      <div class="speed-limit-disc" id="nav-hud-speed-limit" title="Corridor Speed Limit">50</div>
-                    </div>
-
-                    <div class="nav-hud-guidance-cluster">
-                      <div class="nav-hud-road-line">
-                        <span id="map-loc-text" class="nav-road-title" style="cursor:pointer;" title="Tap to Lock Real Device GPS Location">📍 1 Daniels Rd, Redwood, Christchurch</span>
-                        <span id="minimal-heading-pill" class="nav-heading-tag">38° NE</span>
-                      </div>
-                      <div id="lane-guidance-instruction" class="nav-instruction-line">
-                        STAY IN LEFT LANE • ROAD CLEAR
-                      </div>
-                    </div>
-
-                    <div class="nav-hud-status-cluster">
-                      <span id="geiger-distance-readout" class="geiger-distance-readout">CLEAR</span>
-                    </div>
-                  </div>
-
-                  <!-- Engine Compatibility Elements (Hidden from view to eliminate bloat) -->
-                  <div class="engine-hidden-meta" aria-hidden="true" style="display:none !important;">
-                    <span id="lane-guidance-badge">LANE CLEAR</span>
-                    <span id="geiger-zone-title">POTHOLE SCANNER ACTIVE</span>
-                    <span id="geiger-detail-line">Scanning NZ Left-Hand Lane</span>
-                    <span id="hud-accuracy-val">±4.1m</span>
-                    <div id="lane-guidance-bar"></div>
-                    <div id="lane-guidance-matrix">
-                      <div id="lane-unit-left" class="lane-unit lane-left-active"></div>
-                      <div id="lane-unit-center" class="lane-unit lane-center"></div>
-                      <div id="lane-unit-opposing" class="lane-unit lane-opposing"></div>
-                    </div>
-                    <span id="lane-tactical-advisory">KEEP LEFT</span>
-                    <span id="lane-guidance-track-pill">LEFT WHEELTRACK</span>
-                    <div id="lane-guidance-detail"></div>
-                    <div id="map-device-location-bar"><span id="map-loc-dot"></span></div>
-                    <div class="geiger-bars">
-                      <div id="geiger-seg-1"></div><div id="geiger-seg-2"></div><div id="geiger-seg-3"></div>
-                      <div id="geiger-seg-4"></div><div id="geiger-seg-5"></div><div id="geiger-seg-6"></div>
-                      <div id="geiger-seg-7"></div><div id="geiger-seg-8"></div><div id="geiger-seg-9"></div>
-                      <div id="geiger-seg-10"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Startup Status Strip, Road Alerts Button & Live NZ Road Sign Chip -->
-              <div class="hud-alert-strip">
-                <div id="startup-voice-banner" class="startup-voice-banner" role="status" aria-live="polite">
-                  <div class="startup-voice-row">
-                    <span id="startup-voice-text" class="startup-voice-text">SYSTEM UPDATING...</span>
-                  </div>
-                  <div class="startup-voice-track">
-                    <div id="startup-voice-progress" class="startup-voice-progress"></div>
-                  </div>
-                </div>
-
-                <div class="hud-alert-chips-row">
-                  <button id="btn-show-road-alerts" type="button" class="btn-road-alerts-hud" style="display:none;" title="Show Detected Road Alerts, Roadworks &amp; Road Signs">
-                    <span>⚠️ ROAD ALERTS</span>
-                    <span id="road-alerts-count" class="road-alerts-badge">0</span>
-                  </button>
-
-                  <div id="hud-road-sign-chip" class="hud-road-sign-chip" role="status" aria-live="polite">
-                    <span id="hud-road-sign-icon" class="hud-road-sign-icon">50</span>
-                    <span id="hud-road-sign-text" class="hud-road-sign-text">50 KM/H ZONE</span>
-                    <span id="hud-road-sign-dist" class="hud-road-sign-dist">150m</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Floating Map Quick-Action Controls Dock (Right Side) -->
-              <div class="map-corner-controls">
-                <button id="btn-locate-me" class="btn map-corner-btn" title="Lock Real Device GPS Location">📍</button>
-                <button id="btn-hud-voice-mode" class="btn map-corner-btn voice-on" title="Toggle Voice Alerts vs Google Maps Bleeps/Bings/Bong Mode">🎙️</button>
-                <button id="btn-map-layer" class="btn map-corner-btn" title="Cycle Map Layer: Dark GPS, Satellite, Day, OSM">🚗</button>
-                <button id="btn-cycle-view" class="btn map-corner-btn" title="Toggle 3D Cockpit / 2D Map / Dual View">🚘</button>
-              </div>
-
-              <!-- 4-Second Pass-By Verification Banner -->
-              <div id="passby-banner" class="passby-banner">
-                <span id="passby-label" class="nowrap" style="font-family:var(--font-mono);font-size:12px;font-weight:800;color:var(--accent-cyan);">
-                  PASSING POTHOLE: STILL THERE OR FIXED?
-                </span>
-                <div class="control-row">
-                  <button id="btn-passby-still" class="btn btn-amber">⚠️ STILL THERE (+1)</button>
-                  <button id="btn-passby-fixed" class="btn btn-success">✅ FIXED</button>
-                </div>
-              </div>
-
-              <!-- Bottom Floating 1-Tap Action Dock -->
-              <div class="one-tap-zone floating-action-dock">
-                <button id="btn-log-rim" class="btn-giant-log">
-                  <span id="btn-giant-title">💥 REPORT POTHOLE (LEFT LANE)</span>
-                  <span id="btn-giant-sub" class="btn-giant-sub">Auto-Logged to NZ Council &amp; NZTA RAMM</span>
-                </button>
-                <button id="btn-log-bump" class="btn-secondary-log" title="Log Moderate Bump / Rut">
-                  <span>⚠️ BUMP</span>
-                </button>
-                <button id="btn-log-slip" class="btn-secondary-log" style="color:var(--accent-cyan);border-color:var(--accent-cyan);" title="Log Slip / Washout / Dropout">
-                  <span>⛰️ SLIP</span>
-                </button>
-                <button id="btn-camera-hud" class="btn-secondary-log" style="color:var(--accent-green);border-color:var(--accent-green);" title="Snap Rear Camera Photo &amp; Log">
-                  <span>📷 PHOTO</span>
-                </button>
-                <button id="btn-drive-settings" class="btn-secondary-log" style="color:var(--text-primary);border-color:var(--border-bright);" title="Open Settings, Sim &amp; Sound">
-                  <span>⚙️ MORE</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Desktop Right Side Panel (>=1200px only) -->
-        <div class="panel-card radar-side-panel">
-          <div class="card-header">
-            <span class="card-title">APPROACHING CORRIDOR FEED</span>
-          </div>
-
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width:24%;">SEVERITY</th>
-                  <th style="width:32%;">CORRIDOR</th>
-                  <th style="width:18%;">TRACK</th>
-                  <th style="width:13%;">DIST</th>
-                  <th style="width:13%;">CONF</th>
-                </tr>
-              </thead>
-              <tbody id="approaching-tbody"></tbody>
-            </table>
-          </div>
-
-          <div class="telemetry-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">KM SCANNED</span>
-              <span id="stat-km" class="hud-metric-value" style="font-size:14px;color:var(--accent-cyan);">428.6 km</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">ACTIVE LOGS</span>
-              <span id="stat-logged" class="hud-metric-value" style="font-size:14px;color:var(--accent-amber);">11</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">FIXED</span>
-              <span id="stat-fixed" class="hud-metric-value" style="font-size:14px;color:var(--accent-green);">1</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           VIEW 2: LOG (Interactive NZ Map, SLA Table, Photo Sizing & Manual Entry)
-           ==================================================================== -->
-      <section id="view-review" class="view-panel" aria-label="Review and Manual Input Mode">
-        <!-- Mobile 100dvh Sub-Tab Switcher (<1200px) -->
-        <div class="mobile-subtabs" role="tablist">
-          <button type="button" class="mobile-subtab-btn active" data-subview-group="review" data-subview-target="review-card-map">🗺️ MAP &amp; SLA LOGS</button>
-          <button type="button" class="mobile-subtab-btn" data-subview-group="review" data-subview-target="review-card-entry">➕ ADD / CAMERA</button>
-        </div>
-
-        <div id="review-card-map" class="panel-card" data-subview-card="review">
-          <div class="card-header">
-            <span class="card-title">NZ POTHOLE MAP &amp; COUNCIL SLA TRACKER</span>
-            <select id="review-filter-select" class="input-field" style="width:185px;">
-              <option value="ALL">Filter: All NZ Hazards</option>
-              <option value="SH">Waka Kotahi State Highways</option>
-              <option value="LOCAL">67 Local Councils Only</option>
-              <option value="RIM">Rim Benders Only</option>
-              <option value="UNREPORTED">Unreported Only</option>
-            </select>
-          </div>
-
-          <div id="review-nz-map" class="secondary-leaflet-map" aria-label="New Zealand Hazard Review Map"></div>
-
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width:11%;cursor:pointer;" data-sort="id" title="Sort by Hazard ID">ID ⇅</th>
-                  <th style="width:12%;cursor:pointer;" data-sort="severity" title="Sort by Severity">SEVERITY ⇅</th>
-                  <th style="width:20%;cursor:pointer;" data-sort="roadName" title="Sort by Corridor">ROAD / SH ⇅</th>
-                  <th style="width:18%;cursor:pointer;" data-sort="laneSide" title="Sort by Lane">NZ LEFT LANE ⇅</th>
-                  <th style="width:13%;cursor:pointer;" data-sort="rammRef" title="Sort by RAMM">RAMM RS/RP ⇅</th>
-                  <th style="width:14%;cursor:pointer;" data-sort="authorityName" title="Sort by Authority">AUTHORITY ⇅</th>
-                  <th style="width:12%;cursor:pointer;" data-sort="status" title="Sort by Status">SLA STATUS ⇅</th>
-                  <th style="width:14%;">ACTION</th>
-                </tr>
-              </thead>
-              <tbody id="review-table-body"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div id="review-card-entry" class="panel-card mobile-subcard-hidden" data-subview-card="review">
-          <div class="card-header">
-            <span class="card-title">CAMERA EVIDENCE &amp; MANUAL ENTRY</span>
-            <div class="control-row">
-              <button id="btn-camera-review" class="btn btn-primary" title="Capture Before-Repair Pothole Photo">📷 BEFORE PHOTO</button>
-              <button id="btn-camera-after" class="btn btn-success" title="Capture Post-Repair After Photo">✅ AFTER PHOTO</button>
-            </div>
-          </div>
-
-          <div id="review-photo-box" style="display:none;align-items:center;gap:10px;background:#08101a;padding:8px;border-radius:8px;border:1px solid var(--accent-cyan);">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <img id="review-photo-preview" src="" alt="Before Repair Evidence" style="width:76px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--accent-red);" />
-              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--accent-amber);">
-                ⚠️ BEFORE<br>CRATER
-              </div>
-            </div>
-            <div id="review-after-photo-wrap" style="display:none;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--border-bright);">
-              <img id="review-after-photo-preview" src="" alt="After Repair Verification" style="width:76px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--accent-green);" />
-              <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--accent-green);">
-                ✅ AFTER<br>REPAIRED
-              </div>
-            </div>
-          </div>
-
-          <div class="nz-lane-diagram">
-            <span class="hud-metric-label" style="color:var(--accent-amber);">PHOTO REFERENCE SCALE ESTIMATOR</span>
-            <div class="control-row">
-              <select id="scale-ref-type" class="input-field">
-                <option value="100">NZ White Edge Line Width (100 mm)</option>
-                <option value="26.5">NZ $2 Coin Diameter (26.5 mm)</option>
-                <option value="300">Size 10 Work Boot Length (300 mm)</option>
-                <option value="215">215mm Car Tyre Tread Width</option>
-              </select>
-              <input id="scale-multiplier" type="number" step="0.5" value="6.0" class="input-field" style="width:95px;" title="Crater width as multiple of reference object" />
-              <button id="btn-calc-scale" class="btn btn-amber">📏 ESTIMATE</button>
-            </div>
-          </div>
-
-          <div class="telemetry-grid">
-            <div>
-              <label class="hud-metric-label">ROAD NAME OR STATE HIGHWAY</label>
-              <input id="man-road" class="input-field" value="1 Daniels Road, Redwood, Christchurch" />
-            </div>
-            <div>
-              <label class="hud-metric-label">TRAVEL HEADING (0°–360°)</label>
-              <input id="man-heading" type="number" class="input-field" value="38" />
-            </div>
-            <div>
-              <label class="hud-metric-label">LATITUDE (CLICK MAP OR TYPE)</label>
-              <input id="man-lat" type="number" step="0.0001" class="input-field" value="-43.4782" />
-            </div>
-            <div>
-              <label class="hud-metric-label">LONGITUDE (CLICK MAP OR TYPE)</label>
-              <input id="man-lon" type="number" step="0.0001" class="input-field" value="172.6175" />
-            </div>
-            <div>
-              <label class="hud-metric-label">SEVERITY</label>
-              <select id="man-severity" class="input-field">
-                <option value="Rim Bender">Rim Bender (Critical)</option>
-                <option value="Bump">Bump (Moderate)</option>
-                <option value="Ding">Ding (Minor Seal Defect)</option>
-              </select>
-            </div>
-            <div>
-              <label class="hud-metric-label">HAZARD CATEGORY</label>
-              <select id="man-type" class="input-field">
-                <option value="Pothole">Pothole Crater</option>
-                <option value="Slip / Washout / Dropout">Slip / Washout / Dropout</option>
-                <option value="Cycleway / Shoulder">Cycleway / Shoulder Hazard</option>
-                <option value="One-Lane Bridge Defect">One-Lane Bridge / Cattle Stop</option>
-              </select>
-            </div>
-            <div>
-              <label class="hud-metric-label">ESTIMATED DIAMETER (CM)</label>
-              <input id="man-diam" type="number" class="input-field" value="60" />
-            </div>
-            <div>
-              <label class="hud-metric-label">ESTIMATED DEPTH (CM)</label>
-              <input id="man-depth" type="number" class="input-field" value="13" />
-            </div>
-          </div>
-
-          <div>
-            <label class="hud-metric-label">DEFECT DESCRIPTION &amp; LANDMARK NOTES</label>
-            <input id="man-notes" class="input-field" value="Deep left wheel track blowout 150m north of culvert marker." />
-          </div>
-
-          <button id="btn-manual-save" class="btn btn-primary" style="padding:10px;">
-            💾 SAVE HAZARD TO OFFLINE DB &amp; RESOLVE NZ COUNCIL / RAMM
-          </button>
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           VIEW 3: ROUTE (Trip Corridor Scanner & Dashcam .SRT Exporter)
-           ==================================================================== -->
-      <section id="view-planner" class="view-panel" aria-label="Trip Corridor Scanner">
-        <div class="panel-card">
-          <div class="card-header">
-            <span class="card-title">NZ TRIP CORRIDOR SCANNER</span>
-          </div>
-
-          <div>
-            <label class="hud-metric-label">ORIGIN TOWN / CITY (GAZETTEER)</label>
-            <select id="trip-origin-select" class="input-field"></select>
-          </div>
-
-          <div>
-            <label class="hud-metric-label">DESTINATION TOWN / CITY (GAZETTEER)</label>
-            <select id="trip-dest-select" class="input-field"></select>
-          </div>
-
-          <button id="btn-scan-corridor" class="btn btn-primary" style="padding:10px;">
-            🔍 SCAN ROUTE CORRIDOR FOR POTHOLES &amp; SLIPS
-          </button>
-
-          <div class="telemetry-grid">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">CORRIDOR VECTOR</span>
-              <span id="trip-summary-dist" class="hud-metric-value" style="font-size:15px;">134.2 km (SSE)</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">TOTAL HAZARDS</span>
-              <span id="trip-summary-total" class="hud-metric-value" style="font-size:15px;color:var(--accent-amber);">4 Hazards</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">CRITICAL CRATERS</span>
-              <span id="trip-summary-rim" class="hud-metric-value" style="font-size:15px;color:var(--accent-red);">2 Rim Benders</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">SLIPS / WASHOUTS</span>
-              <span id="trip-summary-slips" class="hud-metric-value" style="font-size:15px;color:var(--accent-cyan);">0 Slips</span>
-            </div>
-          </div>
-
-          <div class="nz-lane-diagram">
-            <span class="hud-metric-label" style="color:var(--accent-cyan);">DASHCAM CLIP SUBTITLE OVERLAY (.SRT)</span>
-            <button id="btn-export-srt" class="btn btn-success">🎬 EXPORT DASHCAM .SRT SUBTITLE FILE</button>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <div class="card-header">
-            <span class="card-title">TRIP ROUTE CORRIDOR MAP &amp; HAZARD LIST</span>
-          </div>
-
-          <div id="planner-nz-map" class="secondary-leaflet-map" aria-label="New Zealand Trip Corridor Map"></div>
-
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width:13%;">ID</th>
-                  <th style="width:14%;">SEVERITY</th>
-                  <th style="width:16%;">CATEGORY</th>
-                  <th style="width:23%;">CORRIDOR</th>
-                  <th style="width:16%;">NZ LANE SIDE</th>
-                  <th style="width:10%;">RAMM</th>
-                  <th style="width:8%;">WEATHER</th>
-                </tr>
-              </thead>
-              <tbody id="trip-corridor-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ====================================================================
-           VIEW 4: REPORT (Council/NZTA Email, Claim, OIA, Share & Export Menu)
-           ==================================================================== -->
-      <section id="view-council" class="view-panel" aria-label="NZ Council and NZTA Export Suite">
-        <!-- Mobile 100dvh Sub-Tab Switcher (<1200px) -->
-        <div class="mobile-subtabs" role="tablist">
-          <button type="button" class="mobile-subtab-btn active" data-subview-group="council" data-subview-target="council-card-doc">📄 DOSSIER</button>
-          <button type="button" class="mobile-subtab-btn" data-subview-group="council" data-subview-target="council-card-qr">📲 QR SHARE</button>
-          <button type="button" class="mobile-subtab-btn" data-subview-group="council" data-subview-target="council-card-league">🏆 LEAGUE SLA</button>
-        </div>
-
-        <div id="council-card-doc" class="panel-card" data-subview-card="council">
-          <div class="card-header" style="flex-wrap:wrap;">
-            <span class="card-title">COUNCIL / NZTA / CLAIM / OIA</span>
-            <div class="segmented-control">
-              <button class="btn btn-doc-mode active" data-mode="email">📧 Email</button>
-              <button class="btn btn-doc-mode" data-mode="claim">🛞 Claim</button>
-              <button class="btn btn-doc-mode" data-mode="oia">⚖️ OIA</button>
-              <button class="btn btn-doc-mode" data-mode="snap">📱 Snap</button>
-            </div>
-          </div>
-
-          <pre id="council-export-preview" class="export-preview"></pre>
-
-          <div class="control-row" style="justify-content:space-between;flex-wrap:wrap;">
-            <div class="control-row">
-              <button id="btn-native-share" class="btn btn-amber">📲 SHARE / COPY</button>
-              <button id="btn-send-mailto" class="btn btn-primary">✉️ EMAIL COUNCIL</button>
-            </div>
-            <details class="export-dropdown">
-              <summary class="btn btn-success">⬇ EXPORT DATA ▾</summary>
-              <div class="export-dropdown-menu">
-                <button id="btn-export-csv" class="btn">📊 Council / NZTA CSV</button>
-                <button id="btn-export-geojson" class="btn">🗺️ GIS GeoJSON</button>
-                <button id="btn-export-eml" class="btn">📧 Council Email (.EML)</button>
-                <button id="btn-export-league" class="btn">🏆 League Summary (.TXT)</button>
-                <button id="btn-export-srt-report" class="btn">🎬 Dashcam .SRT</button>
-                <button id="btn-backup-db" class="btn">🔐 Offline DB Backup</button>
-                <button id="btn-restore-db" class="btn btn-amber">📂 Restore DB Backup</button>
-              </div>
-            </details>
-          </div>
-        </div>
-
-        <!-- Dedicated Offline QR Code Share Card -->
-        <div id="council-card-qr" class="panel-card qr-share-card mobile-subcard-hidden" data-subview-card="council">
-          <div class="card-header" style="flex-wrap:wrap;">
-            <span class="card-title">📲 SCAN &amp; SHARE RIM-REAPER-NZ (OFFLINE QR CODES)</span>
-            <div class="segmented-control" id="qr-target-tabs">
-              <button class="btn btn-qr-target active" data-target="pwa">📱 Live App PWA</button>
-              <button class="btn btn-qr-target" data-target="remote">🕹️ Passenger Remote</button>
-              <button class="btn btn-qr-target" data-target="p2p">📡 P2P Hazard</button>
-              <button class="btn btn-qr-target" data-target="lan">🌐 Local WiFi / LAN</button>
-              <button class="btn btn-qr-target" data-target="repo">💻 GitHub Repo</button>
-            </div>
-          </div>
-          <div class="qr-box-container">
-            <div id="qr-code-box" class="qr-code-display"></div>
-            <div id="qr-link-text" class="qr-link-readout">https://mrmegatronix.github.io/Rim-Reaper-NZ/</div>
-            <div class="control-row" style="flex-wrap:wrap;justify-content:center;gap:8px;">
-              <button id="btn-copy-qr-link" class="btn btn-primary">📋 COPY LINK</button>
-              <button id="btn-native-share-app" class="btn btn-amber">📲 SHARE APP</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="council-card-league" class="panel-card mobile-subcard-hidden" data-subview-card="council">
-          <div class="card-header">
-            <span class="card-title">NZ COUNCIL &amp; WAKA KOTAHI ACCOUNTABILITY LEAGUE TABLE</span>
-          </div>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width:8%;">RANK</th>
-                  <th style="width:30%;">AUTHORITY (NZTA / 67 COUNCILS)</th>
-                  <th style="width:22%;">CONTRACTOR</th>
-                  <th style="width:10%;">OPEN</th>
-                  <th style="width:10%;">CRIT</th>
-                  <th style="width:10%;">FIXED</th>
-                  <th style="width:10%;">SLA</th>
-                </tr>
-              </thead>
-              <tbody id="league-table-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- FOOTER STATUS & KEYBOARD NAVIGATION BAR -->
-    <footer class="footer-bar">
-      <div id="footer-status-msg" class="nowrap">
-        SYSTEM READY • 100% OFFLINE PWA • 67 NZ COUNCILS + WAKA KOTAHI NZTA RAMM LOADED
-      </div>
-      <div class="kbd-hint">
-        <span><kbd>←</kbd><kbd>→</kbd> View</span>
-        <span><kbd>↑</kbd> Radar Home</span>
-        <span><kbd>↓</kbd> Next Corridor</span>
-        <span><kbd>Space</kbd> Pause</span>
-        <span><kbd>1</kbd>-<kbd>9</kbd> Timer</span>
-        <span><kbd>0</kbd> Freeze</span>
-        <span><kbd>A</kbd> <a rel="noopener noreferrer" href="admin.html" target="_blank" style="color:var(--accent-cyan);text-decoration:none;">Ops Admin</a></span>
-        <span><kbd>R</kbd> <a rel="noopener noreferrer" href="remote.html" target="_blank" style="color:var(--accent-amber);text-decoration:none;">Remote Co-Pilot</a></span>
-        <span style="display:inline-flex;align-items:center;gap:5px;">
-          <a rel="noopener noreferrer" href="codebynikko.html" target="_blank" style="display:inline-flex;align-items:center;gap:5px;color:var(--accent-green);text-decoration:none;font-weight:700;">
-            <img src="./codebynikko-logo.jpg" alt="codebynikko" style="width:16px;height:16px;border-radius:4px;object-fit:cover;" />
-            codebynikko
-          </a>
+  <main>
+    <section class="hero-section">
+      <div class="container hero-inner">
+        <span class="sh-badge sh-badge-success">
+          <span data-lucide="shield-check" data-icon-class="rr-icon-sm"></span>
+          <span>v3.0.0 · Real Sensors Only · Offline-First Aotearoa Suite</span>
         </span>
-      </div>
-    </footer>
-  </div>
+        <h1 class="hero-title">Left-Lane Road Hazard Detection for Aotearoa New Zealand</h1>
+        <p class="hero-desc">
+          3D / Lanes perspective driving HUD, road-locked OSRM telemetry, hands-free voice &amp; navigation chimes, and instant RAMM RS/RP defect reporting across all 67 NZ Councils and Waka Kotahi NZTA.
+        </p>
 
-  <!-- 📲 QUICK QR SHARE POPUP MODAL -->
-  <div id="qr-share-modal" class="qr-modal" role="dialog" aria-label="Share App QR Code">
-    <div id="qr-modal-backdrop" class="qr-modal-backdrop"></div>
-    <div class="qr-modal-panel">
-      <div class="card-header">
-        <span class="card-title">📲 SHARE RIM-REAPER-NZ VIA QR CODE</span>
-        <button id="btn-close-qr-modal" class="btn">✕</button>
-      </div>
-      <div class="segmented-control" id="modal-qr-tabs" style="width:100%;justify-content:center;">
-        <button class="btn btn-modal-qr active" data-target="pwa">📱 PWA</button>
-        <button class="btn btn-modal-qr" data-target="remote">🕹️ Remote</button>
-        <button class="btn btn-modal-qr" data-target="p2p">📡 P2P</button>
-        <button class="btn btn-modal-qr" data-target="lan">🌐 WiFi</button>
-        <button class="btn btn-modal-qr" data-target="repo">💻 Repo</button>
-      </div>
-      <div class="qr-box-container">
-        <div id="modal-qr-code-box" class="qr-code-display"></div>
-        <div id="modal-qr-link-text" class="qr-link-readout">https://mrmegatronix.github.io/Rim-Reaper-NZ/</div>
-        <div class="control-row" style="flex-wrap:wrap;justify-content:center;gap:8px;">
-          <button id="btn-modal-copy-link" class="btn btn-primary">📋 COPY LINK</button>
-          <button id="btn-modal-share-app" class="btn btn-amber">📲 SHARE LINK</button>
+        <div class="hero-cta-row">
+          <a href="./web/" class="sh-btn sh-btn-primary sh-btn-lg">
+            <span data-lucide="navigation"></span>
+            <span>Open Web App (/web/)</span>
+          </a>
+          <a href="./apk/" class="sh-btn sh-btn-outline sh-btn-lg">
+            <span data-lucide="smartphone"></span>
+            <span>Android APK (/apk/)</span>
+          </a>
+          <a href="./ios/" class="sh-btn sh-btn-outline sh-btn-lg">
+            <span data-lucide="download"></span>
+            <span>iOS Portal (/ios/)</span>
+          </a>
         </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-cell">
+            <span class="kpi-value">67 + NZTA</span>
+            <span class="kpi-label">Local Councils &amp; State Highways</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-value">100% Local</span>
+            <span class="kpi-label">Offline IndexedDB &amp; Tile Cache</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-value">0 Mock Data</span>
+            <span class="kpi-label">Pure Hardware Sensors by Default</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-value">6-Digit PIN</span>
+            <span class="kpi-label">Live Passenger Co-Pilot Sync</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="releases" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Platform Releases</h2>
+          <p class="section-sub">Deploy instantly on Web PWA, sideload or install the native Android APK, or connect via iOS TestFlight and Safari Home Screen.</p>
+        </div>
+
+        <div class="releases-grid">
+          <!-- Web PWA -->
+          <div class="sh-card release-card">
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="release-icon"><span data-lucide="globe"></span></div>
+                <span class="sh-badge sh-badge-success">Live PWA</span>
+              </div>
+              <div>
+                <div class="sh-card-title" style="font-size:16px;">Web Application</div>
+                <p class="sh-card-description" style="margin-top:4px;">
+                  Zero-install Progressive Web App at <code>/web/</code> with offline map caching, 3D / Lanes HUD, Co-Pilot Remote, and Council Ops Admin.
+                </p>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="release-meta">
+                <span>Route: /web/</span>
+                <span>v3.0.0</span>
+              </div>
+              <a href="./web/" class="sh-btn sh-btn-primary" style="width:100%;">
+                <span>Launch Web App</span>
+                <span data-lucide="arrow-right" data-icon-class="rr-icon-sm"></span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Android APK -->
+          <div class="sh-card release-card">
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="release-icon"><span data-lucide="smartphone"></span></div>
+                <span id="landing-apk-badge" class="sh-badge sh-badge-info">Android APK</span>
+              </div>
+              <div>
+                <div class="sh-card-title" style="font-size:16px;">Android Native App</div>
+                <p class="sh-card-description" style="margin-top:4px;">
+                  Capacitor Android wrapper packaged for Play Store &amp; direct APK sideloading with hardware GPS, motion sensors, and offline tile storage.
+                </p>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="release-meta">
+                <span>Route: /apk/</span>
+                <span id="landing-apk-meta">v3.0.0 · Ready</span>
+              </div>
+              <a href="./apk/" class="sh-btn sh-btn-outline" style="width:100%;">
+                <span data-lucide="download" data-icon-class="rr-icon-sm"></span>
+                <span>Android Release Portal</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- iOS Portal -->
+          <div class="sh-card release-card">
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="release-icon"><span data-lucide="compass"></span></div>
+                <span id="landing-ios-badge" class="sh-badge">iOS &amp; TestFlight</span>
+              </div>
+              <div>
+                <div class="sh-card-title" style="font-size:16px;">iOS App &amp; TestFlight</div>
+                <p class="sh-card-description" style="margin-top:4px;">
+                  Capacitor Xcode iOS workspace with automated GitHub Actions macOS builds, TestFlight distribution, and instant Safari Add-to-Home support.
+                </p>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="release-meta">
+                <span>Route: /ios/</span>
+                <span id="landing-ios-meta">v3.0.0 · Ready</span>
+              </div>
+              <a href="./ios/" class="sh-btn sh-btn-outline" style="width:100%;">
+                <span data-lucide="external-link" data-icon-class="rr-icon-sm"></span>
+                <span>iOS Release Portal</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Engineered for Real NZ Roads</h2>
+          <p class="section-sub">Purpose-built for Waimate District, Christchurch, South Canterbury, and nationwide rural corridors where cellular signal drops out.</p>
+        </div>
+
+        <div class="features-grid">
+          <div class="sh-card feature-card">
+            <div class="feature-title"><span data-lucide="navigation"></span><span>3D / Lanes Keep-Left HUD</span></div>
+            <p class="feature-desc">Tilted 3D perspective road map paired with translucent NZ keep-left lane boundaries, distance gates, and crater avoidance beams.</p>
+          </div>
+          <div class="sh-card feature-card">
+            <div class="feature-title"><span data-lucide="mic"></span><span>Voice &amp; Google-Style Chimes</span></div>
+            <p class="feature-desc">Spoken alerts for speed limits, NZ road signs, and startup readiness — switching seamlessly to synthesized bleeps, bings, and bongs when voice is disabled.</p>
+          </div>
+          <div class="sh-card feature-card">
+            <div class="feature-title"><span data-lucide="file-text"></span><span>Council &amp; NZTA Dossiers</span></div>
+            <p class="feature-desc">Auto-resolves all 67 Territorial Authorities and Waka Kotahi State Highways with RAMM RS/RP coordinates, Claim packs, OIA templates, CSV, and GeoJSON.</p>
+          </div>
+          <div class="sh-card feature-card">
+            <div class="feature-title"><span data-lucide="key-round"></span><span>6-Digit PIN Co-Pilot Sync</span></div>
+            <p class="feature-desc">Pair a passenger smartphone in seconds using a 6-digit vehicle PIN so passengers can photograph and log hazards while the driver focuses on the road.</p>
+          </div>
+          <div class="sh-card feature-card">
+            <div class="feature-title"><span data-lucide="shield-check"></span><span>Zero Mock Data by Default</span></div>
+            <p class="feature-desc">Starts cleanly on live device sensors with zero fake hazards or inflated statistics. Optional Demo Sandbox remains tucked safely inside Settings.</p>
+          </div>
+          <div class="sh-card feature-card">
+            <div class="feature-title"><span data-lucide="route"></span><span>Road-Locked OSRM Routing</span></div>
+            <p class="feature-desc">Vehicle tracking snaps to real OpenStreetMap highway geometry across Christchurch, Waimate, SH82, SH83, and SH1 corridors.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="border-bottom:none;">
+      <div class="container">
+        <div class="studio-banner">
+          <div class="studio-left">
+            <img src="./web/codebynikko-logo.jpg" alt="codebynikko Logo" />
+            <div>
+              <div class="sh-card-title" style="font-size:16px;">Engineered by codebynikko</div>
+              <p class="sh-card-description" style="margin-top:3px;">
+                Built in Aotearoa New Zealand · Open-source offline road telemetry &amp; mobile engineering studio.
+              </p>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <a href="./web/codebynikko.html" class="sh-btn sh-btn-outline">Developer Page</a>
+            <a rel="noopener noreferrer" href="https://github.com/mrmegatronix/Rim-Reaper-NZ" target="_blank" class="sh-btn sh-btn-secondary">GitHub Repository</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>Rim-Reaper NZ · Crafted by codebynikko · Aotearoa New Zealand</div>
+      <div class="footer-links">
+        <a href="./web/">Web App</a>
+        <a href="./apk/">Android APK</a>
+        <a href="./ios/">iOS Portal</a>
+        <a href="./web/admin.html">Ops Admin</a>
+        <a href="./web/remote.html">Co-Pilot Remote</a>
+        <a href="./web/codebynikko.html">codebynikko</a>
       </div>
     </div>
-  </div>
+  </footer>
 
-  <!-- 🔐 DRIVER–PASSENGER 6-DIGIT PIN PAIRING MODAL (`pin-coded-access` Standard) -->
-  <div id="pin-pair-modal" class="qr-modal" role="dialog" aria-label="Driver-Passenger 6-Digit PIN Sync">
-    <div id="pin-modal-backdrop" class="qr-modal-backdrop"></div>
-    <div class="qr-modal-panel" style="max-width:460px;">
-      <div class="card-header">
-        <span class="card-title">🔐 PASSENGER CO-PILOT 6-DIGIT PIN SYNC</span>
-        <button id="btn-close-pin-modal" class="btn">✕</button>
-      </div>
+  <script src="./web/js/icons.js?v=3.0.0"></script>
+  <script>
+    (function () {
+      // Unregister legacy root Service Worker so / always serves the landing page cleanly
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          regs.forEach((reg) => {
+            if (reg.scope && !reg.scope.includes('/web/')) {
+              reg.unregister().catch(() => {});
+            }
+          });
+        }).catch(() => {});
+      }
 
-      <!-- 1. Driver's Active Vehicle Pairing PIN -->
-      <div class="pair-pin-hero">
-        <div>
-          <span class="hud-metric-label" style="color:var(--accent-cyan);">DRIVER VEHICLE PIN CODE</span>
-          <div id="driver-pin-display" class="pair-pin-digits">------</div>
-        </div>
-        <div class="control-row">
-          <button id="btn-regen-pin" class="btn btn-amber" title="Generate a fresh 6-digit pairing PIN">🎲 NEW PIN</button>
-          <button id="btn-copy-pin-link" class="btn btn-primary" title="Copy Passenger Remote Auto-Pair Link">📋 COPY</button>
-        </div>
-      </div>
+      function tickClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        const node = document.getElementById('landing-clock');
+        if (node) {
+          node.innerHTML = hh + '<span class="blink-colon">:</span>' + mm + '<span class="blink-colon">:</span>' + ss;
+        }
+      }
+      setInterval(tickClock, 1000);
+      tickClock();
 
-      <!-- 2. Passenger Enter / Verify 6-Digit PIN (`pin-coded-access` Skill Widget) -->
-      <div class="nz-lane-diagram" style="align-items:center;text-align:center;">
-        <span class="hud-metric-label" style="color:var(--accent-green);">ENTER 6-DIGIT SYNC PIN TO LINK DEVICES</span>
-        <div id="hud-otp-container" style="width:100%;margin-top:4px;"></div>
-        <div class="control-row" style="justify-content:center;margin-top:4px;">
-          <button id="btn-verify-hud-pin" class="btn btn-success">✓ LINK PIN</button>
-          <button id="btn-clear-hud-pin" class="btn">✕ CLEAR</button>
-          <a href="./remote.html" target="_blank" class="btn btn-amber" style="text-decoration:none;">🕹️ OPEN REMOTE</a>
-        </div>
-      </div>
-    </div>
-  </div>
+      fetch('./apk/releases.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data) return;
+          const meta = document.getElementById('landing-apk-meta');
+          if (meta) meta.textContent = 'v' + data.version + (data.sizeLabel ? ' · ' + data.sizeLabel : '');
+        })
+        .catch(() => {});
 
-  <!-- ⚠️ DETECTED ROAD ALERTS, ROADWORKS & NZ ROAD SIGNS MODAL -->
-  <div id="road-alerts-modal" class="qr-modal" role="dialog" aria-label="Detected Road Alerts">
-    <div id="road-alerts-backdrop" class="qr-modal-backdrop"></div>
-    <div class="qr-modal-panel road-alerts-modal-panel">
-      <div class="card-header">
-        <span class="card-title">⚠️ DETECTED ROAD ALERTS &amp; SIGNS</span>
-        <div class="control-row">
-          <span id="road-alerts-modal-count" class="status-pill sev-bump">0 ACTIVE</span>
-          <button id="btn-close-road-alerts" class="btn">✕</button>
-        </div>
-      </div>
-      <div id="road-alerts-list" class="road-alerts-list"></div>
-    </div>
-  </div>
-
-  <script src="./js/leaflet.min.js?v=2.10.0"></script>
-  <script src="./js/qrcode.min.js?v=2.10.0"></script>
-  <script src="./js/nz-councils.js?v=2.10.0"></script>
-  <script src="./js/road-routes.js?v=2.10.0"></script>
-  <script src="./js/db.js?v=2.10.0"></script>
-  <script src="./js/pin-sync.js?v=2.10.0"></script>
-  <script src="./js/audio-radar.js?v=2.10.0"></script>
-  <script src="./js/geo-lane.js?v=2.10.0"></script>
-  <script src="./js/ui-core.js?v=2.10.0"></script>
-  <script src="./js/maps.js?v=2.10.0"></script>
-  <script src="./js/drive.js?v=2.10.0"></script>
-  <script src="./js/log.js?v=2.10.0"></script>
-  <script src="./js/report.js?v=2.10.0"></script>
-  <script src="./js/app.js?v=2.10.0"></script>
+      fetch('./ios/releases.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data) return;
+          const meta = document.getElementById('landing-ios-meta');
+          if (meta) meta.textContent = 'v' + data.version + (data.channel ? ' · ' + data.channel : '');
+        })
+        .catch(() => {});
+    })();
+  </script>
 </body>
 </html>

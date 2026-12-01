@@ -1,0 +1,67 @@
+name: Build Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install Capacitor dependencies
+        run: npm ci
+
+      - name: Sync Web PWA into native/android
+        run: npx cap sync android
+
+      - name: Build Android APK
+        working-directory: native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Compute APK Metadata & Checksum
+        id: meta
+        run: |
+          APK_PATH="native/android/app/build/outputs/apk/debug/app-debug.apk"
+          cp "$APK_PATH" Rim-Reaper-NZ.apk
+          SHA=$(sha256sum Rim-Reaper-NZ.apk | awk '{print $1}')
+          SIZE=$(du -h Rim-Reaper-NZ.apk | awk '{print $1}')
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rim-Reaper-NZ-android-apk
+          path: Rim-Reaper-NZ.apk
+
+      - name: Publish GitHub Release Asset (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Rim-Reaper-NZ.apk
+          body: |
+            Android APK build for Rim-Reaper NZ (${{ github.ref_name }}).
+            - Size: `${{ steps.meta.outputs.size }}`
+            - SHA-256: `${{ steps.meta.outputs.sha256 }}`

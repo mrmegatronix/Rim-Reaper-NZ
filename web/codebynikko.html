@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en-NZ" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>codebynikko — Developer Studio &amp; Rim-Reaper-NZ Engineering</title>
+  <link rel="icon" type="image/jpeg" href="./codebynikko-logo.jpg" />
+  <link rel="apple-touch-icon" href="./codebynikko-logo.jpg" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.0.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.0.0" />
+  <style>
+    .dev-hero-card {
+      align-items: center;
+      text-align: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .dev-logo-frame {
+      width: clamp(136px, 28vw, 196px);
+      height: clamp(136px, 28vw, 196px);
+      border-radius: 18px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+    }
+    .dev-brand-heading {
+      font-family: var(--font-sans);
+      font-size: clamp(24px, 4.5vw, 32px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--foreground);
+    }
+    .dev-feature-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .dev-feature-item {
+      background: var(--background);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dev-feature-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--foreground);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dev-feature-desc {
+      font-size: 12.5px;
+      color: var(--muted-foreground);
+      line-height: 1.45;
+      white-space: normal;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell companion-shell">
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <a href="../index.html" class="btn sh-btn-icon btn-ghost web-only-link" title="Platform Home"><span data-lucide="arrow-left"></span></a>
+        <img src="./codebynikko-logo.jpg" alt="codebynikko Logo" class="brand-logo-img" />
+        <div class="brand-title">codebynikko</div>
+        <span class="status-pill stat-fixed">Aotearoa NZ</span>
+      </div>
+      <div class="top-controls">
+        <a href="./index.html" class="btn btn-primary sh-btn-sm">Launch App</a>
+        <a rel="noopener noreferrer" href="./remote.html" target="_blank" class="btn btn-outline sh-btn-sm">Co-Pilot</a>
+        <a rel="noopener noreferrer" href="./admin.html" target="_blank" class="btn btn-outline sh-btn-sm">Admin</a>
+        <div class="hud-clock" id="dev-clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <section class="view-panel active-view remote-view-grid">
+        <div class="panel-card dev-hero-card">
+          <img src="./codebynikko-logo.jpg" alt="codebynikko Developer Logo" class="dev-logo-frame" />
+          <h1 class="dev-brand-heading">codebynikko</h1>
+          <div style="font-size:13px;color:var(--muted-foreground);font-weight:500;">
+            Automotive Telemetry · Offline-First PWAs · Cross-Platform Mobile Engineering
+          </div>
+          <p class="wrap-text sh-card-description" style="max-width:440px;">
+            Engineered in Aotearoa New Zealand for Waimate District, Christchurch, and nationwide highway safety. Focused on zero-bloat web standards, native Capacitor mobile distribution, real-road OSRM geometry, and offline resilience.
+          </p>
+
+          <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;">
+            <span class="status-pill">1 Daniels Rd, Christchurch</span>
+            <span class="status-pill">Waimate &amp; SH82 / SH1</span>
+            <span class="status-pill">Zero Mock Data</span>
+            <span class="status-pill">6-Digit PIN Sync</span>
+          </div>
+
+          <div class="control-row" style="flex-wrap:wrap;justify-content:center;margin-top:8px;">
+            <a href="../index.html" class="btn btn-outline">Product Landing</a>
+            <a href="./index.html" class="btn btn-primary">Open Web App</a>
+            <a rel="noopener noreferrer" href="https://github.com/mrmegatronix/Rim-Reaper-NZ" target="_blank" class="btn btn-secondary">GitHub Repository</a>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-header">
+            <span class="card-title">Rim-Reaper NZ Engineering Stack</span>
+          </div>
+
+          <div class="dev-feature-list">
+            <div class="dev-feature-item">
+              <span class="dev-feature-title"><span data-lucide="navigation" data-icon-class="rr-icon-sm"></span>3D / Lanes Perspective HUD</span>
+              <span class="dev-feature-desc">Tilted 3D Leaflet road stage with translucent NZ Keep-Left lane lines, crater avoidance beams, and road-locked OSRM trajectory tracking.</span>
+            </div>
+            <div class="dev-feature-item">
+              <span class="dev-feature-title"><span data-lucide="mic" data-icon-class="rr-icon-sm"></span>Voice Alerts &amp; Navigation Chimes</span>
+              <span class="dev-feature-desc">Continuous NZ English voice triggers, speed &amp; road sign callouts, and automatic synthesized navigation chimes when voice mode is disabled.</span>
+            </div>
+            <div class="dev-feature-item">
+              <span class="dev-feature-title"><span data-lucide="key-round" data-icon-class="rr-icon-sm"></span>6-Digit PIN Co-Pilot Sync</span>
+              <span class="dev-feature-desc">Multi-device driver-to-passenger pairing built to the pin-coded-access standard over cloud SSE relay and local BroadcastChannel.</span>
+            </div>
+            <div class="dev-feature-item">
+              <span class="dev-feature-title"><span data-lucide="shield-check" data-icon-class="rr-icon-sm"></span>67 NZ Councils + Waka Kotahi NZTA</span>
+              <span class="dev-feature-desc">Offline jurisdiction resolver covering Waimate District, Christchurch City, all 67 Territorial Authorities, and RAMM RS/RP referencing.</span>
+            </div>
+          </div>
+
+          <div class="nz-lane-diagram" style="margin-top:auto;">
+            <span class="hud-metric-label">Release Endpoints</span>
+            <div class="control-row" style="flex-wrap:wrap;">
+              <a rel="noopener noreferrer" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/" target="_blank" class="btn sh-btn-sm">Landing</a>
+              <a rel="noopener noreferrer" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/web/" target="_blank" class="btn sh-btn-sm">Web PWA</a>
+              <a rel="noopener noreferrer" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/apk/" target="_blank" class="btn sh-btn-sm">Android APK</a>
+              <a rel="noopener noreferrer" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/ios/" target="_blank" class="btn sh-btn-sm">iOS Portal</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <div class="nowrap">Engineered by codebynikko · Aotearoa New Zealand · Rim-Reaper NZ</div>
+      <div class="kbd-hint">
+        <span><kbd>↑</kbd> Drive HUD</span>
+        <span><kbd>A</kbd> Admin</span>
+        <span><kbd>R</kbd> Co-Pilot</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./js/icons.js?v=3.0.0"></script>
+  <script>
+    (function () {
+      function tickClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        const node = document.getElementById('dev-clock');
+        if (node) {
+          node.innerHTML = hh + '<span class="blink-colon">:</span>' + mm + '<span class="blink-colon">:</span>' + ss;
+        }
+      }
+      setInterval(tickClock, 1000);
+      tickClock();
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+        if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.target.isContentEditable) return;
+        if (e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          window.open('./admin.html', '_blank');
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          window.open('./remote.html', '_blank');
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          window.location.href = './index.html';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

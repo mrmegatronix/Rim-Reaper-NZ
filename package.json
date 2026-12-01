@@ -1,0 +1,21 @@
+{
+  "name": "rim-reaper-nz",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Rim-Reaper-NZ — Aotearoa Left-Lane Road Hazard Radar & Council/NZTA Reporting Suite",
+  "scripts": {
+    "cap:sync": "npx cap sync",
+    "android:sync": "npx cap sync android",
+    "android:build:debug": "npx cap sync android && cd native/android && ./gradlew assembleDebug",
+    "android:build:release": "npx cap sync android && cd native/android && ./gradlew assembleRelease",
+    "ios:sync": "npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/ios": "^7.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0"
+  }
+}

@@ -1,0 +1,1132 @@
+/**
+ * Rim-Reaper-NZ — Mode 1 Drive HUD, Boot Sequence, 1-Tap Logger, Geiger Bar & 3D NZ Lane Canvas
+ */
+
+window.RimReaperDrive = (function () {
+  const { el, state, showToast, showView, toggleSettingsSheet, escapeHtml } = window.RimReaperCore;
+
+  let splashCountdownInterval = null;
+  let startupSeqRunId = 0;
+  let lastSpokenSpeedLimit = null;
+  let lastOverspeedAlertAt = 0;
+  const spokenSignCooldowns = new Map();
+  const spokenTreisCooldowns = new Map();
+
+  function collectRoadAlerts() {
+    const t = window.GeoLaneEngine.getState();
+    const alerts = [];
+    const treisChecked = el('chk-treis-overlay') ? el('chk-treis-overlay').checked : false;
+    const demoActive = window.RimReaperDB && window.RimReaperDB.isFakeDataDisabled ? !window.RimReaperDB.isFakeDataDisabled() : false;
+
+    if ((treisChecked || demoActive) && window.NZ_DATA && Array.isArray(window.NZ_DATA.TREIS_EVENTS)) {
+      window.NZ_DATA.TREIS_EVENTS.forEach((ev) => {
+        const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, ev.lat, ev.lon));
+        alerts.push({
+          id: ev.id,
+          kind: 'TREIS',
+          badge: `TREIS ${ev.tempLimitKmh || 30} km/h`,
+          badgeCls: 'sev-bump',
+          title: ev.title,
+          detail: `${ev.type} • ${ev.status}`,
+          lat: ev.lat,
+          lon: ev.lon,
+          distM,
+          spoken: `Roadworks alert: ${ev.title}. Temporary speed limit ${ev.tempLimitKmh || 30} kilometres per hour.`,
+          chime: 'bong'
+        });
+      });
+    }
+
+    (state.cachedHazards || []).forEach((h) => {
+      if (h.status === 'Fixed') return;
+      const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, h.lat, h.lon));
+      alerts.push({
+        id: h.id,
+        kind: 'HAZARD',
+        badge: h.severity === 'Rim Bender' ? 'Rim Bender' : h.severity || 'Bump',
+        badgeCls: h.severity === 'Rim Bender' ? 'sev-rim' : 'sev-bump',
+        title: `${h.roadName} (${h.hazardType || 'Pothole'})`,
+        detail: `${h.laneSide} • ${h.wheelTrack} • ${h.rammRef}`,
+        lat: h.lat,
+        lon: h.lon,
+        distM,
+        spoken: `Road alert: ${h.severity} on ${h.roadName}.`,
+        chime: 'bong'
+      });
+    });
+
+    if ((treisChecked || demoActive) && window.NZ_DATA && Array.isArray(window.NZ_DATA.ROAD_SIGNS)) {
+      window.NZ_DATA.ROAD_SIGNS.forEach((s) => {
+        const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, s.lat, s.lon));
+        alerts.push({
+          id: s.id,
+          kind: 'SIGN',
+          badge: `Sign · ${s.speedLimitKmh || 50}`,
+          badgeCls: 'stat-fixed',
+          title: s.title,
+          detail: s.corridor,
+          lat: s.lat,
+          lon: s.lon,
+          distM,
+          spoken: s.spoken,
+          chime: s.chime || 'bing'
+        });
+      });
+    }
+
+    alerts.sort((a, b) => a.distM - b.distM);
+    return alerts;
+  }
+
+  function formatDistLabel(distM) {
+    if (distM < 1000) return `${distM} m`;
+    return `${(distM / 1000).toFixed(1)} km`;
+  }
+
+  function updateRoadAlertsButton(forceShow = false) {
+    const alerts = collectRoadAlerts();
+    const btn = el('btn-show-road-alerts');
+    const cntEl = el('road-alerts-count');
+    if (cntEl) cntEl.textContent = String(alerts.length);
+    if (btn) {
+      if (alerts.length > 0 || forceShow) {
+        btn.style.display = 'inline-flex';
+      }
+    }
+    return alerts;
+  }
+
+  function openRoadAlertsModal() {
+    const modal = el('road-alerts-modal');
+    const listEl = el('road-alerts-list');
+    const countEl = el('road-alerts-modal-count');
+    if (!modal || !listEl) return;
+
+    const alerts = collectRoadAlerts();
+    if (countEl) countEl.textContent = `${alerts.length} Active`;
+
+    if (alerts.length === 0) {
+      listEl.innerHTML = `<div class="sh-empty">
+        <div class="sh-empty-icon">${window.RRIcon ? window.RRIcon('shield-check') : ''}</div>
+        <div class="sh-empty-title">No active road alerts</div>
+        <div class="sh-empty-desc">Live sensors are active with zero mock data. Logged hazards, roadworks overlays, or corridor signs will appear here automatically.</div>
+      </div>`;
+      modal.classList.add('open');
+      return;
+    }
+
+    listEl.innerHTML = alerts
+      .slice(0, 30)
+      .map(
+        (a, idx) => `
+      <div class="road-alert-row" data-alert-idx="${idx}">
+        <div class="road-alert-row-main">
+          <div class="road-alert-row-top">
+            <span class="status-pill ${a.badgeCls}">${escapeHtml(a.badge)}</span>
+            <span class="road-alert-dist tabular-nums">${escapeHtml(formatDistLabel(a.distM))}</span>
+          </div>
+          <div class="road-alert-title wrap-text">${escapeHtml(a.title)}</div>
+          <div class="road-alert-detail wrap-text">${escapeHtml(a.detail)}</div>
+        </div>
+        <div class="road-alert-actions">
+          <button type="button" class="btn sh-btn-sm btn-outline btn-alert-focus" data-lat="${a.lat}" data-lon="${a.lon}" data-title="${escapeHtml(a.title)}">Focus</button>
+          <button type="button" class="btn sh-btn-sm btn-secondary btn-alert-speak" data-idx="${idx}" title="Play Voice or Chime Alert">${window.RRIcon ? window.RRIcon('volume-2', 'rr-icon-sm') : 'Play'}</button>
+        </div>
+      </div>`
+      )
+      .join('');
+
+    listEl.querySelectorAll('.btn-alert-focus').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lat = parseFloat(btn.getAttribute('data-lat'));
+        const lon = parseFloat(btn.getAttribute('data-lon'));
+        const title = btn.getAttribute('data-title') || 'Road Alert';
+        closeRoadAlertsModal();
+        showView(0, true);
+        if (window.RimReaperMaps && window.RimReaperMaps.panRadarMapTo) {
+          window.RimReaperMaps.panRadarMapTo(lat, lon);
+        }
+        showToast(`📍 Focused Alert: ${title}`);
+      });
+    });
+
+    listEl.querySelectorAll('.btn-alert-speak').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = alerts[Number(btn.getAttribute('data-idx'))];
+        if (item && window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+          window.AudioRadar.speakAnnouncement(item.spoken, true, item.chime || 'bong');
+        }
+      });
+    });
+
+    modal.classList.add('open');
+  }
+
+  function closeRoadAlertsModal() {
+    const modal = el('road-alerts-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function triggerMainDisplayBootAnimation() {
+    const shell = document.querySelector('.app-shell');
+    const splitWrap = el('radar-display-split');
+    const scanline = el('cockpit-boot-scanline');
+
+    [shell, splitWrap].forEach((node) => {
+      if (!node) return;
+      node.classList.remove('cockpit-booting');
+      void node.offsetWidth;
+      node.classList.add('cockpit-booting');
+    });
+    if (scanline) {
+      scanline.classList.remove('active-sweep');
+      void scanline.offsetWidth;
+      scanline.classList.add('active-sweep');
+    }
+
+    setTimeout(() => {
+      if (shell) shell.classList.remove('cockpit-booting');
+      if (splitWrap) splitWrap.classList.remove('cockpit-booting');
+      if (scanline) scanline.classList.remove('active-sweep');
+    }, 2400);
+  }
+
+  async function runPostBootStartupSequence() {
+    const runId = ++startupSeqRunId;
+    const banner = el('startup-voice-banner');
+    const statusText = el('startup-voice-text');
+    const progressFill = el('startup-voice-progress');
+    const alertBtn = el('btn-show-road-alerts');
+
+    const setBannerState = (label, pct) => {
+      if (runId !== startupSeqRunId) return;
+      if (banner) banner.classList.add('visible');
+      if (statusText) statusText.textContent = label;
+      if (progressFill) progressFill.style.width = `${pct}%`;
+    };
+
+    const say = async (phrase, chimeKind, maxMs = 2500) => {
+      if (runId !== startupSeqRunId) return;
+      if (window.AudioRadar && window.AudioRadar.speakAndWait) {
+        await window.AudioRadar.speakAndWait(phrase, chimeKind, maxMs);
+      }
+    };
+
+    // 1. "System updating" + live background map tile cache download
+    setBannerState('System updating — caching map tiles...', 18);
+    let cachePromise = Promise.resolve({ downloaded: 0, total: 0 });
+    if (window.RimReaperMaps && window.RimReaperMaps.downloadOfflineMapPack) {
+      cachePromise = window.RimReaperMaps.downloadOfflineMapPack(5, { silent: true, maxTiles: 32 }).catch(() => ({
+        downloaded: 0,
+        total: 0
+      }));
+    }
+    await say('System updating', 'bing', 2000);
+    if (runId !== startupSeqRunId) return;
+
+    await Promise.race([cachePromise, new Promise((r) => setTimeout(r, 2200))]);
+    if (runId !== startupSeqRunId) return;
+
+    // 2. "Highway information download should be done"
+    setBannerState('Highway information download complete', 42);
+    await say('Highway information download should be done', 'bing', 2600);
+    if (runId !== startupSeqRunId) return;
+
+    // 3. "Road alerts detected" + reveal Road Alerts button on HUD
+    const alerts = updateRoadAlertsButton(true);
+    if (alertBtn && alerts.length > 0) alertBtn.classList.add('alert-btn-pulse');
+    const alertPhrase =
+      alerts.length === 0 ? 'Road alerts clear' : alerts.length === 1 ? 'Road alert detected' : 'Road alerts detected';
+    setBannerState(
+      alerts.length > 0 ? `${alerts.length} road alerts detected — tap Road Alerts to view` : 'Corridor scan clear — tap Road Alerts for details',
+      64
+    );
+    await say(alertPhrase, alerts.length > 0 ? 'bong' : 'bing', 2200);
+    if (runId !== startupSeqRunId) return;
+
+    // 4. "Update complete"
+    setBannerState('Update complete', 80);
+    await say('Update complete', 'bing', 1800);
+    if (runId !== startupSeqRunId) return;
+
+    // 5. "Drive mode initiated"
+    setBannerState('Drive mode initiated', 92);
+    await say('Drive mode initiated', 'ready', 2000);
+    if (runId !== startupSeqRunId) return;
+
+    // 6. "Ready when you are driver"
+    setBannerState('Ready when you are, driver', 100);
+    await say('Ready when you are driver', 'ready', 2300);
+    if (runId !== startupSeqRunId) return;
+
+    setTimeout(() => {
+      if (runId !== startupSeqRunId) return;
+      if (banner) banner.classList.remove('visible');
+      if (alertBtn) alertBtn.classList.remove('alert-btn-pulse');
+    }, 3000);
+  }
+
+  function dismissSplashIntoSplitMap() {
+    if (splashCountdownInterval) {
+      clearInterval(splashCountdownInterval);
+      splashCountdownInterval = null;
+    }
+    if (window.AudioRadar && window.AudioRadar.clearBootTimers) {
+      window.AudioRadar.clearBootTimers();
+    }
+    const splashEl = el('boot-splash-screen');
+    if (splashEl) splashEl.classList.add('hidden-splash');
+
+    triggerMainDisplayBootAnimation();
+
+    setTimeout(() => {
+      if (window.RimReaperMaps) window.RimReaperMaps.focusDeviceLocationOnMap(false, true);
+      const t = window.GeoLaneEngine.getState();
+      showToast(`3D / Lanes active: ${t.placeLabel || t.roadName}`);
+      runPostBootStartupSequence();
+    }, 180);
+  }
+
+  function runBootSequence(reopenSplash = false) {
+    toggleSettingsSheet(false);
+    window.GeoLaneEngine.requestMobileHardwarePermissions();
+    if (!window.isSecureContext && el('btn-https-switch')) {
+      el('btn-https-switch').style.display = 'inline-flex';
+    }
+
+    const splashEl = el('boot-splash-screen');
+    if (reopenSplash && splashEl) {
+      splashEl.classList.remove('hidden-splash');
+    }
+
+    // 10-Second Automatic Boot Countdown & Progress Bar
+    const totalSec = 10;
+    let remainingSec = totalSec;
+    if (splashCountdownInterval) clearInterval(splashCountdownInterval);
+
+    const updateCountdownUI = () => {
+      if (el('splash-countdown-text')) {
+        el('splash-countdown-text').textContent = `OPENING 3D COCKPIT IN ${remainingSec}s...`;
+      }
+      if (el('splash-progress-fill')) {
+        const pct = Math.min(100, Math.round(((totalSec - remainingSec) / totalSec) * 100));
+        el('splash-progress-fill').style.width = `${pct}%`;
+      }
+    };
+    updateCountdownUI();
+
+    splashCountdownInterval = setInterval(() => {
+      remainingSec = Math.max(0, remainingSec - 1);
+      updateCountdownUI();
+      if (remainingSec <= 0) {
+        clearInterval(splashCountdownInterval);
+        splashCountdownInterval = null;
+      }
+    }, 1000);
+
+    const channelIds = ['CRATER', 'BUMP', 'RUT', 'SLIP', 'BRIDGE', 'WET', 'GPS', 'NZTA'];
+    channelIds.forEach((ch) => {
+      const topNode = el(`band-${ch}`);
+      const splashSeg = el(`splash-seg-${ch}`);
+      if (topNode) topNode.classList.add('active-band');
+      if (splashSeg) splashSeg.className = 'splash-led-seg lit-sweep';
+    });
+
+    window.AudioRadar.playBootSequence((activeChannel, statusLabel) => {
+      if (el('splash-status-text') && statusLabel) {
+        el('splash-status-text').textContent = statusLabel;
+      }
+
+      channelIds.forEach((ch, idx) => {
+        const topNode = el(`band-${ch}`);
+        const splashSeg = el(`splash-seg-${ch}`);
+        const activeIdx = channelIds.indexOf(activeChannel);
+
+        if (topNode) {
+          topNode.classList.remove('active-band', 'active-danger');
+          if (ch === activeChannel) topNode.classList.add('active-danger');
+        }
+        if (splashSeg) {
+          splashSeg.className = 'splash-led-seg';
+          if (ch === activeChannel) {
+            splashSeg.classList.add('lit-danger');
+          } else if (activeIdx > idx || activeChannel === 'READY' || activeChannel === 'COMPLETE') {
+            splashSeg.classList.add('lit-ok');
+          }
+        }
+      });
+
+      if (activeChannel === 'READY') {
+        const gpsNode = el('band-GPS');
+        const nztaNode = el('band-NZTA');
+        const craterNode = el('band-CRATER');
+        if (gpsNode) gpsNode.classList.add('active-ok');
+        if (nztaNode) nztaNode.classList.add('active-ok');
+        if (craterNode) craterNode.classList.add('active-danger');
+        if (el('splash-progress-fill')) el('splash-progress-fill').style.width = '100%';
+      }
+
+      if (activeChannel === 'COMPLETE') {
+        dismissSplashIntoSplitMap();
+      }
+    });
+  }
+
+  async function handleQuickLog(
+    severity = 'Rim Bender',
+    sourceLabel = '1-Tap HUD',
+    hazardTypeOverride = null,
+    photoDataUrlOverride = null
+  ) {
+    const t = window.GeoLaneEngine.getState();
+    const backtracked = window.GeoLaneEngine.computeBacktrackedLeftLanePosition(
+      t.lat,
+      t.lon,
+      t.speedKmh,
+      t.heading
+    );
+
+    const hazardType = hazardTypeOverride || (el('quick-hazard-type') ? el('quick-hazard-type').value : 'Pothole');
+    const roadType = el('quick-road-type') ? el('quick-road-type').value : 'State Highway';
+    const wetRisk = el('quick-wet-flag') ? el('quick-wet-flag').checked : false;
+
+    const result = await window.RimReaperDB.logHazard({
+      lat: backtracked.lat,
+      lon: backtracked.lon,
+      heading: t.heading,
+      cardinal: t.cardinal,
+      laneSide: backtracked.laneSide,
+      wheelTrack: t.wheelTrack,
+      severity,
+      hazardType,
+      roadType,
+      roadName: t.roadName,
+      wetWeatherRisk: wetRisk,
+      diameterCm: severity === 'Rim Bender' ? 62 : severity === 'Bump' ? 42 : 28,
+      depthCm: severity === 'Rim Bender' ? 14 : severity === 'Bump' ? 9 : 5,
+      gForce: severity === 'Rim Bender' ? Math.max(2.7, t.gForceZ) : Math.max(1.9, t.gForceZ),
+      accuracyM: t.accuracyM,
+      photoDataUrl: photoDataUrlOverride || state.pendingPhotoDataUrl || null,
+      notes: `Logged via ${sourceLabel} (Backtracked ${backtracked.backtrackMeters}m to impact point in ${backtracked.laneSide}, ${t.wheelTrack}).`
+    });
+
+    if (result.rejected) {
+      showToast(`LOG REJECTED: ${result.reason}`);
+      return;
+    }
+
+    state.pendingPhotoDataUrl = null;
+    if (el('review-photo-box')) el('review-photo-box').style.display = 'none';
+
+    window.AudioRadar.playLogConfirmationTone(severity);
+    if (window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement(`${severity} logged. Council notified.`);
+    }
+    window.GeoLaneEngine.markGracePeriod(result.record.id);
+
+    await window.RimReaperDB.addDashcamBookmark({
+      id: result.record.id,
+      isoTime: new Date().toISOString(),
+      roadName: result.record.roadName,
+      lat: result.record.lat,
+      lon: result.record.lon,
+      severity: result.record.severity,
+      rammRef: result.record.rammRef
+    });
+
+    state.cachedHazards = await window.RimReaperDB.getAllHazards();
+    state.selectedHazardId = result.record.id;
+    refreshTelemetryAndHUD();
+
+    const actionVerb = result.deduplicated
+      ? `MERGED DUPLICATE (≤8m, Conf #${result.record.confirmations})`
+      : `LOGGED ${result.record.id}`;
+    showToast(`${actionVerb} • ${result.record.laneSide} • ${result.record.rammRef}`);
+  }
+
+  function updateGeigerSegments(litCount) {
+    for (let i = 1; i <= 10; i++) {
+      const seg = el(`geiger-seg-${i}`);
+      if (!seg) continue;
+      seg.className = 'geiger-seg';
+      if (i <= litCount) {
+        if (i <= 3) seg.classList.add('lit-green');
+        else if (i <= 7) seg.classList.add('lit-amber');
+        else seg.classList.add('lit-red');
+      }
+    }
+  }
+
+  function triggerPassByPrompt(hazard) {
+    state.passByPromptHazardId = hazard.id;
+    const promptEl = el('passby-banner');
+    const labelEl = el('passby-label');
+    if (!promptEl || !labelEl) return;
+
+    labelEl.textContent = `PASSING ${hazard.id} (${hazard.severity}): STILL THERE OR FIXED?`;
+    promptEl.classList.add('visible');
+
+    if (state.passByTimeout) clearTimeout(state.passByTimeout);
+    state.passByTimeout = setTimeout(() => {
+      promptEl.classList.remove('visible');
+    }, 4500);
+  }
+
+  async function handlePassByResponse(choice) {
+    const promptEl = el('passby-banner');
+    if (promptEl) promptEl.classList.remove('visible');
+    if (!state.passByPromptHazardId) return;
+
+    if (choice === 'Fixed') {
+      await window.RimReaperDB.updateHazard(state.passByPromptHazardId, {
+        status: 'Fixed',
+        fixedAt: Date.now()
+      });
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+        window.AudioRadar.speakAnnouncement('Pothole marked fixed. Database updated.');
+      }
+      showToast(`MARKED ${state.passByPromptHazardId} AS FIXED!`);
+    } else {
+      const target = state.cachedHazards.find((h) => h.id === state.passByPromptHazardId);
+      if (target) {
+        await window.RimReaperDB.updateHazard(state.passByPromptHazardId, {
+          confirmations: Number(target.confirmations || 1) + 1,
+          lastConfirmedAt: Date.now()
+        });
+        if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+          window.AudioRadar.speakAnnouncement('Hazard confirmed still present.');
+        }
+        showToast(`CONFIRMED ${state.passByPromptHazardId} STILL THERE (+1 Confirmation)`);
+      }
+    }
+    state.cachedHazards = await window.RimReaperDB.getAllHazards();
+    refreshTelemetryAndHUD();
+  }
+
+  function renderApproachingMiniList(approachingList) {
+    const list = approachingList.length > 0 ? approachingList.slice(0, 8) : state.cachedHazards.slice(0, 8);
+    const html =
+      list.length === 0
+        ? `<tr><td colspan="5" style="text-align:center;padding:24px 10px;color:var(--muted-foreground);">No hazards logged yet. Live sensors armed.</td></tr>`
+        : list
+            .map((h) => {
+              const distLabel = typeof h.distanceM === 'number' ? `${h.distanceM}m` : 'Corridor';
+              const sevClass =
+                h.severity === 'Rim Bender' ? 'sev-rim' : h.severity === 'Bump' ? 'sev-bump' : 'sev-ding';
+              return `<tr data-id="${escapeHtml(h.id)}" style="cursor:pointer;">
+                <td><span class="status-pill ${sevClass}">${escapeHtml(h.severity)}</span></td>
+                <td>${escapeHtml(h.roadName)}</td>
+                <td>${escapeHtml((h.wheelTrack || '').replace(/ \(.*\)/, ''))}</td>
+                <td class="tabular-nums" style="font-family:var(--font-mono);font-weight:600;color:var(--status-warning);">${escapeHtml(distLabel)}</td>
+                <td class="tabular-nums">${Number(h.confidenceScore || 90)}% (${Number(h.confirmations || 1)}x)</td>
+              </tr>`;
+            })
+            .join('');
+
+    ['approaching-tbody', 'sheet-approaching-tbody'].forEach((tid) => {
+      const tbody = el(tid);
+      if (!tbody) return;
+      tbody.innerHTML = html;
+      tbody.querySelectorAll('tr').forEach((row) => {
+        row.addEventListener('click', () => {
+          state.selectedHazardId = row.getAttribute('data-id');
+          showToast(`Selected Hazard ${state.selectedHazardId}`);
+        });
+      });
+    });
+  }
+
+  async function renderDriverStatsBar() {
+    const stats = await window.RimReaperDB.getStats();
+    const kmStr = `${Number(stats.kmScanned || 0).toFixed(1)} km`;
+    const logStr = `${state.cachedHazards.length}`;
+    const fixedStr = `${state.cachedHazards.filter((h) => h.status === 'Fixed').length}`;
+
+    if (el('stat-km')) el('stat-km').textContent = kmStr;
+    if (el('stat-logged')) el('stat-logged').textContent = logStr;
+    if (el('stat-fixed')) el('stat-fixed').textContent = fixedStr;
+    if (el('sheet-stat-km')) el('sheet-stat-km').textContent = kmStr;
+    if (el('sheet-stat-logged')) el('sheet-stat-logged').textContent = logStr;
+    if (el('sheet-stat-fixed')) el('sheet-stat-fixed').textContent = fixedStr;
+  }
+
+  function refreshTelemetryAndHUD() {
+    const t = window.GeoLaneEngine.getState();
+    const juris = window.NZ_DATA.resolveJurisdiction(t.lat, t.lon, t.roadName);
+
+    if (el('map-loc-text')) {
+      const rawTitle = t.placeLabel && t.placeLabel !== 'Locating Device...' ? t.placeLabel : t.roadName;
+      const locTitle = (rawTitle || '').replace(/\s*\([^)]*\)/, '');
+      el('map-loc-text').textContent = locTitle || 'Locating road...';
+      el('map-loc-text').title = `${rawTitle} (${t.lat.toFixed(4)}, ${t.lon.toFixed(4)})`;
+    }
+
+    if (!window.isSecureContext && el('btn-https-switch')) {
+      el('btn-https-switch').style.display = 'inline-flex';
+    }
+
+    const setTxt = (id, val) => {
+      if (el(id)) el(id).textContent = val;
+    };
+
+    let activeLimitKmh = t.speedLimitKmh;
+    let activeTreis = null;
+    if (window.NZ_DATA && Array.isArray(window.NZ_DATA.TREIS_EVENTS)) {
+      for (const ev of window.NZ_DATA.TREIS_EVENTS) {
+        const dTreis = window.NZ_DATA.haversineMeters(t.lat, t.lon, ev.lat, ev.lon);
+        if (dTreis <= 450) {
+          activeLimitKmh = ev.tempLimitKmh || 30;
+          activeTreis = Object.assign({ distM: Math.round(dTreis) }, ev);
+          break;
+        }
+      }
+    }
+
+    evaluateRoadSignsAndSpeed(t, activeLimitKmh, activeTreis);
+    updateRoadAlertsButton(false);
+
+    setTxt('hud-speed-val', `${t.speedKmh}`);
+    setTxt('sheet-speed-val', `${t.speedKmh} km/h`);
+    setTxt('min-speed-num', `${t.speedKmh}`);
+    setTxt('minimal-heading-pill', `${t.heading}° ${t.cardinal}`);
+    setTxt('hud-speed-limit', `${activeLimitKmh}`);
+    setTxt('nav-hud-speed-limit', `${activeLimitKmh}`);
+    setTxt('hud-heading-val', `${t.heading}° ${t.cardinal}`);
+    setTxt('sheet-heading-val', `${t.heading}° ${t.cardinal}`);
+    setTxt('hud-coords-val', `${t.lat.toFixed(4)}, ${t.lon.toFixed(4)}`);
+    setTxt('sheet-coords-val', `${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}`);
+    setTxt('hud-accuracy-val', `±${t.accuracyM.toFixed(1)}m (${t.altitudeM}m ASL)`);
+    setTxt('hud-gforce-val', `${t.gForceZ.toFixed(2)} G`);
+    setTxt('sheet-gforce-val', `${t.gForceZ.toFixed(2)} G`);
+    setTxt('hud-road-badge', `${t.roadName} • ${juris.rammRef}`);
+    setTxt('sheet-road-badge', `${t.roadName} • ${juris.rammRef}`);
+    setTxt('hud-council-badge', `${juris.primaryAgency.name}`);
+    setTxt('sheet-council-badge', `${juris.primaryAgency.name}`);
+    setTxt('hud-lane-vector', `${t.cardinal}-Bound Left-Hand Lane (LHL)`);
+    setTxt(
+      'hud-divided-flag',
+      juris.isDividedRoad
+        ? 'DIVIDED MOTORWAY (OPPOSING CARRIAGEWAY IGNORED)'
+        : 'SINGLE CARRIAGEWAY (±45° DIRECTIONAL FILTER ACTIVE)'
+    );
+
+    const locked = t.speedKmh > 10 && !state.coPilotUnlocked;
+    ['review', 'planner', 'council'].forEach((v) => {
+      const tab = el(`tab-${v}`);
+      if (tab) tab.classList.toggle('locked-tab', locked);
+    });
+    if (locked && state.currentViewIdx !== 0) {
+      showView(0, true);
+    }
+
+    updateApproachingAlerts();
+  }
+
+  function evaluateRoadSignsAndSpeed(t, activeLimitKmh, activeTreis) {
+    const now = Date.now();
+    const speedPill = el('minimal-speed-pill');
+    const limitDisc = el('nav-hud-speed-limit');
+    const signChip = el('hud-road-sign-chip');
+    const signIconEl = el('hud-road-sign-icon');
+    const signTextEl = el('hud-road-sign-text');
+    const signDistEl = el('hud-road-sign-dist');
+
+    // 1. Speed Limit Change Alert (Voice or Google Maps Bing/Bong)
+    if (lastSpokenSpeedLimit !== null && lastSpokenSpeedLimit !== activeLimitKmh && (t.speedKmh >= 10 || t.isSimulating)) {
+      const isTemp = Boolean(activeTreis);
+      const phrase = isTemp
+        ? `Temporary speed limit ${activeLimitKmh} kilometres per hour. Roadworks zone.`
+        : `Speed limit ${activeLimitKmh} kilometres per hour.`;
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+        window.AudioRadar.speakAnnouncement(phrase, false, isTemp ? 'bong' : 'bing');
+      }
+    }
+    lastSpokenSpeedLimit = activeLimitKmh;
+
+    // 2. Live Overspeed Alert (Voice or Google Maps Speed Bleep)
+    const isOverspeed = t.speedKmh > activeLimitKmh + 4;
+    if (speedPill) speedPill.classList.toggle('overspeed-alert', isOverspeed);
+    if (limitDisc) limitDisc.classList.toggle('overspeed-alert', isOverspeed);
+
+    if (isOverspeed && now - lastOverspeedAlertAt > 15000) {
+      lastOverspeedAlertAt = now;
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+        window.AudioRadar.speakAnnouncement(
+          `Speed alert. ${Math.round(t.speedKmh)} in a ${activeLimitKmh} zone. Slow down.`,
+          false,
+          'bleep'
+        );
+      }
+    }
+
+    // 3. Approaching NZ Road Signs & TREIS Signs (within 340m)
+    let nearestSign = null;
+    let nearestDist = Infinity;
+
+    if (activeTreis) {
+      nearestSign = {
+        id: activeTreis.id,
+        icon: '🚧',
+        title: `TEMP ${activeTreis.tempLimitKmh || 30} KM/H ROADWORKS`,
+        category: 'warning',
+        chime: 'bong',
+        spoken: `Roadworks sign ahead: ${activeTreis.title}. Temporary speed limit ${activeTreis.tempLimitKmh || 30} kilometres per hour.`
+      };
+      nearestDist = activeTreis.distM;
+    } else if (window.NZ_DATA && Array.isArray(window.NZ_DATA.ROAD_SIGNS)) {
+      window.NZ_DATA.ROAD_SIGNS.forEach((s) => {
+        const d = window.NZ_DATA.haversineMeters(t.lat, t.lon, s.lat, s.lon);
+        if (d <= 340 && d < nearestDist) {
+          nearestDist = Math.round(d);
+          nearestSign = s;
+        }
+      });
+    }
+
+    if (nearestSign) {
+      if (signChip) {
+        signChip.classList.add('visible');
+        signChip.classList.toggle('sign-chip-speed', nearestSign.category === 'speed');
+      }
+      if (signIconEl) signIconEl.textContent = nearestSign.icon;
+      if (signTextEl) signTextEl.textContent = nearestSign.title;
+      if (signDistEl) signDistEl.textContent = `${nearestDist}m`;
+
+      const mapRef = activeTreis ? spokenTreisCooldowns : spokenSignCooldowns;
+      const lastSaid = mapRef.get(nearestSign.id) || 0;
+      if (now - lastSaid > 30000 && (t.speedKmh >= 8 || t.isSimulating)) {
+        mapRef.set(nearestSign.id, now);
+        if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+          window.AudioRadar.speakAnnouncement(nearestSign.spoken, false, nearestSign.chime || 'bing');
+        }
+      }
+    } else if (signChip) {
+      signChip.classList.remove('visible');
+    }
+  }
+
+  function updateLaneGuidance(scan, t) {
+    const unitLeft = el('lane-unit-left');
+    const unitCenter = el('lane-unit-center');
+    const unitOpposing = el('lane-unit-opposing');
+    const badge = el('lane-guidance-badge');
+    const advisory = el('lane-tactical-advisory');
+    const trackPill = el('lane-guidance-track-pill');
+    const instruction = el('lane-guidance-instruction');
+    const detail = el('lane-guidance-detail');
+
+    if (!unitLeft || !instruction) return;
+
+    // Reset lane units
+    unitLeft.className = 'lane-unit lane-left-active';
+    if (unitCenter) unitCenter.className = 'lane-unit lane-center';
+    if (unitOpposing) unitOpposing.className = 'lane-unit lane-opposing';
+
+    if (scan && scan.nearest) {
+      const h = scan.nearest;
+      const dist = h.distanceM || Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, h.lat, h.lon));
+      const trk = h.wheelTrack || '';
+      const sev = (h.severity || 'Hazard').toUpperCase();
+      const isLeftTrack = trk.includes('Left Wheel');
+      const isRightTrack = trk.includes('Right Wheel');
+      const isSlip = Boolean(h.hazardType && h.hazardType.includes('Slip'));
+
+      if (isLeftTrack) {
+        // Pothole on verge / left wheel track -> advise driver to bias right inside lane
+        unitLeft.classList.add('hazard-alert-left');
+        if (unitCenter) unitCenter.classList.add('guidance-recommended');
+
+        if (badge) {
+          badge.textContent = dist <= 60 ? '⚠️ BIAS RIGHT IN LANE' : '⚠️ WATCH LEFT VERGE';
+          badge.className = h.severity === 'Rim Bender' ? 'lane-guidance-status-pill stat-danger' : 'lane-guidance-status-pill stat-warning';
+        }
+        if (advisory) advisory.textContent = 'BIAS CENTER-RIGHT';
+        if (trackPill) trackPill.textContent = 'POTHOLE: LEFT TRACK';
+        instruction.textContent = `${sev} ON LEFT VERGE (${dist}m) — BIAS RIGHT IN LANE`;
+        if (detail) detail.textContent = 'Keep within left carriageway but bias right of lane to clear rim-bender crater.';
+      } else if (isRightTrack) {
+        // Pothole on centerline / right track -> advise driver to hug left verge
+        unitLeft.classList.add('guidance-recommended');
+        if (unitCenter) unitCenter.classList.add('hazard-alert-right');
+
+        if (badge) {
+          badge.textContent = dist <= 60 ? '⚠️ HUG LEFT VERGE' : '⚠️ WATCH CENTERLINE';
+          badge.className = h.severity === 'Rim Bender' ? 'lane-guidance-status-pill stat-danger' : 'lane-guidance-status-pill stat-warning';
+        }
+        if (advisory) advisory.textContent = 'HUG VERGE';
+        if (trackPill) trackPill.textContent = 'POTHOLE: RIGHT TRACK';
+        instruction.textContent = `${sev} ON CENTERLINE TRACK (${dist}m) — HUG LEFT VERGE`;
+        if (detail) detail.textContent = 'Keep left near verge to avoid centerline defect and oncoming traffic draft.';
+      } else {
+        // Center lane / both tracks / slip
+        unitLeft.classList.add('guidance-recommended');
+
+        if (badge) {
+          badge.textContent = isSlip ? '⛔ SLIP / DROPOUT AHEAD' : '⛔ CENTER DEFECT';
+          badge.className = 'lane-guidance-status-pill stat-danger';
+        }
+        if (advisory) advisory.textContent = 'REDUCE SPEED';
+        if (trackPill) trackPill.textContent = isSlip ? 'ROAD DROPOUT' : 'CENTER CRATER';
+        instruction.textContent = `${h.hazardType || 'POTHOLE'} AHEAD (${dist}m) — REDUCE SPEED & STRADDLE`;
+        if (detail) detail.textContent = 'Full carriageway impact risk. Slow down and maintain directional control.';
+      }
+    } else {
+      // Clear road cruise
+      if (badge) {
+        badge.textContent = '🟢 LANE CLEAR';
+        badge.className = 'lane-guidance-status-pill stat-ok';
+      }
+      if (advisory) advisory.textContent = 'KEEP LEFT';
+      if (trackPill) trackPill.textContent = `${t.wheelTrack ? t.wheelTrack.replace(/ \(.*\)/, '') : 'LEFT VERGE'}`;
+      instruction.textContent = 'STAY IN LEFT LANE • ROAD CLEAR';
+      if (detail) detail.textContent = `${t.cardinal}-Bound ${t.roadName || 'Road Corridor'} • NZ Rule 2.1: Drive on the left`;
+    }
+  }
+
+  function updateApproachingAlerts() {
+    const t = window.GeoLaneEngine.getState();
+    const scan = window.GeoLaneEngine.scanApproachingHazards(state.cachedHazards);
+
+    const banner = el('geiger-banner');
+    const zoneTitle = el('geiger-zone-title');
+    const distReadout = el('geiger-distance-readout');
+    const detailLine = el('geiger-detail-line');
+
+    const craterBand = el('band-CRATER');
+    const bumpBand = el('band-BUMP');
+    const slipBand = el('band-SLIP');
+    const wetBand = el('band-WET');
+
+    if (scan.nearest) {
+      const alertInfo = window.AudioRadar.evaluateProximityAlert(
+        scan.nearest.distanceM,
+        t.speedKmh,
+        scan.isCluster,
+        t.isSimulating
+      );
+      if (banner) banner.className = `geiger-alert-banner floating-hud-card unified-nav-card level-${alertInfo.level}`;
+      if (zoneTitle) {
+        zoneTitle.textContent = scan.isCluster
+          ? `⚠️ SWISS CHEESE CLUSTER (${scan.clusterCount} CRATERS IN 50M)`
+          : `⚠️ ${scan.nearest.severity.toUpperCase()} AHEAD — ${alertInfo.zoneName}`;
+      }
+      if (distReadout) distReadout.textContent = `${scan.nearest.distanceM} m`;
+      if (detailLine) {
+        const wetTag = scan.nearest.wetWeatherRisk ? ' • 🌧️ WATER-FILLED RISK' : '';
+        detailLine.textContent = `${scan.nearest.roadName} • ${scan.nearest.wheelTrack} • Conf ${scan.nearest.confidenceScore}% (${scan.nearest.confirmations}x)${wetTag}`;
+      }
+
+      if (craterBand) craterBand.classList.toggle('active-danger', scan.nearest.severity === 'Rim Bender');
+      if (bumpBand) bumpBand.classList.toggle('active-band', scan.nearest.severity === 'Bump');
+      if (slipBand) {
+        slipBand.classList.toggle(
+          'active-danger',
+          Boolean(scan.nearest.hazardType && scan.nearest.hazardType.includes('Slip'))
+        );
+      }
+      if (wetBand) wetBand.classList.toggle('active-danger', Boolean(scan.nearest.wetWeatherRisk));
+
+      updateGeigerSegments(alertInfo.level * 2);
+
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement && scan.nearest.distanceM <= 280) {
+        const h = scan.nearest;
+        const isLeft = Boolean(h.wheelTrack && h.wheelTrack.includes('Left Wheel'));
+        const advice = isLeft ? 'Steer right.' : 'Hug verge.';
+        if (h.severity === 'Rim Bender' && (!state.lastSpokenHazardId || state.lastSpokenHazardId !== h.id)) {
+          state.lastSpokenHazardId = h.id;
+          window.AudioRadar.speakAnnouncement(
+            `Caution. Rim Bender ahead in ${isLeft ? 'left track' : 'centerline track'}. ${advice}`,
+            false,
+            'bong'
+          );
+        } else if (h.hazardType && h.hazardType.includes('Slip') && (!state.lastSpokenHazardId || state.lastSpokenHazardId !== h.id)) {
+          state.lastSpokenHazardId = h.id;
+          window.AudioRadar.speakAnnouncement(`Alert. Road slip ahead. Reduce speed.`, false, 'bong');
+        } else if (scan.isCluster && (!state.lastSpokenClusterTime || Date.now() - state.lastSpokenClusterTime > 25000)) {
+          state.lastSpokenClusterTime = Date.now();
+          window.AudioRadar.speakAnnouncement('Warning. Degraded road surface. Crater cluster ahead.', false, 'bong');
+        }
+      }
+
+      if (scan.nearest.distanceM <= 38 && state.passByPromptHazardId !== scan.nearest.id) {
+        triggerPassByPrompt(scan.nearest);
+      }
+    } else {
+      if (state.lastSpokenHazardId) {
+        state.lastSpokenHazardId = null;
+      }
+      if (banner) banner.className = 'geiger-alert-banner floating-hud-card unified-nav-card';
+      if (zoneTitle) zoneTitle.textContent = 'POTHOLE SCANNER ACTIVE — CLEAR CORRIDOR AHEAD';
+      if (distReadout) distReadout.textContent = 'CLEAR';
+      if (detailLine) {
+        detailLine.textContent = `Scanning ${t.cardinal}-Bound Left-Hand Lane (±45° cone) • Opposite-lane potholes suppressed`;
+      }
+      if (craterBand) craterBand.classList.remove('active-danger');
+      if (bumpBand) bumpBand.classList.remove('active-band');
+      if (slipBand) slipBand.classList.remove('active-danger');
+      if (wetBand) wetBand.classList.remove('active-danger');
+      updateGeigerSegments(0);
+    }
+
+    updateLaneGuidance(scan, t);
+
+    if (window.RimReaperMaps) window.RimReaperMaps.updateRadarMap();
+    renderApproachingMiniList(scan.approachingList);
+    renderDriverStatsBar();
+  }
+
+  function startRadarCanvasLoop() {
+    const canvas = el('radar-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function frame() {
+      if (state.currentViewIdx !== 0) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      const splitWrap = el('radar-display-split');
+      if (splitWrap && splitWrap.classList.contains('mode-map-only')) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const targetW = Math.max(180, Math.floor(rect.width));
+      const targetH = Math.max(100, Math.floor(rect.height));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const horizonY = h * 0.14;
+      const bottomY = h * 0.94;
+      const cx = w * 0.5;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const topHalfW = w * 0.12;
+      const botHalfW = w * 0.44;
+      const is3dCockpit = splitWrap && splitWrap.classList.contains('mode-3d-cockpit');
+
+      if (is3dCockpit) {
+        // 3D / Lanes Perspective NZ Keep-Left Overlay over 3D Road Map
+        const laneTopY = h * 0.42;
+        const laneTopHalfW = w * 0.11;
+        const laneBotHalfW = w * 0.41;
+
+        ctx.fillStyle = 'rgba(0, 245, 140, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(cx - laneTopHalfW, laneTopY);
+        ctx.lineTo(cx, laneTopY);
+        ctx.lineTo(cx, bottomY);
+        ctx.lineTo(cx - laneBotHalfW, bottomY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Left Verge Neon Edge
+        ctx.strokeStyle = 'rgba(0, 245, 140, 0.72)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - laneTopHalfW, laneTopY);
+        ctx.lineTo(cx - laneBotHalfW, bottomY);
+        ctx.stroke();
+
+        // Opposing Lane Subtle Right Edge
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + laneTopHalfW, laneTopY);
+        ctx.lineTo(cx + laneBotHalfW, bottomY);
+        ctx.stroke();
+
+        // NZ Yellow Dashed Centerline
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(cx, laneTopY);
+        ctx.lineTo(cx, bottomY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Distance Gates (100m & 250m)
+        [
+          { frac: 0.74, label: '100m' },
+          { frac: 0.42, label: '250m' }
+        ].forEach((m) => {
+          const y = laneTopY + (bottomY - laneTopY) * m.frac;
+          const halfW = laneTopHalfW + (laneBotHalfW - laneTopHalfW) * m.frac;
+          ctx.strokeStyle = 'rgba(0, 212, 255, 0.24)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfW, y);
+          ctx.lineTo(cx + halfW, y);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(0, 212, 255, 0.8)';
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(m.label, cx - halfW + 6, y - 4);
+        });
+
+        // Dynamic Lane Guidance Trajectory Beam in 3D / Lanes View
+        const scan = window.GeoLaneEngine.scanApproachingHazards(state.cachedHazards);
+        let laneBiasX = 0;
+        let alertLabel = '';
+        if (scan && scan.nearest && scan.nearest.distanceM <= 350) {
+          if (scan.nearest.wheelTrack && scan.nearest.wheelTrack.includes('Left Wheel')) {
+            laneBiasX = w * 0.09; // Bias right in lane
+            alertLabel = '⤹ BIAS RIGHT';
+          } else if (scan.nearest.wheelTrack && scan.nearest.wheelTrack.includes('Right Wheel')) {
+            laneBiasX = -w * 0.07; // Hug verge
+            alertLabel = '⤸ HUG VERGE';
+          }
+        }
+
+        const guideY1 = h * 0.62;
+        const guideY2 = h * 0.92;
+        const startX = cx - w * 0.17;
+        const endX = cx - w * 0.06 + laneBiasX;
+
+        ctx.strokeStyle = laneBiasX !== 0 ? 'rgba(0, 212, 255, 0.85)' : 'rgba(0, 245, 140, 0.65)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(startX, guideY2);
+        ctx.quadraticCurveTo(startX + (endX - startX) * 0.6, (guideY1 + guideY2) * 0.5, endX, guideY1);
+        ctx.stroke();
+
+        if (alertLabel) {
+          ctx.fillStyle = '#00d4ff';
+          ctx.font = 'bold 11px monospace';
+          ctx.fillText(alertLabel, endX - 35, guideY1 - 8);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(0, 245, 140, 0.09)';
+        ctx.beginPath();
+        ctx.moveTo(cx - topHalfW, horizonY);
+        ctx.lineTo(cx, horizonY);
+        ctx.lineTo(cx, bottomY);
+        ctx.lineTo(cx - botHalfW, bottomY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        ctx.beginPath();
+        ctx.moveTo(cx, horizonY);
+        ctx.lineTo(cx + topHalfW, horizonY);
+        ctx.lineTo(cx + botHalfW, bottomY);
+        ctx.lineTo(cx, bottomY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(0, 245, 140, 0.75)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - topHalfW, horizonY);
+        ctx.lineTo(cx - botHalfW, bottomY);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(155, 176, 201, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + topHalfW, horizonY);
+        ctx.lineTo(cx + botHalfW, bottomY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffb000';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([14, 12]);
+        ctx.beginPath();
+        ctx.moveTo(cx, horizonY);
+        ctx.lineTo(cx, bottomY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const distMarkers = [
+          { d: 100, frac: 0.78, label: '100m BRACE' },
+          { d: 250, frac: 0.56, label: '250m CAUTION' },
+          { d: 450, frac: 0.36, label: '450m APPROACH' },
+          { d: 700, frac: 0.2, label: '700m HORIZON' }
+        ];
+
+        distMarkers.forEach((m) => {
+          const y = horizonY + (bottomY - horizonY) * m.frac;
+          const halfW = topHalfW + (botHalfW - topHalfW) * m.frac;
+          ctx.strokeStyle = 'rgba(0, 212, 255, 0.2)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx - halfW, y);
+          ctx.lineTo(cx + halfW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(155, 176, 201, 0.75)';
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(m.label, cx - halfW + 6, y - 4);
+        });
+
+        ctx.fillStyle = '#00f58c';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText('▲ NZ KEEP-LEFT LANE (ACTIVE)', cx - botHalfW + 10, bottomY - 10);
+        ctx.fillStyle = 'rgba(155, 176, 201, 0.5)';
+        ctx.fillText('▼ OPPOSING LANE (IGNORED)', cx + 14, bottomY - 10);
+      }
+
+      const t = window.GeoLaneEngine.getState();
+      state.cachedHazards.forEach((hz) => {
+        if (hz.status === 'Fixed') return;
+        const distM = window.NZ_DATA.haversineMeters(t.lat, t.lon, hz.lat, hz.lon);
+        if (distM > 800) return;
+
+        const sameDirection = Math.abs(((t.heading - hz.heading + 540) % 360) - 180) <= 45;
+        const progress = Math.max(0.05, Math.min(0.95, 1 - distM / 800));
+        const y = horizonY + (bottomY - horizonY) * progress;
+        const laneHalfW = topHalfW + (botHalfW - topHalfW) * progress;
+
+        let trackOffset = -0.52;
+        if (hz.wheelTrack && hz.wheelTrack.includes('Left Wheel')) trackOffset = -0.76;
+        else if (hz.wheelTrack && hz.wheelTrack.includes('Right Wheel')) trackOffset = -0.25;
+
+        const px = sameDirection ? cx + laneHalfW * trackOffset : cx + laneHalfW * 0.5;
+        const radius = Math.max(5, 11 * progress);
+
+        ctx.fillStyle = !sameDirection
+          ? 'rgba(130, 150, 175, 0.3)'
+          : hz.severity === 'Rim Bender'
+          ? '#ff2a2a'
+          : hz.severity === 'Bump'
+          ? '#ffb000'
+          : '#00d4ff';
+
+        ctx.beginPath();
+        ctx.ellipse(px, y, radius * 1.35, radius * 0.75, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (sameDirection) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(`${hz.severity.toUpperCase()} (${Math.round(distM)}m)`, px + radius + 6, y + 3);
+        }
+      });
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  return {
+    runBootSequence,
+    dismissSplashIntoSplitMap,
+    runPostBootStartupSequence,
+    openRoadAlertsModal,
+    closeRoadAlertsModal,
+    handleQuickLog,
+    refreshTelemetryAndHUD,
+    handlePassByResponse,
+    startRadarCanvasLoop,
+    renderDriverStatsBar
+  };
+})();

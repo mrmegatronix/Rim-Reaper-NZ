@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rim-Reaper-NZ</string>
+    <string name="title_activity_main">Rim-Reaper-NZ</string>
+    <string name="package_name">nz.rimreaper.radar</string>
+    <string name="custom_url_scheme">nz.rimreaper.radar</string>
+</resources>

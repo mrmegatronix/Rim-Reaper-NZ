@@ -1,0 +1,15 @@
+{
+  "appName": "Rim-Reaper-NZ",
+  "packageId": "nz.rimreaper.radar",
+  "version": "3.0.0",
+  "versionCode": 300,
+  "channel": "Debug / Sideload APK",
+  "updatedAt": "2026-12-01",
+  "minAndroid": "Android 6.0 (API 23)+",
+  "sizeLabel": "7.1 MB",
+  "sha256": "e9d351461b3b901b4528d9ceedf4669a7649834bada5d4e61630b3a601efe108",
+  "downloadUrl": "https://github.com/mrmegatronix/Rim-Reaper-NZ/releases/latest/download/Rim-Reaper-NZ.apk",
+  "localApkPath": "./Rim-Reaper-NZ.apk",
+  "localApkAvailable": false,
+  "releasesPageUrl": "https://github.com/mrmegatronix/Rim-Reaper-NZ/releases"
+}

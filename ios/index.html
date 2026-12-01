@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en-NZ" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>Rim-Reaper NZ — iOS Release &amp; TestFlight Portal</title>
+  <link rel="icon" type="image/jpeg" href="../web/logo.jpg" />
+  <link rel="stylesheet" href="../web/css/shadcn-zinc.css?v=3.0.0" />
+  <style>
+    html, body {
+      min-height: 100%;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { width: 100%; max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .site-header {
+      position: sticky; top: 0; z-index: 40; height: 58px;
+      background: rgba(9, 9, 11, 0.9); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+    }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand-link { display: inline-flex; align-items: center; gap: 10px; color: var(--foreground); text-decoration: none; font-weight: 600; font-size: 14px; }
+    .brand-link img { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-strong); object-fit: cover; }
+    .portal-grid { display: grid; grid-template-columns: 1fr; gap: 18px; padding: 36px 0 48px; }
+    .meta-table { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .meta-item { background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+    .meta-lbl { font-size: 11px; color: var(--muted-foreground); }
+    .meta-val { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--foreground); word-break: break-all; }
+    .qr-panel { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+    .qr-frame { width: 196px; height: 196px; padding: 12px; background: #ffffff; border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; }
+    .qr-frame svg { width: 100%; height: 100%; }
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: st; }
+    .step-list li { counter-increment: st; display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted-foreground); line-height: 1.5; }
+    .step-list li::before { content: counter(st); width: 22px; height: 22px; border-radius: 9999px; background: var(--secondary); border: 1px solid var(--border-strong); color: var(--foreground); font-family: var(--font-mono); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .code-block { background: var(--background); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-family: var(--font-mono); font-size: 12px; color: var(--foreground); overflow-x: auto; }
+    @media (min-width: 820px) { .portal-grid { grid-template-columns: 1.35fr 0.65fr; } }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand-link">
+        <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
+        <img src="../web/logo.jpg" alt="Rim-Reaper NZ" />
+        <span>Rim-Reaper NZ · iOS Portal</span>
+      </a>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <a href="../web/" class="sh-btn sh-btn-outline sh-btn-sm">Web App</a>
+        <a href="../apk/" class="sh-btn sh-btn-outline sh-btn-sm">Android</a>
+        <div class="hud-clock" id="ios-clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="portal-grid">
+      <div class="sh-card" style="padding:22px;gap:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <span class="sh-badge sh-badge-info">Capacitor Xcode Workspace + Safari PWA</span>
+            <h1 style="font-size:24px;font-weight:700;letter-spacing:-0.03em;margin-top:8px;">Rim-Reaper NZ for iPhone &amp; iPad</h1>
+          </div>
+          <span id="ios-version-pill" class="sh-badge">v3.0.0</span>
+        </div>
+
+        <p class="sh-card-description">
+          Install immediately on iOS via Safari Home Screen (full-screen standalone mode with offline tiles and GPS), or deploy the native Capacitor Xcode workspace (<code>native/ios</code>) to TestFlight and the App Store.
+        </p>
+
+        <div class="meta-table">
+          <div class="meta-item"><span class="meta-lbl">Bundle ID</span><span id="ios-pkg" class="meta-val">nz.rimreaper.radar</span></div>
+          <div class="meta-item"><span class="meta-lbl">Minimum OS</span><span id="ios-min" class="meta-val">iOS 15.0+</span></div>
+          <div class="meta-item"><span class="meta-lbl">Channel</span><span id="ios-channel" class="meta-val">TestFlight &amp; Safari PWA</span></div>
+          <div class="meta-item"><span class="meta-lbl">Updated</span><span id="ios-date" class="meta-val">2026-12-01</span></div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <a href="../web/" class="sh-btn sh-btn-primary sh-btn-lg">
+            <span data-lucide="navigation"></span>
+            <span>Open &amp; Install on iOS (Safari)</span>
+          </a>
+          <a id="ios-tf-btn" rel="noopener noreferrer" href="https://github.com/mrmegatronix/Rim-Reaper-NZ/releases" target="_blank" class="sh-btn sh-btn-outline sh-btn-lg">
+            <span data-lucide="external-link"></span>
+            <span>TestFlight / IPA Builds</span>
+          </a>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:10px;">
+          <div class="sh-card-title">Instant iOS Home Screen Install (Zero Signing Required)</div>
+          <ol class="step-list">
+            <li>Open <strong>Rim-Reaper NZ (/web/)</strong> in Safari on your iPhone or iPad.</li>
+            <li>Tap the <strong>Share</strong> icon in the bottom toolbar and choose <strong>Add to Home Screen</strong>.</li>
+            <li>Launch Rim-Reaper NZ from your Home Screen for full-screen 3D / Lanes driving HUD and offline caching.</li>
+          </ol>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
+          <div class="sh-card-title">Xcode / macOS App Store Build Commands</div>
+          <pre class="code-block">npm install && npm run ios:sync && npx cap open ios</pre>
+        </div>
+      </div>
+
+      <div class="sh-card qr-panel" style="padding:22px;justify-content:center;">
+        <div class="sh-card-title">Scan on iPhone Camera</div>
+        <p class="sh-card-description">Scan to open the Web App directly in iOS Safari for instant installation.</p>
+        <div id="ios-qr-box" class="qr-frame"></div>
+        <div id="ios-qr-url" class="meta-val" style="font-size:11px;color:var(--muted-foreground);">https://mrmegatronix.github.io/Rim-Reaper-NZ/web/</div>
+        <a href="../web/codebynikko.html" class="sh-btn sh-btn-ghost sh-btn-sm">Built by codebynikko</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="../web/js/icons.js?v=3.0.0"></script>
+  <script src="../web/js/qrcode.min.js?v=3.0.0"></script>
+  <script>
+    (function () {
+      function tickClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        document.getElementById('ios-clock').innerHTML = hh + '<span class="blink-colon">:</span>' + mm + '<span class="blink-colon">:</span>' + ss;
+      }
+      setInterval(tickClock, 1000);
+      tickClock();
+
+      const webTarget = 'https://mrmegatronix.github.io/Rim-Reaper-NZ/web/';
+      document.getElementById('ios-qr-url').textContent = webTarget;
+      if (typeof window.qrcode !== 'undefined') {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(webTarget);
+        qr.make();
+        document.getElementById('ios-qr-box').innerHTML = qr.createSvgTag({ scalable: true, margin: 1 });
+      }
+
+      fetch('./releases.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data) return;
+          document.getElementById('ios-version-pill').textContent = 'v' + data.version;
+          document.getElementById('ios-pkg').textContent = data.bundleId || 'nz.rimreaper.radar';
+          document.getElementById('ios-min').textContent = data.minIos || 'iOS 15.0+';
+          document.getElementById('ios-channel').textContent = data.channel || 'TestFlight & Safari PWA';
+          document.getElementById('ios-date').textContent = data.updatedAt || '—';
+          const tfBtn = document.getElementById('ios-tf-btn');
+          if (data.testFlightUrl) {
+            tfBtn.href = data.testFlightUrl;
+            tfBtn.querySelector('span:last-child').textContent = 'Join iOS TestFlight';
+          } else if (data.ipaDownloadUrl) {
+            tfBtn.href = data.ipaDownloadUrl;
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>

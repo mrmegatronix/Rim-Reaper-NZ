@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rim-Reaper-NZ — Contractor Ops, SLA &amp; 67 Council / NZTA Admin</title>
+  <link rel="icon" type="image/jpeg" href="./logo.jpg" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.0.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.0.0" />
+</head>
+<body>
+  <input type="file" id="admin-restore-file" accept=".json,.geojson,.pothole,application/json" style="display:none;" />
+  <div class="app-shell companion-shell">
+    <header class="top-bar">
+      <div class="brand-cluster">
+        <a href="../index.html" class="btn sh-btn-icon btn-ghost web-only-link" title="Platform Home"><span data-lucide="arrow-left"></span></a>
+        <img src="./logo.jpg" alt="Rim-Reaper-NZ Logo" class="brand-logo-img" />
+        <div class="brand-title">Ops Admin</div>
+        <span id="admin-pair-pill" class="pair-pill-btn">
+          <span class="pair-status-dot"></span>
+          <span id="admin-pair-label">PIN Sync</span>
+        </span>
+      </div>
+      <div class="top-controls">
+        <a href="./index.html" class="btn btn-outline sh-btn-sm">Drive HUD</a>
+        <a rel="noopener noreferrer" href="./remote.html" target="_blank" class="btn btn-outline sh-btn-sm">Co-Pilot</a>
+        <button id="admin-btn-restore" class="btn btn-secondary sh-btn-sm"><span data-lucide="upload" data-icon-class="rr-icon-sm"></span>Restore</button>
+        <div class="hud-clock" id="admin-clock">20<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <section class="view-panel active-view admin-view-grid">
+        <!-- Incident Queue & Contractor Dispatch Table -->
+        <div class="panel-card">
+          <div class="card-header" style="flex-wrap:wrap;">
+            <span class="card-title">NATIONAL INCIDENT DISPATCH QUEUE (RAMM RS/RP)</span>
+            <div class="control-row">
+              <select id="admin-council-filter" class="input-field" style="max-width:240px;">
+                <option value="ALL">All Authorities (NZTA + 67 Councils)</option>
+                <option value="NZTA">Waka Kotahi NZTA State Highways Only</option>
+                <option value="COUNCIL">Local Territorial Authorities Only</option>
+                <option value="BREACH">Overdue SLA Breaches Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:10%;">ID</th>
+                  <th style="width:12%;">SEVERITY</th>
+                  <th style="width:20%;">CORRIDOR &amp; RAMM</th>
+                  <th style="width:18%;">AUTHORITY &amp; CREW</th>
+                  <th style="width:15%;">NZ LEFT LANE</th>
+                  <th style="width:11%;">STATUS</th>
+                  <th style="width:14%;">DISPATCH</th>
+                </tr>
+              </thead>
+              <tbody id="admin-queue-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Column: 67 NZ Council Directory Lookup & Encrypted DB Restore -->
+        <div class="panel-card">
+          <div class="card-header">
+            <span class="card-title">ALL 67 NZ COUNCILS &amp; NZTA DIRECTORY</span>
+          </div>
+
+          <input id="council-search-input" class="input-field" placeholder="Search 67 Councils, Wards, or Contractors (e.g. Far North, Fulton Hogan, Christchurch)..." />
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36%;">COUNCIL / TA</th>
+                  <th style="width:28%;">WARD</th>
+                  <th style="width:22%;">CONTRACTOR</th>
+                  <th style="width:14%;">SLA</th>
+                </tr>
+              </thead>
+              <tbody id="directory-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-bar">
+      <div id="admin-status" class="nowrap">LIVE SYNC CONNECTED • BROADCASTING TO RADAR HUD &amp; REMOTE CO-PILOT</div>
+      <div class="kbd-hint">
+        <span><kbd>A</kbd> Admin</span>
+        <span><kbd>R</kbd> Remote</span>
+        <span><kbd>0</kbd> Freeze</span>
+        <span>
+          <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" style="display:inline-flex;align-items:center;gap:4px;color:var(--accent-green);text-decoration:none;font-weight:700;">
+            <img src="./codebynikko-logo.jpg" alt="codebynikko" style="width:15px;height:15px;border-radius:4px;object-fit:cover;" />
+            codebynikko
+          </a>
+        </span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./js/icons.js?v=3.0.0"></script>
+  <script src="./js/nz-councils.js?v=3.0.0"></script>
+  <script src="./js/db.js?v=3.0.0"></script>
+  <script src="./js/pin-sync.js?v=3.0.0"></script>
+  <script>
+    (function () {
+      if (window.RimReaperPinSync) {
+        const pin = window.RimReaperPinSync.getActivePin();
+        if (pin) window.RimReaperPinSync.connectToPinChannel(pin);
+        window.RimReaperPinSync.onStatusChange((info) => {
+          const pill = document.getElementById('admin-pair-pill');
+          const lbl = document.getElementById('admin-pair-label');
+          if (pill && lbl) {
+            pill.classList.toggle('paired-active', Boolean(info.isPaired && info.pin));
+            lbl.textContent = info.pin ? 'PIN ' + info.pin : 'PIN SYNC';
+          }
+        });
+      }
+      function tickClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        document.getElementById('admin-clock').innerHTML =
+          hh + '<span class="blink-colon">:</span>' + mm + '<span class="blink-colon">:</span>' + ss;
+      }
+      setInterval(tickClock, 1000);
+      tickClock();
+
+      let freezeLocked = false;
+
+      function esc(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      async function renderQueue() {
+        const list = await window.RimReaperDB.getAllHazards();
+        const filter = document.getElementById('admin-council-filter').value;
+        const filtered = list.filter((h) => {
+          if (filter === 'NZTA') return h.isStateHighway;
+          if (filter === 'COUNCIL') return !h.isStateHighway;
+          if (filter === 'BREACH') {
+            return h.status !== 'Fixed' && h.exportedAt && (Date.now() - h.exportedAt) / 3600000 > (h.slaHours || 48);
+          }
+          return true;
+        });
+
+        const tbody = document.getElementById('admin-queue-tbody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px 14px;color:var(--muted-foreground);">No recorded incidents yet. Real-sensor hazards logged in Drive HUD or Co-Pilot Remote appear here automatically.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = filtered
+          .map((h) => {
+            const sevClass = h.severity === 'Rim Bender' ? 'sev-rim' : h.severity === 'Bump' ? 'sev-bump' : 'sev-ding';
+            return `<tr>
+              <td class="tabular-nums" style="font-family:var(--font-mono);font-weight:600;">${esc(h.id)}</td>
+              <td><span class="status-pill ${sevClass}">${esc(h.severity)}</span></td>
+              <td>${esc(h.roadName)} <span style="color:var(--muted-foreground);">(${esc(h.rammRef)})</span></td>
+              <td>${esc(h.authorityName)} (${esc(h.contractor)})</td>
+              <td>${esc(h.laneSide)}</td>
+              <td><span class="status-pill ${h.status === 'Fixed' ? 'stat-fixed' : 'sev-bump'}">${esc(h.status)}</span></td>
+              <td>
+                <button class="btn sh-btn-sm btn-outline btn-dispatch" data-id="${esc(h.id)}" data-status="Exported">Crew</button>
+                <button class="btn sh-btn-sm btn-success btn-dispatch" data-id="${esc(h.id)}" data-status="Fixed">Fix</button>
+                <button class="btn sh-btn-sm btn-ghost btn-del" data-id="${esc(h.id)}">Remove</button>
+              </td>
+            </tr>`;
+          })
+          .join('');
+
+        tbody.querySelectorAll('.btn-dispatch').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-id');
+            const st = btn.getAttribute('data-status');
+            const target = list.find((x) => x.id === id);
+            await window.RimReaperDB.updateHazard(id, {
+              status: st,
+              exportedAt: st === 'Exported' ? Date.now() : target && target.exportedAt ? target.exportedAt : Date.now(),
+              fixedAt: st === 'Fixed' ? Date.now() : null
+            });
+            renderQueue();
+          });
+        });
+
+        tbody.querySelectorAll('.btn-del').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            await window.RimReaperDB.deleteHazard(btn.getAttribute('data-id'));
+            renderQueue();
+          });
+        });
+      }
+
+      function renderDirectory(q = '') {
+        const query = q.toLowerCase().trim();
+        const rows = [window.NZ_DATA.NZTA_AGENCY, ...window.NZ_DATA.COUNCILS].filter(
+          (c) =>
+            !query ||
+            c.name.toLowerCase().includes(query) ||
+            (c.ward && c.ward.toLowerCase().includes(query)) ||
+            (c.contractor && c.contractor.toLowerCase().includes(query))
+        );
+        document.getElementById('directory-tbody').innerHTML = rows
+          .map(
+            (c) => `<tr>
+            <td style="font-weight:700;">${esc(c.name)}</td>
+            <td>${esc(c.ward || 'National SH1–SH99 Network')}</td>
+            <td>${esc(c.contractor)}</td>
+            <td style="font-family:var(--font-mono);color:var(--accent-amber);">${Number(c.slaHours || 48)}h</td>
+          </tr>`
+          )
+          .join('');
+      }
+
+      document.getElementById('admin-council-filter').addEventListener('change', renderQueue);
+      document.getElementById('council-search-input').addEventListener('input', (e) => renderDirectory(e.target.value));
+      const seedBtn = document.getElementById('admin-reset-seed');
+      if (seedBtn) {
+        seedBtn.addEventListener('click', async () => {
+          await window.RimReaperDB.restoreFakeData();
+          document.getElementById('admin-status').textContent = 'Demo sandbox loaded · Broadcasted to displays';
+          renderQueue();
+        });
+      }
+
+      document.getElementById('admin-btn-restore').addEventListener('click', () => {
+        document.getElementById('admin-restore-file').click();
+      });
+
+      document.getElementById('admin-restore-file').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const txt = await file.text();
+          const count = await window.RimReaperDB.importBackupBundle(JSON.parse(txt));
+          document.getElementById('admin-status').textContent = 'RESTORED ' + count + ' HAZARDS FROM BACKUP BUNDLE';
+          renderQueue();
+        } catch (err) {
+          document.getElementById('admin-status').textContent = 'RESTORE ERROR: ' + (err.message || 'Invalid JSON');
+        }
+        e.target.value = '';
+      });
+
+      window.RimReaperDB.onUpdate(() => renderQueue());
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+        if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.target.isContentEditable) return;
+        if (e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          window.open('admin.html', '_blank');
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          window.open('remote.html', '_blank');
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          window.location.href = './index.html';
+        } else if (e.key === '0') {
+          e.preventDefault();
+          freezeLocked = !freezeLocked;
+          document.getElementById('admin-status').textContent = freezeLocked
+            ? 'LOCKED / FREEZE ACTIVE (Press 0 to unlock)'
+            : 'LIVE SYNC CONNECTED • BROADCASTING TO RADAR HUD & REMOTE CO-PILOT';
+        }
+      });
+
+      renderQueue();
+      renderDirectory('');
+    })();
+  </script>
+</body>
+</html>

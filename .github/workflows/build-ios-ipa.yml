@@ -1,0 +1,57 @@
+name: Build iOS App (Capacitor / Xcode)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Capacitor dependencies
+        run: npm ci
+
+      - name: Sync Web PWA into native/ios
+        run: npx cap sync ios
+
+      - name: Build Unsigned iOS Simulator / Archive Verification
+        working-directory: native/ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package Unsigned IPA Payload
+        run: |
+          mkdir -p Payload
+          APP_DIR=$(find native/ios/App/build -name "App.app" -type d | head -n 1 || true)
+          if [ -n "$APP_DIR" ]; then
+            cp -R "$APP_DIR" Payload/
+            zip -r Rim-Reaper-NZ-unsigned.ipa Payload
+          fi
+
+      - name: Upload iOS Artifact
+        if: hashFiles('Rim-Reaper-NZ-unsigned.ipa') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rim-Reaper-NZ-ios-unsigned-ipa
+          path: Rim-Reaper-NZ-unsigned.ipa
