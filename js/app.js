@@ -313,11 +313,43 @@ window.RimReaperApp = (function () {
       if (el('btn-haptic-mode')) el('btn-haptic-mode').textContent = h ? '📳 HAPTIC ONLY' : '📳 HAPTIC+AUDIO';
     });
 
-    bind('btn-voice-trigger', 'click', () => {
-      const v = window.AudioRadar.toggleVoiceTrigger();
+    const syncVoiceButtons = (voiceOn) => {
       if (el('btn-voice-trigger')) {
-        el('btn-voice-trigger').textContent = v ? '🎙️ VOICE: ON' : '🎙️ VOICE LOG';
-        el('btn-voice-trigger').className = v ? 'btn btn-primary' : 'btn';
+        el('btn-voice-trigger').textContent = voiceOn ? '🎙️ VOICE: ON' : '🔔 CHIMES ONLY';
+        el('btn-voice-trigger').className = voiceOn ? 'btn btn-primary' : 'btn btn-amber';
+      }
+      if (el('btn-hud-voice-mode')) {
+        el('btn-hud-voice-mode').textContent = voiceOn ? '🎙️' : '🔔';
+        el('btn-hud-voice-mode').classList.toggle('voice-on', Boolean(voiceOn));
+        el('btn-hud-voice-mode').title = voiceOn
+          ? 'Voice Alerts ON — Tap for Bleeps, Bings & Bong Chime Mode'
+          : 'Chime Mode ON (Bleeps, Bings & Bong) — Tap for Voice Alerts';
+      }
+    };
+
+    const handleToggleVoiceMode = () => {
+      const v = window.AudioRadar.toggleVoiceTrigger();
+      syncVoiceButtons(v);
+      showToast(v ? '🎙️ Voice Alerts ENABLED (Signs, Speed & Startup)' : '🔔 Voice OFF — Google Maps Bleeps, Bings & Bong Active');
+    };
+
+    bind('btn-voice-trigger', 'click', handleToggleVoiceMode);
+    bind('btn-hud-voice-mode', 'click', handleToggleVoiceMode);
+
+    // Road Alerts Viewer Button & Modal Controls
+    bind('btn-show-road-alerts', 'click', () => {
+      if (window.RimReaperDrive && window.RimReaperDrive.openRoadAlertsModal) {
+        window.RimReaperDrive.openRoadAlertsModal();
+      }
+    });
+    bind('btn-close-road-alerts', 'click', () => {
+      if (window.RimReaperDrive && window.RimReaperDrive.closeRoadAlertsModal) {
+        window.RimReaperDrive.closeRoadAlertsModal();
+      }
+    });
+    bind('road-alerts-backdrop', 'click', () => {
+      if (window.RimReaperDrive && window.RimReaperDrive.closeRoadAlertsModal) {
+        window.RimReaperDrive.closeRoadAlertsModal();
       }
     });
 
@@ -573,10 +605,8 @@ window.RimReaperApp = (function () {
     if (window.AudioRadar.ensureVoiceArmed) {
       window.AudioRadar.ensureVoiceArmed();
     }
-    if (el('btn-voice-trigger') && window.AudioRadar.isVoiceDesired) {
-      const voiceOn = window.AudioRadar.isVoiceDesired();
-      el('btn-voice-trigger').textContent = voiceOn ? '🎙️ VOICE: ON' : '🎙️ VOICE LOG';
-      el('btn-voice-trigger').className = voiceOn ? 'btn btn-primary' : 'btn';
+    if (window.AudioRadar.isVoiceDesired) {
+      syncVoiceButtons(window.AudioRadar.isVoiceDesired());
     }
     window.GeoLaneEngine.startSensors(
       () => window.RimReaperDrive.refreshTelemetryAndHUD(),

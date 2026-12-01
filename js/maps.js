@@ -120,23 +120,25 @@ window.RimReaperMaps = (function () {
     setMapProvider(nextKey);
   }
 
-  async function downloadOfflineMapPack(radiusKm = 15) {
+  async function downloadOfflineMapPack(radiusKm = 15, opts = {}) {
+    const silent = Boolean(opts && opts.silent);
+    const maxTiles = Number((opts && opts.maxTiles) || 250);
     if (!('caches' in window)) {
-      showToast('CacheStorage not supported on this browser.');
-      return;
+      if (!silent) showToast('CacheStorage not supported on this browser.');
+      return { downloaded: 0, total: 0 };
     }
     const t = window.GeoLaneEngine.getState();
     const lat = t.lat;
     const lon = t.lon;
     const statusEl = el('offline-cache-status');
     const btn = el('btn-download-offline-pack');
-    if (btn) btn.disabled = true;
+    if (btn && !silent) btn.disabled = true;
 
-    showToast(`⬇️ CACHING 15KM OFFLINE MAP AROUND ${t.placeLabel || t.roadName}...`);
+    if (!silent) showToast(`⬇️ CACHING ${radiusKm}KM OFFLINE MAP AROUND ${t.placeLabel || t.roadName}...`);
     if (statusEl) statusEl.textContent = 'Calculating road tile matrix...';
 
     const cache = await caches.open('rim-reaper-nz-tiles-v1');
-    const provider = MAP_PROVIDERS[currentProviderKey] || MAP_PROVIDERS['google-hybrid'];
+    const provider = MAP_PROVIDERS[currentProviderKey] || MAP_PROVIDERS['google-dark'];
 
     const latLonToTile = (la, lo, z) => {
       const latRad = (la * Math.PI) / 180;
@@ -153,7 +155,7 @@ window.RimReaperMaps = (function () {
     const minLon = lon - dLon;
     const maxLon = lon + dLon;
 
-    const zooms = [14, 15, 16];
+    const zooms = silent ? [15, 16] : [14, 15, 16];
     const tileUrls = [];
 
     zooms.forEach((z) => {
@@ -178,7 +180,7 @@ window.RimReaperMaps = (function () {
       }
     });
 
-    const total = Math.min(tileUrls.length, 250);
+    const total = Math.min(tileUrls.length, maxTiles);
     let downloaded = 0;
 
     for (let i = 0; i < total; i++) {
@@ -197,19 +199,22 @@ window.RimReaperMaps = (function () {
         downloaded++;
       } catch (err) {}
 
-      if (i % 10 === 0 && statusEl) {
+      if (i % 6 === 0 && statusEl) {
         statusEl.textContent = `Downloading offline tiles: ${downloaded} / ${total}...`;
       }
     }
 
-    if (btn) btn.disabled = false;
+    if (btn && !silent) btn.disabled = false;
     if (statusEl) {
       statusEl.textContent = `✅ ${downloaded} tiles cached for ${t.placeLabel || t.roadName}. 100% offline ready!`;
     }
-    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
-      window.AudioRadar.speakAnnouncement('Corridor tiles cached. 100 percent offline navigation ready.');
+    if (!silent) {
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+        window.AudioRadar.speakAnnouncement('Corridor tiles cached. 100 percent offline navigation ready.', false, 'ready');
+      }
+      showToast(`✅ ${downloaded} OFFLINE TILES SAVED TO PHONE MEMORY!`);
     }
-    showToast(`✅ ${downloaded} OFFLINE TILES SAVED TO PHONE MEMORY!`);
+    return { downloaded, total };
   }
 
   function initLeafletMaps() {
@@ -357,6 +362,24 @@ window.RimReaperMaps = (function () {
           .bindPopup(
             `<b>🚧 WAKA KOTAHI TREIS: ${escapeHtml(ev.id)}</b><br>${escapeHtml(ev.title)}<br><b>${escapeHtml(ev.type)}</b><br>${escapeHtml(ev.status)}<br>Crew: ${escapeHtml(ev.contractor)}`
           )
+          .addTo(radarMarkersLayer);
+      });
+    }
+
+    if (window.NZ_DATA && Array.isArray(window.NZ_DATA.ROAD_SIGNS)) {
+      window.NZ_DATA.ROAD_SIGNS.forEach((s) => {
+        const isSpeed = s.category === 'speed';
+        const signIcon = window.L.divIcon({
+          className: 'gps-hazard-pin-wrap',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+          popupAnchor: [0, -13],
+          html: isSpeed
+            ? `<div class="map-road-sign-pin sign-speed">${escapeHtml(s.icon)}</div>`
+            : `<div class="map-road-sign-pin sign-warn">${escapeHtml(s.icon)}</div>`
+        });
+        window.L.marker([s.lat, s.lon], { icon: signIcon })
+          .bindPopup(`<b>🚸 NZ ROAD SIGN: ${escapeHtml(s.title)}</b><br>${escapeHtml(s.corridor)}`)
           .addTo(radarMarkersLayer);
       });
     }
@@ -619,6 +642,12 @@ window.RimReaperMaps = (function () {
     }
   }
 
+  function panRadarMapTo(lat, lon) {
+    if (radarMap && typeof lat === 'number' && typeof lon === 'number') {
+      radarMap.setView([lat, lon], 17.5, { animate: true });
+    }
+  }
+
   function setTreisOverlay(enabled) {
     treisOverlayEnabled = Boolean(enabled);
     renderRadarHazardMarkers(true);
@@ -632,6 +661,7 @@ window.RimReaperMaps = (function () {
     updateRadarMap,
     renderRadarHazardMarkers,
     panReviewMapToHazard,
+    panRadarMapTo,
     focusDeviceLocationOnMap,
     renderReviewMapMarkers,
     renderPlannerMapRoute,

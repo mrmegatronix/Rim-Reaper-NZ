@@ -937,6 +937,166 @@ window.NZ_DATA = (function () {
     }
   ];
 
+  // NZ Road Signs Database (Speed Zones, School Zones, Bridges, Rail Crossings, Sharp Curves, Intersections)
+  const ROAD_SIGNS = [
+    {
+      id: 'SIGN-CHC-01',
+      corridor: 'Daniels Rd / Main North Rd, Christchurch',
+      title: '50 km/h Urban Speed Zone',
+      category: 'speed',
+      icon: '50',
+      speedLimitKmh: 50,
+      chime: 'bing',
+      lat: -43.4776,
+      lon: 172.6184,
+      spoken: 'Road sign ahead: Speed limit 50 kilometres per hour, Main North Road.'
+    },
+    {
+      id: 'SIGN-CHC-02',
+      corridor: 'Main North Rd, Redwood',
+      title: 'School Zone — 40 km/h',
+      category: 'school',
+      icon: '🏫',
+      speedLimitKmh: 40,
+      chime: 'bong',
+      lat: -43.4754,
+      lon: 172.6208,
+      spoken: 'Road sign ahead: Redwood school zone, 40 kilometres per hour.'
+    },
+    {
+      id: 'SIGN-CHC-03',
+      corridor: 'Main North Rd / Northcote, Christchurch',
+      title: 'Traffic Signals Ahead',
+      category: 'warning',
+      icon: '🚦',
+      speedLimitKmh: 50,
+      chime: 'bing',
+      lat: -43.4712,
+      lon: 172.6215,
+      spoken: 'Road sign ahead: Traffic signals approaching on Main North Road.'
+    },
+    {
+      id: 'SIGN-WMT-01',
+      corridor: 'Queen St, Waimate',
+      title: '50 km/h Waimate Township',
+      category: 'speed',
+      icon: '50',
+      speedLimitKmh: 50,
+      chime: 'bing',
+      lat: -44.7335,
+      lon: 171.0468,
+      spoken: 'Road sign ahead: Speed limit 50 kilometres per hour, Waimate township.'
+    },
+    {
+      id: 'SIGN-WMT-02',
+      corridor: 'Queen St / John St, Waimate',
+      title: 'Waimate School Zone — 40 km/h',
+      category: 'school',
+      icon: '🏫',
+      speedLimitKmh: 40,
+      chime: 'bong',
+      lat: -44.7351,
+      lon: 171.0558,
+      spoken: 'Road sign ahead: Waimate school zone, 40 kilometres per hour.'
+    },
+    {
+      id: 'SIGN-WMT-03',
+      corridor: 'SH82 Waimate East',
+      title: '100 km/h Open Road',
+      category: 'speed',
+      icon: '100',
+      speedLimitKmh: 100,
+      chime: 'bing',
+      lat: -44.7372,
+      lon: 171.0845,
+      spoken: 'Road sign ahead: Open road, speed limit 100 kilometres per hour.'
+    },
+    {
+      id: 'SIGN-WMT-04',
+      corridor: 'SH82 / SH1 Studholme Junction',
+      title: 'Give Way — SH1 Junction',
+      category: 'stop',
+      icon: '🛑',
+      speedLimitKmh: 80,
+      chime: 'bong',
+      lat: -44.7392,
+      lon: 171.1538,
+      spoken: 'Road sign ahead: State Highway 1 junction at Studholme. Prepare to give way.'
+    },
+    {
+      id: 'SIGN-WMT-05',
+      corridor: 'SH82 Studholme / Willowbridge',
+      title: 'Railway Level Crossing',
+      category: 'rail',
+      icon: '🚂',
+      speedLimitKmh: 80,
+      chime: 'bong',
+      lat: -44.7405,
+      lon: 171.1480,
+      spoken: 'Road sign ahead: Railway level crossing ahead. Look both ways.'
+    },
+    {
+      id: 'SIGN-WMT-06',
+      corridor: 'SH82 Waihao Downs',
+      title: 'Sharp Bend — 55 km/h Advisory',
+      category: 'curve',
+      icon: '↩️',
+      speedLimitKmh: 55,
+      chime: 'bong',
+      lat: -44.7735,
+      lon: 171.0038,
+      spoken: 'Road sign ahead: Sharp bend ahead, advisory speed 55 kilometres per hour.'
+    },
+    {
+      id: 'SIGN-WMT-07',
+      corridor: 'SH82 Waihao River Bridge',
+      title: 'One-Lane Bridge Ahead',
+      category: 'bridge',
+      icon: '🌉',
+      speedLimitKmh: 60,
+      chime: 'bong',
+      lat: -44.7938,
+      lon: 171.0072,
+      spoken: 'Road sign ahead: One-lane bridge ahead. Check right of way.'
+    },
+    {
+      id: 'SIGN-WMT-08',
+      corridor: 'SH1 Makikihi — Hook',
+      title: 'Passing Lane Ahead',
+      category: 'passing',
+      icon: '⬆️',
+      speedLimitKmh: 100,
+      chime: 'bing',
+      lat: -44.6610,
+      lon: 171.1605,
+      spoken: 'Road sign ahead: Passing lane ahead on State Highway 1. Keep left.'
+    },
+    {
+      id: 'SIGN-SH1-01',
+      corridor: 'SH1 Dome Valley',
+      title: '80 km/h High-Risk Zone',
+      category: 'speed',
+      icon: '80',
+      speedLimitKmh: 80,
+      chime: 'bing',
+      lat: -36.3645,
+      lon: 174.6215,
+      spoken: 'Road sign ahead: Speed limit 80 kilometres per hour, Dome Valley safety zone.'
+    },
+    {
+      id: 'SIGN-SH73-01',
+      corridor: 'SH73 Otira Viaduct',
+      title: 'Ice / Slippery Surface Warning',
+      category: 'warning',
+      icon: '❄️',
+      speedLimitKmh: 50,
+      chime: 'bong',
+      lat: -42.9052,
+      lon: 171.5600,
+      spoken: 'Road sign ahead: Ice and slippery surface warning, Otira Viaduct.'
+    }
+  ];
+
   return {
     NZTA_AGENCY,
     COUNCILS,
@@ -944,6 +1104,7 @@ window.NZ_DATA = (function () {
     TOWNS,
     SEED_HAZARDS,
     TREIS_EVENTS,
+    ROAD_SIGNS,
     haversineMeters,
     resolveJurisdiction
   };

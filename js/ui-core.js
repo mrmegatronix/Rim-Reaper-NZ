@@ -249,6 +249,8 @@ window.RimReaperCore = (function () {
         if (qrModal) qrModal.classList.remove('open');
         const pinModal = el('pin-pair-modal');
         if (pinModal) pinModal.classList.remove('open');
+        const alertsModal = el('road-alerts-modal');
+        if (alertsModal) alertsModal.classList.remove('open');
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         prevSlide();

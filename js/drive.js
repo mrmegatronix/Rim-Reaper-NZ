@@ -6,6 +6,250 @@ window.RimReaperDrive = (function () {
   const { el, state, showToast, showView, toggleSettingsSheet, escapeHtml } = window.RimReaperCore;
 
   let splashCountdownInterval = null;
+  let startupSeqRunId = 0;
+  let lastSpokenSpeedLimit = null;
+  let lastOverspeedAlertAt = 0;
+  const spokenSignCooldowns = new Map();
+  const spokenTreisCooldowns = new Map();
+
+  function collectRoadAlerts() {
+    const t = window.GeoLaneEngine.getState();
+    const alerts = [];
+
+    if (window.NZ_DATA && Array.isArray(window.NZ_DATA.TREIS_EVENTS)) {
+      window.NZ_DATA.TREIS_EVENTS.forEach((ev) => {
+        const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, ev.lat, ev.lon));
+        alerts.push({
+          id: ev.id,
+          kind: 'TREIS',
+          badge: `🚧 ${ev.tempLimitKmh || 30} KM/H`,
+          badgeCls: 'sev-bump',
+          title: ev.title,
+          detail: `${ev.type} • ${ev.status}`,
+          lat: ev.lat,
+          lon: ev.lon,
+          distM,
+          spoken: `Roadworks alert: ${ev.title}. Temporary speed limit ${ev.tempLimitKmh || 30} kilometres per hour.`,
+          chime: 'bong'
+        });
+      });
+    }
+
+    (state.cachedHazards || []).forEach((h) => {
+      if (h.status === 'Fixed') return;
+      const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, h.lat, h.lon));
+      alerts.push({
+        id: h.id,
+        kind: 'HAZARD',
+        badge: h.severity === 'Rim Bender' ? '💥 RIM BENDER' : '⚠️ ' + (h.severity || 'BUMP').toUpperCase(),
+        badgeCls: h.severity === 'Rim Bender' ? 'sev-rim' : 'sev-bump',
+        title: `${h.roadName} (${h.hazardType || 'Pothole'})`,
+        detail: `${h.laneSide} • ${h.wheelTrack} • ${h.rammRef}`,
+        lat: h.lat,
+        lon: h.lon,
+        distM,
+        spoken: `Road alert: ${h.severity} on ${h.roadName}.`,
+        chime: 'bong'
+      });
+    });
+
+    if (window.NZ_DATA && Array.isArray(window.NZ_DATA.ROAD_SIGNS)) {
+      window.NZ_DATA.ROAD_SIGNS.forEach((s) => {
+        const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, s.lat, s.lon));
+        alerts.push({
+          id: s.id,
+          kind: 'SIGN',
+          badge: `🚸 ${s.icon}`,
+          badgeCls: 'stat-fixed',
+          title: s.title,
+          detail: s.corridor,
+          lat: s.lat,
+          lon: s.lon,
+          distM,
+          spoken: s.spoken,
+          chime: s.chime || 'bing'
+        });
+      });
+    }
+
+    alerts.sort((a, b) => a.distM - b.distM);
+    return alerts;
+  }
+
+  function formatDistLabel(distM) {
+    if (distM < 1000) return `${distM} m`;
+    return `${(distM / 1000).toFixed(1)} km`;
+  }
+
+  function updateRoadAlertsButton(forceShow = false) {
+    const alerts = collectRoadAlerts();
+    const btn = el('btn-show-road-alerts');
+    const cntEl = el('road-alerts-count');
+    if (cntEl) cntEl.textContent = String(alerts.length);
+    if (btn) {
+      if (alerts.length > 0 || forceShow) {
+        btn.style.display = 'inline-flex';
+      }
+    }
+    return alerts;
+  }
+
+  function openRoadAlertsModal() {
+    const modal = el('road-alerts-modal');
+    const listEl = el('road-alerts-list');
+    const countEl = el('road-alerts-modal-count');
+    if (!modal || !listEl) return;
+
+    const alerts = collectRoadAlerts();
+    if (countEl) countEl.textContent = `${alerts.length} ACTIVE ALERTS`;
+
+    listEl.innerHTML = alerts
+      .slice(0, 30)
+      .map(
+        (a, idx) => `
+      <div class="road-alert-row" data-alert-idx="${idx}">
+        <div class="road-alert-row-main">
+          <div class="road-alert-row-top">
+            <span class="status-pill ${a.badgeCls}">${escapeHtml(a.badge)}</span>
+            <span class="road-alert-dist">${escapeHtml(formatDistLabel(a.distM))}</span>
+          </div>
+          <div class="road-alert-title wrap-text">${escapeHtml(a.title)}</div>
+          <div class="road-alert-detail wrap-text">${escapeHtml(a.detail)}</div>
+        </div>
+        <div class="road-alert-actions">
+          <button type="button" class="btn btn-primary btn-alert-focus" data-lat="${a.lat}" data-lon="${a.lon}" data-title="${escapeHtml(a.title)}">📍 MAP</button>
+          <button type="button" class="btn btn-amber btn-alert-speak" data-idx="${idx}">🔊</button>
+        </div>
+      </div>`
+      )
+      .join('');
+
+    listEl.querySelectorAll('.btn-alert-focus').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lat = parseFloat(btn.getAttribute('data-lat'));
+        const lon = parseFloat(btn.getAttribute('data-lon'));
+        const title = btn.getAttribute('data-title') || 'Road Alert';
+        closeRoadAlertsModal();
+        showView(0, true);
+        if (window.RimReaperMaps && window.RimReaperMaps.panRadarMapTo) {
+          window.RimReaperMaps.panRadarMapTo(lat, lon);
+        }
+        showToast(`📍 Focused Alert: ${title}`);
+      });
+    });
+
+    listEl.querySelectorAll('.btn-alert-speak').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = alerts[Number(btn.getAttribute('data-idx'))];
+        if (item && window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+          window.AudioRadar.speakAnnouncement(item.spoken, true, item.chime || 'bong');
+        }
+      });
+    });
+
+    modal.classList.add('open');
+  }
+
+  function closeRoadAlertsModal() {
+    const modal = el('road-alerts-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function triggerMainDisplayBootAnimation() {
+    const shell = document.querySelector('.app-shell');
+    const splitWrap = el('radar-display-split');
+    const scanline = el('cockpit-boot-scanline');
+
+    [shell, splitWrap].forEach((node) => {
+      if (!node) return;
+      node.classList.remove('cockpit-booting');
+      void node.offsetWidth;
+      node.classList.add('cockpit-booting');
+    });
+    if (scanline) {
+      scanline.classList.remove('active-sweep');
+      void scanline.offsetWidth;
+      scanline.classList.add('active-sweep');
+    }
+
+    setTimeout(() => {
+      if (shell) shell.classList.remove('cockpit-booting');
+      if (splitWrap) splitWrap.classList.remove('cockpit-booting');
+      if (scanline) scanline.classList.remove('active-sweep');
+    }, 2400);
+  }
+
+  async function runPostBootStartupSequence() {
+    const runId = ++startupSeqRunId;
+    const banner = el('startup-voice-banner');
+    const statusText = el('startup-voice-text');
+    const progressFill = el('startup-voice-progress');
+    const alertBtn = el('btn-show-road-alerts');
+
+    const setBannerState = (label, pct) => {
+      if (runId !== startupSeqRunId) return;
+      if (banner) banner.classList.add('visible');
+      if (statusText) statusText.textContent = label;
+      if (progressFill) progressFill.style.width = `${pct}%`;
+    };
+
+    const say = async (phrase, chimeKind, maxMs = 2500) => {
+      if (runId !== startupSeqRunId) return;
+      if (window.AudioRadar && window.AudioRadar.speakAndWait) {
+        await window.AudioRadar.speakAndWait(phrase, chimeKind, maxMs);
+      }
+    };
+
+    // 1. "System updating" + live background map tile cache download
+    setBannerState('⬇️ SYSTEM UPDATING — CACHING MAP TILES...', 18);
+    let cachePromise = Promise.resolve({ downloaded: 0, total: 0 });
+    if (window.RimReaperMaps && window.RimReaperMaps.downloadOfflineMapPack) {
+      cachePromise = window.RimReaperMaps.downloadOfflineMapPack(5, { silent: true, maxTiles: 32 }).catch(() => ({
+        downloaded: 0,
+        total: 0
+      }));
+    }
+    await say('System updating', 'bing', 2000);
+    if (runId !== startupSeqRunId) return;
+
+    // Wait briefly for map cache tiles to settle (capped at 2.4s so startup stays responsive)
+    await Promise.race([cachePromise, new Promise((r) => setTimeout(r, 2400))]);
+    if (runId !== startupSeqRunId) return;
+
+    // 2. "Highway information download should be done"
+    setBannerState('🛣️ HIGHWAY INFORMATION DOWNLOAD COMPLETE', 42);
+    await say('Highway information download should be done', 'bing', 2700);
+    if (runId !== startupSeqRunId) return;
+
+    // 3. "Road alerts detected" + reveal Show Road Alerts button on HUD
+    const alerts = updateRoadAlertsButton(true);
+    if (alertBtn) alertBtn.classList.add('alert-btn-pulse');
+    const alertPhrase = alerts.length === 1 ? 'Road alert detected' : 'Road alerts detected';
+    setBannerState(`⚠️ ${alerts.length} ROAD ALERTS DETECTED — TAP TO VIEW`, 64);
+    await say(alertPhrase, 'bong', 2300);
+    if (runId !== startupSeqRunId) return;
+
+    // 4. "Update complete"
+    setBannerState('✅ UPDATE COMPLETE', 80);
+    await say('Update complete', 'bing', 1900);
+    if (runId !== startupSeqRunId) return;
+
+    // 5. "Drive mode initiated"
+    setBannerState('🚘 DRIVE MODE INITIATED', 92);
+    await say('Drive mode initiated', 'ready', 2100);
+    if (runId !== startupSeqRunId) return;
+
+    // 6. "Ready when you are driver"
+    setBannerState('🟢 READY WHEN YOU ARE DRIVER', 100);
+    await say('Ready when you are driver', 'ready', 2400);
+    if (runId !== startupSeqRunId) return;
+
+    setTimeout(() => {
+      if (runId !== startupSeqRunId) return;
+      if (banner) banner.classList.remove('visible');
+      if (alertBtn) alertBtn.classList.remove('alert-btn-pulse');
+    }, 3200);
+  }
 
   function dismissSplashIntoSplitMap() {
     if (splashCountdownInterval) {
@@ -18,11 +262,14 @@ window.RimReaperDrive = (function () {
     const splashEl = el('boot-splash-screen');
     if (splashEl) splashEl.classList.add('hidden-splash');
 
+    triggerMainDisplayBootAnimation();
+
     setTimeout(() => {
       if (window.RimReaperMaps) window.RimReaperMaps.focusDeviceLocationOnMap(false, true);
       const t = window.GeoLaneEngine.getState();
-      showToast(`🚘 3D COCKPIT ACTIVE: ${t.placeLabel || t.roadName} (${t.lat.toFixed(4)}, ${t.lon.toFixed(4)})`);
-    }, 120);
+      showToast(`🚘 3D / LANES ACTIVE: ${t.placeLabel || t.roadName} (${t.lat.toFixed(4)}, ${t.lon.toFixed(4)})`);
+      runPostBootStartupSequence();
+    }, 180);
   }
 
   function runBootSequence(reopenSplash = false) {
@@ -305,14 +552,20 @@ window.RimReaperDrive = (function () {
     };
 
     let activeLimitKmh = t.speedLimitKmh;
+    let activeTreis = null;
     if (window.NZ_DATA && Array.isArray(window.NZ_DATA.TREIS_EVENTS)) {
       for (const ev of window.NZ_DATA.TREIS_EVENTS) {
-        if (window.NZ_DATA.haversineMeters(t.lat, t.lon, ev.lat, ev.lon) <= 450) {
+        const dTreis = window.NZ_DATA.haversineMeters(t.lat, t.lon, ev.lat, ev.lon);
+        if (dTreis <= 450) {
           activeLimitKmh = ev.tempLimitKmh || 30;
+          activeTreis = Object.assign({ distM: Math.round(dTreis) }, ev);
           break;
         }
       }
     }
+
+    evaluateRoadSignsAndSpeed(t, activeLimitKmh, activeTreis);
+    updateRoadAlertsButton(false);
 
     setTxt('hud-speed-val', `${t.speedKmh}`);
     setTxt('sheet-speed-val', `${t.speedKmh} km/h`);
@@ -349,6 +602,89 @@ window.RimReaperDrive = (function () {
     }
 
     updateApproachingAlerts();
+  }
+
+  function evaluateRoadSignsAndSpeed(t, activeLimitKmh, activeTreis) {
+    const now = Date.now();
+    const speedPill = el('minimal-speed-pill');
+    const limitDisc = el('nav-hud-speed-limit');
+    const signChip = el('hud-road-sign-chip');
+    const signIconEl = el('hud-road-sign-icon');
+    const signTextEl = el('hud-road-sign-text');
+    const signDistEl = el('hud-road-sign-dist');
+
+    // 1. Speed Limit Change Alert (Voice or Google Maps Bing/Bong)
+    if (lastSpokenSpeedLimit !== null && lastSpokenSpeedLimit !== activeLimitKmh && (t.speedKmh >= 10 || t.isSimulating)) {
+      const isTemp = Boolean(activeTreis);
+      const phrase = isTemp
+        ? `Temporary speed limit ${activeLimitKmh} kilometres per hour. Roadworks zone.`
+        : `Speed limit ${activeLimitKmh} kilometres per hour.`;
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+        window.AudioRadar.speakAnnouncement(phrase, false, isTemp ? 'bong' : 'bing');
+      }
+    }
+    lastSpokenSpeedLimit = activeLimitKmh;
+
+    // 2. Live Overspeed Alert (Voice or Google Maps Speed Bleep)
+    const isOverspeed = t.speedKmh > activeLimitKmh + 4;
+    if (speedPill) speedPill.classList.toggle('overspeed-alert', isOverspeed);
+    if (limitDisc) limitDisc.classList.toggle('overspeed-alert', isOverspeed);
+
+    if (isOverspeed && now - lastOverspeedAlertAt > 15000) {
+      lastOverspeedAlertAt = now;
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+        window.AudioRadar.speakAnnouncement(
+          `Speed alert. ${Math.round(t.speedKmh)} in a ${activeLimitKmh} zone. Slow down.`,
+          false,
+          'bleep'
+        );
+      }
+    }
+
+    // 3. Approaching NZ Road Signs & TREIS Signs (within 340m)
+    let nearestSign = null;
+    let nearestDist = Infinity;
+
+    if (activeTreis) {
+      nearestSign = {
+        id: activeTreis.id,
+        icon: '🚧',
+        title: `TEMP ${activeTreis.tempLimitKmh || 30} KM/H ROADWORKS`,
+        category: 'warning',
+        chime: 'bong',
+        spoken: `Roadworks sign ahead: ${activeTreis.title}. Temporary speed limit ${activeTreis.tempLimitKmh || 30} kilometres per hour.`
+      };
+      nearestDist = activeTreis.distM;
+    } else if (window.NZ_DATA && Array.isArray(window.NZ_DATA.ROAD_SIGNS)) {
+      window.NZ_DATA.ROAD_SIGNS.forEach((s) => {
+        const d = window.NZ_DATA.haversineMeters(t.lat, t.lon, s.lat, s.lon);
+        if (d <= 340 && d < nearestDist) {
+          nearestDist = Math.round(d);
+          nearestSign = s;
+        }
+      });
+    }
+
+    if (nearestSign) {
+      if (signChip) {
+        signChip.classList.add('visible');
+        signChip.classList.toggle('sign-chip-speed', nearestSign.category === 'speed');
+      }
+      if (signIconEl) signIconEl.textContent = nearestSign.icon;
+      if (signTextEl) signTextEl.textContent = nearestSign.title;
+      if (signDistEl) signDistEl.textContent = `${nearestDist}m`;
+
+      const mapRef = activeTreis ? spokenTreisCooldowns : spokenSignCooldowns;
+      const lastSaid = mapRef.get(nearestSign.id) || 0;
+      if (now - lastSaid > 30000 && (t.speedKmh >= 8 || t.isSimulating)) {
+        mapRef.set(nearestSign.id, now);
+        if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+          window.AudioRadar.speakAnnouncement(nearestSign.spoken, false, nearestSign.chime || 'bing');
+        }
+      }
+    } else if (signChip) {
+      signChip.classList.remove('visible');
+    }
   }
 
   function updateLaneGuidance(scan, t) {
@@ -480,13 +816,17 @@ window.RimReaperDrive = (function () {
         const advice = isLeft ? 'Steer right.' : 'Hug verge.';
         if (h.severity === 'Rim Bender' && (!state.lastSpokenHazardId || state.lastSpokenHazardId !== h.id)) {
           state.lastSpokenHazardId = h.id;
-          window.AudioRadar.speakAnnouncement(`Caution. Rim Bender ahead in ${isLeft ? 'left track' : 'centerline track'}. ${advice}`);
+          window.AudioRadar.speakAnnouncement(
+            `Caution. Rim Bender ahead in ${isLeft ? 'left track' : 'centerline track'}. ${advice}`,
+            false,
+            'bong'
+          );
         } else if (h.hazardType && h.hazardType.includes('Slip') && (!state.lastSpokenHazardId || state.lastSpokenHazardId !== h.id)) {
           state.lastSpokenHazardId = h.id;
-          window.AudioRadar.speakAnnouncement(`Alert. Road slip ahead. Reduce speed.`);
+          window.AudioRadar.speakAnnouncement(`Alert. Road slip ahead. Reduce speed.`, false, 'bong');
         } else if (scan.isCluster && (!state.lastSpokenClusterTime || Date.now() - state.lastSpokenClusterTime > 25000)) {
           state.lastSpokenClusterTime = Date.now();
-          window.AudioRadar.speakAnnouncement('Warning. Degraded road surface. Crater cluster ahead.');
+          window.AudioRadar.speakAnnouncement('Warning. Degraded road surface. Crater cluster ahead.', false, 'bong');
         }
       }
 
@@ -762,6 +1102,9 @@ window.RimReaperDrive = (function () {
   return {
     runBootSequence,
     dismissSplashIntoSplitMap,
+    runPostBootStartupSequence,
+    openRoadAlertsModal,
+    closeRoadAlertsModal,
     handleQuickLog,
     refreshTelemetryAndHUD,
     handlePassByResponse,

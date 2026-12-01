@@ -118,48 +118,160 @@ window.AudioRadar = (function () {
   let lastVoiceText = '';
   let lastVoiceTime = 0;
 
-  function speakAnnouncement(text, priority = false) {
-    if (muted || hapticOnly) return;
+  /**
+   * Google Maps-Style Navigation Chimes ("bleeps, bings & bong")
+   * Automatically used whenever Voice Mode is disabled (or as subtle cues).
+   * kind: 'bing' | 'bleep' | 'bong' | 'ready'
+   */
+  function playNavChime(kind = 'bing') {
+    if (muted) return;
+    if (hapticOnly) {
+      if (navigator.vibrate) {
+        navigator.vibrate(kind === 'bong' || kind === 'bleep' ? [70, 45, 70] : 50);
+      }
+      return;
+    }
+    const audio = ensureContext();
+    if (!audio) return;
+
+    if (kind === 'bleep') {
+      // Crisp Google Maps speed-limit / overspeed warning bleep (triple pulse)
+      playTone(1174.66, 85, 'sine', 0.24, 0);
+      playTone(987.77, 85, 'sine', 0.22, 0.11);
+      playTone(1174.66, 110, 'triangle', 0.24, 0.22);
+      if (navigator.vibrate) navigator.vibrate([55, 35, 55]);
+    } else if (kind === 'bong') {
+      // Deep resonant Google Maps caution / road-alert / sign warning bong
+      playTone(392.0, 260, 'sine', 0.28, 0);
+      playTone(587.33, 210, 'triangle', 0.14, 0.01);
+      playTone(329.63, 300, 'sine', 0.22, 0.2);
+      if (navigator.vibrate) navigator.vibrate([90, 50, 90]);
+    } else if (kind === 'ready') {
+      // Pleasant ascending 3-note "Drive Mode Ready" chime
+      playTone(523.25, 110, 'sine', 0.22, 0);
+      playTone(659.25, 120, 'sine', 0.22, 0.11);
+      playTone(783.99, 210, 'sine', 0.25, 0.23);
+      if (navigator.vibrate) navigator.vibrate(45);
+    } else {
+      // 'bing': Classic bright two-note Google Maps navigation ding/bing
+      playTone(880.0, 105, 'sine', 0.22, 0);
+      playTone(1318.51, 185, 'sine', 0.24, 0.11);
+      if (navigator.vibrate) navigator.vibrate(40);
+    }
+  }
+
+  function speakAnnouncement(text, priority = false, chimeKind = 'bing') {
+    if (muted) return;
+    if (hapticOnly) {
+      if (navigator.vibrate) {
+        navigator.vibrate(chimeKind === 'bong' || chimeKind === 'bleep' ? [70, 45, 70] : 45);
+      }
+      return;
+    }
     const now = Date.now();
-    // Debounce identical voice messages within 10s unless priority
-    if (!priority && text === lastVoiceText && now - lastVoiceTime < 10000) {
+    // Debounce identical messages within 8s unless priority
+    if (!priority && text === lastVoiceText && now - lastVoiceTime < 8000) {
       return;
     }
     lastVoiceText = text;
     lastVoiceTime = now;
 
+    // If Voice Mode is disabled, use Google Maps-style bleeps, bings & bong sound effects
+    if (!voiceDesired) {
+      playNavChime(chimeKind);
+      return;
+    }
+
     if ('speechSynthesis' in window) {
       try {
         if (priority) window.speechSynthesis.cancel();
-        
-        // Military/avionics dual radar alert chirp before robotic voice
-        playTone(1960, 40, 'sawtooth', 0.16, 0);
-        setTimeout(() => {
-          playTone(2420, 50, 'square', 0.18, 0);
-        }, 42);
+
+        // Crisp subtle navigation cue before voice alert
+        if (chimeKind === 'bleep') {
+          playTone(1174.66, 55, 'sine', 0.14, 0);
+          playTone(987.77, 55, 'sine', 0.14, 0.065);
+        } else if (chimeKind === 'bong') {
+          playTone(440, 120, 'sine', 0.16, 0);
+        } else {
+          playTone(1318.51, 55, 'sine', 0.12, 0);
+        }
 
         setTimeout(() => {
           const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = language === 'mi' ? 'mi-NZ' : 'en-US';
-          // Robotic cybernetic synthesis parameters: low monotone pitch & deliberate mechanical cadence
-          utter.pitch = 0.68;
-          utter.rate = 0.94;
+          utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
+          utter.pitch = 0.85;
+          utter.rate = 0.98;
           utter.volume = 1.0;
 
           const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
           if (voices && voices.length > 0) {
-            const robot = voices.find((v) =>
-              /robot|zarvox|trinoids|cellos|fred|daniel|google us english|en-us/i.test(v.name)
-            ) || voices.find((v) => v.lang.startsWith('en'));
-            if (robot) utter.voice = robot;
+            const preferred =
+              voices.find((v) => /en-nz|new zealand|google uk|google us|daniel|samantha/i.test(v.name + ' ' + v.lang)) ||
+              voices.find((v) => v.lang && v.lang.startsWith('en'));
+            if (preferred) utter.voice = preferred;
           }
 
           window.speechSynthesis.speak(utter);
-        }, 80);
+        }, 70);
       } catch (e) {
-        // Fallback tone
+        playNavChime(chimeKind);
       }
+    } else {
+      playNavChime(chimeKind);
     }
+  }
+
+  /**
+   * Speaks a single startup/nav step and resolves when finished (or plays Google Maps chime if voice is OFF).
+   */
+  function speakAndWait(text, chimeKind = 'bing', maxWaitMs = 2600) {
+    return new Promise((resolve) => {
+      if (muted) {
+        setTimeout(resolve, 650);
+        return;
+      }
+      if (!voiceDesired || hapticOnly || !('speechSynthesis' in window)) {
+        playNavChime(chimeKind);
+        setTimeout(resolve, Math.min(1150, maxWaitMs));
+        return;
+      }
+
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        setTimeout(resolve, 220);
+      };
+      const timer = setTimeout(finish, maxWaitMs);
+
+      try {
+        if (chimeKind === 'bong') playTone(440, 110, 'sine', 0.15, 0);
+        else if (chimeKind === 'ready') playTone(783.99, 95, 'sine', 0.14, 0);
+        else playTone(1174.66, 65, 'sine', 0.12, 0);
+
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
+        utter.pitch = 0.85;
+        utter.rate = 0.98;
+        utter.volume = 1.0;
+
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        if (voices && voices.length > 0) {
+          const preferred =
+            voices.find((v) => /en-nz|new zealand|google uk|google us|daniel|samantha/i.test(v.name + ' ' + v.lang)) ||
+            voices.find((v) => v.lang && v.lang.startsWith('en'));
+          if (preferred) utter.voice = preferred;
+        }
+
+        utter.onend = finish;
+        utter.onerror = finish;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        playNavChime(chimeKind);
+        finish();
+      }
+    });
   }
 
   /**
@@ -297,6 +409,8 @@ window.AudioRadar = (function () {
   function toggleVoiceTrigger() {
     if (!voiceRecognizer) {
       voiceDesired = !voiceDesired;
+      if (voiceDesired) speakAnnouncement('Voice alerts enabled.', true, 'ready');
+      else playNavChime('bing');
       return voiceDesired;
     }
     if (voiceDesired || voiceActive) {
@@ -305,6 +419,12 @@ window.AudioRadar = (function () {
         voiceRecognizer.stop();
       } catch (e) {}
       voiceActive = false;
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+      playNavChime('bing');
     } else {
       voiceDesired = true;
       try {
@@ -313,6 +433,7 @@ window.AudioRadar = (function () {
       } catch (e) {
         voiceActive = false;
       }
+      speakAnnouncement('Voice alerts enabled.', true, 'ready');
     }
     return voiceDesired;
   }
@@ -338,7 +459,9 @@ window.AudioRadar = (function () {
     playBootSequence,
     evaluateProximityAlert,
     playLogConfirmationTone,
+    playNavChime,
     speakAnnouncement,
+    speakAndWait,
     initHandsFreeTriggers,
     ensureVoiceArmed,
     toggleVoiceTrigger,

@@ -2472,3 +2472,380 @@ body.large-text-mode .export-preview {
     padding: 6px 8px;
   }
 }
+
+/* ==========================================================================
+   Animated Main Display Boot-Up, Startup Voice Banner, Road Alerts & Signs
+   ========================================================================== */
+@keyframes cockpitTopDrop {
+  0% { opacity: 0; transform: translateY(-22px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cockpitHudReveal {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.95); filter: brightness(1.6); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
+}
+
+@keyframes cockpitDockRise {
+  0% { opacity: 0; transform: translateY(30px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cockpitMapPowerOn {
+  0% { opacity: 0.15; filter: brightness(0.25) saturate(0.2) contrast(1.4); transform: scale(1.12); }
+  55% { opacity: 0.92; filter: brightness(1.18) saturate(1.2); }
+  100% { opacity: 1; filter: none; transform: scale(1); }
+}
+
+@keyframes cockpitScanlineSweep {
+  0% { top: -18%; opacity: 0; }
+  12% { opacity: 0.95; }
+  88% { opacity: 0.85; }
+  100% { top: 112%; opacity: 0; }
+}
+
+@keyframes alertBtnPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.72), 0 8px 24px rgba(0, 0, 0, 0.65); }
+  50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0), 0 8px 28px rgba(245, 158, 11, 0.45); }
+}
+
+@keyframes overspeedPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 42, 42, 0.85); transform: scale(1); }
+  50% { box-shadow: 0 0 0 8px rgba(255, 42, 42, 0); transform: scale(1.06); }
+}
+
+.app-shell.cockpit-booting .top-bar {
+  animation: cockpitTopDrop 0.55s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+
+.radar-scope-wrapper.cockpit-booting .radar-3d-stage {
+  animation: cockpitMapPowerOn 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.radar-scope-wrapper.cockpit-booting .hud-top-bar {
+  animation: cockpitHudReveal 0.65s cubic-bezier(0.2, 0.85, 0.25, 1) 0.18s both;
+}
+
+.radar-scope-wrapper.cockpit-booting .map-corner-controls {
+  animation: cockpitDockRise 0.55s cubic-bezier(0.2, 0.85, 0.25, 1) 0.32s both;
+}
+
+.radar-scope-wrapper.cockpit-booting .floating-action-dock {
+  animation: cockpitDockRise 0.65s cubic-bezier(0.2, 0.85, 0.25, 1) 0.42s both;
+}
+
+.cockpit-boot-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14%;
+  top: -20%;
+  pointer-events: none;
+  z-index: 150;
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 212, 255, 0) 0%,
+    rgba(0, 212, 255, 0.28) 55%,
+    rgba(0, 245, 140, 0.85) 92%,
+    rgba(0, 245, 140, 0) 100%
+  );
+  border-bottom: 2px solid rgba(0, 245, 140, 0.9);
+  box-shadow: 0 4px 28px rgba(0, 212, 255, 0.55);
+}
+
+.cockpit-boot-scanline.active-sweep {
+  animation: cockpitScanlineSweep 1.35s cubic-bezier(0.22, 0.61, 0.36, 1) 0.08s 1 both;
+}
+
+/* HUD Startup Status Strip, Road Alerts Button & NZ Road Sign Chip */
+.hud-alert-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 680px;
+  align-self: center;
+  margin-top: 6px;
+  pointer-events: none;
+  z-index: 122;
+}
+
+.startup-voice-banner {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  max-width: 500px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(6, 14, 24, 0.92);
+  border: 1px solid rgba(6, 182, 212, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.startup-voice-banner.visible {
+  display: flex;
+}
+
+.startup-voice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.startup-voice-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.startup-voice-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.startup-voice-progress {
+  width: 0%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+  transition: width 0.45s ease;
+}
+
+.hud-alert-chips-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  pointer-events: none;
+}
+
+.btn-road-alerts-hud {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.78);
+  background: rgba(24, 15, 6, 0.92);
+  color: #fde68a;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.35px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.btn-road-alerts-hud:active {
+  transform: scale(0.96);
+}
+
+.btn-road-alerts-hud.alert-btn-pulse {
+  animation: alertBtnPulse 1.3s ease-in-out infinite;
+}
+
+.road-alerts-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #09090b;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.hud-road-sign-chip {
+  pointer-events: auto;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(250, 204, 21, 0.78);
+  color: #fef08a;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  max-width: min(92vw, 360px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+}
+
+.hud-road-sign-chip.visible {
+  display: inline-flex;
+}
+
+.hud-road-sign-chip.sign-chip-speed {
+  border-color: rgba(255, 42, 42, 0.85);
+  color: #ffffff;
+}
+
+.hud-road-sign-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #05070a;
+  border: 2.5px solid #ff1e1e;
+  font-size: 10px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.hud-road-sign-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-road-sign-dist {
+  color: var(--accent-cyan);
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.minimal-hud-speed.overspeed-alert {
+  color: #ff4d4f !important;
+  text-shadow: 0 0 14px rgba(255, 42, 42, 0.85);
+}
+
+.speed-limit-disc.overspeed-alert {
+  animation: overspeedPulse 1s ease-in-out infinite;
+  border-color: #ff0000;
+}
+
+.map-corner-btn.voice-on {
+  border-color: rgba(0, 245, 140, 0.65);
+  box-shadow: 0 0 12px rgba(0, 245, 140, 0.28);
+}
+
+.map-road-sign-pin {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
+}
+
+.map-road-sign-pin.sign-speed {
+  background: #ffffff;
+  color: #05070a;
+  border: 3px solid #ef4444;
+}
+
+.map-road-sign-pin.sign-warn {
+  background: #facc15;
+  color: #09090b;
+  border: 2px solid #09090b;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+/* Road Alerts Modal */
+.road-alerts-modal-panel {
+  max-width: 560px;
+  max-height: 82dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.road-alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 64dvh;
+  padding-right: 4px;
+}
+
+.road-alert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(10, 16, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.road-alert-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.road-alert-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.road-alert-dist {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--accent-cyan);
+  white-space: nowrap;
+}
+
+.road-alert-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.road-alert-detail {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.road-alert-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}

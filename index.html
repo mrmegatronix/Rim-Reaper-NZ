@@ -12,8 +12,8 @@
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
   <link rel="apple-touch-icon" href="./logo.jpg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=2.9.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=2.9.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=2.10.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.10.0" />
 </head>
 <body>
   <!-- Hidden Rear Smartphone Camera Input for Instant Pothole Evidence Capture -->
@@ -373,6 +373,9 @@
               <canvas id="radar-canvas"></canvas>
             </div>
 
+            <!-- Animated Main Display Boot-Up Scanline Overlay -->
+            <div id="cockpit-boot-scanline" class="cockpit-boot-scanline" aria-hidden="true"></div>
+
             <!-- FLOATING HUD LAYER -->
             <div class="hud-floating-layer">
               <!-- Top Unified Driving HUD (Sleek Waze/CarPlay Style) -->
@@ -425,9 +428,35 @@
                 </div>
               </div>
 
+              <!-- Startup Status Strip, Road Alerts Button & Live NZ Road Sign Chip -->
+              <div class="hud-alert-strip">
+                <div id="startup-voice-banner" class="startup-voice-banner" role="status" aria-live="polite">
+                  <div class="startup-voice-row">
+                    <span id="startup-voice-text" class="startup-voice-text">SYSTEM UPDATING...</span>
+                  </div>
+                  <div class="startup-voice-track">
+                    <div id="startup-voice-progress" class="startup-voice-progress"></div>
+                  </div>
+                </div>
+
+                <div class="hud-alert-chips-row">
+                  <button id="btn-show-road-alerts" type="button" class="btn-road-alerts-hud" style="display:none;" title="Show Detected Road Alerts, Roadworks &amp; Road Signs">
+                    <span>⚠️ ROAD ALERTS</span>
+                    <span id="road-alerts-count" class="road-alerts-badge">0</span>
+                  </button>
+
+                  <div id="hud-road-sign-chip" class="hud-road-sign-chip" role="status" aria-live="polite">
+                    <span id="hud-road-sign-icon" class="hud-road-sign-icon">50</span>
+                    <span id="hud-road-sign-text" class="hud-road-sign-text">50 KM/H ZONE</span>
+                    <span id="hud-road-sign-dist" class="hud-road-sign-dist">150m</span>
+                  </div>
+                </div>
+              </div>
+
               <!-- Floating Map Quick-Action Controls Dock (Right Side) -->
               <div class="map-corner-controls">
                 <button id="btn-locate-me" class="btn map-corner-btn" title="Lock Real Device GPS Location">📍</button>
+                <button id="btn-hud-voice-mode" class="btn map-corner-btn voice-on" title="Toggle Voice Alerts vs Google Maps Bleeps/Bings/Bong Mode">🎙️</button>
                 <button id="btn-map-layer" class="btn map-corner-btn" title="Cycle Map Layer: Dark GPS, Satellite, Day, OSM">🚗</button>
                 <button id="btn-cycle-view" class="btn map-corner-btn" title="Toggle 3D Cockpit / 2D Map / Dual View">🚘</button>
               </div>
@@ -888,19 +917,34 @@
     </div>
   </div>
 
-  <script src="./js/leaflet.min.js?v=2.9.0"></script>
-  <script src="./js/qrcode.min.js?v=2.9.0"></script>
-  <script src="./js/nz-councils.js?v=2.9.0"></script>
-  <script src="./js/road-routes.js?v=2.9.0"></script>
-  <script src="./js/db.js?v=2.9.0"></script>
-  <script src="./js/pin-sync.js?v=2.9.0"></script>
-  <script src="./js/audio-radar.js?v=2.9.0"></script>
-  <script src="./js/geo-lane.js?v=2.9.0"></script>
-  <script src="./js/ui-core.js?v=2.9.0"></script>
-  <script src="./js/maps.js?v=2.9.0"></script>
-  <script src="./js/drive.js?v=2.9.0"></script>
-  <script src="./js/log.js?v=2.9.0"></script>
-  <script src="./js/report.js?v=2.9.0"></script>
-  <script src="./js/app.js?v=2.9.0"></script>
+  <!-- ⚠️ DETECTED ROAD ALERTS, ROADWORKS & NZ ROAD SIGNS MODAL -->
+  <div id="road-alerts-modal" class="qr-modal" role="dialog" aria-label="Detected Road Alerts">
+    <div id="road-alerts-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel road-alerts-modal-panel">
+      <div class="card-header">
+        <span class="card-title">⚠️ DETECTED ROAD ALERTS &amp; SIGNS</span>
+        <div class="control-row">
+          <span id="road-alerts-modal-count" class="status-pill sev-bump">0 ACTIVE</span>
+          <button id="btn-close-road-alerts" class="btn">✕</button>
+        </div>
+      </div>
+      <div id="road-alerts-list" class="road-alerts-list"></div>
+    </div>
+  </div>
+
+  <script src="./js/leaflet.min.js?v=2.10.0"></script>
+  <script src="./js/qrcode.min.js?v=2.10.0"></script>
+  <script src="./js/nz-councils.js?v=2.10.0"></script>
+  <script src="./js/road-routes.js?v=2.10.0"></script>
+  <script src="./js/db.js?v=2.10.0"></script>
+  <script src="./js/pin-sync.js?v=2.10.0"></script>
+  <script src="./js/audio-radar.js?v=2.10.0"></script>
+  <script src="./js/geo-lane.js?v=2.10.0"></script>
+  <script src="./js/ui-core.js?v=2.10.0"></script>
+  <script src="./js/maps.js?v=2.10.0"></script>
+  <script src="./js/drive.js?v=2.10.0"></script>
+  <script src="./js/log.js?v=2.10.0"></script>
+  <script src="./js/report.js?v=2.10.0"></script>
+  <script src="./js/app.js?v=2.10.0"></script>
 </body>
 </html>
