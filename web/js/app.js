@@ -462,8 +462,9 @@ window.RimReaperApp = (function () {
       }
     });
 
-    // Mode 3: Trip Corridor Scanner & .SRT Dashcam Exporter
+    // Mode 3: Trip Corridor Scanner, Load into Drive Mode & .SRT Dashcam Exporter
     bind('btn-scan-corridor', 'click', window.RimReaperLog.runCorridorScan);
+    bind('btn-start-journey-drive', 'click', window.RimReaperLog.launchJourneyInDriveMode);
     bind('btn-export-srt', 'click', window.RimReaperLog.downloadDashcamSRT);
 
     // Mode 4: Report Generator, Share, Mailto & Unified Export Menu
@@ -672,8 +673,8 @@ window.RimReaperApp = (function () {
       return;
     }
 
-    // Launch directly into animated 3D / Lanes Drive HUD + post-boot startup voice/map-cache sequence
-    window.RimReaperDrive.dismissSplashIntoSplitMap();
+    // Run sleek 4.5s boot screen self-test -> animated 3D / Lanes cockpit reveal + startup voice/cache sequence
+    window.RimReaperDrive.runBootSequence(false);
   }
 
   return {

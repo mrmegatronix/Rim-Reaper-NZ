@@ -278,18 +278,26 @@ window.GeoLaneEngine = (function () {
     }
 
     if (typeof window.DeviceOrientationEvent !== 'undefined') {
+      let lastCompassEmitAt = 0;
       window.addEventListener('deviceorientation', (event) => {
-        if (state.isSimulating) return;
+        // Never fight GPS/route heading or fire at 60fps while stationary (prevents Android map jerking!)
+        if (state.isSimulating || state.hasRealGps || state.speedKmh >= 5) return;
+        const now = Date.now();
+        if (now - lastCompassEmitAt < 900) return;
         let compass = null;
         if (typeof event.webkitCompassHeading === 'number') {
           compass = event.webkitCompassHeading;
-        } else if (typeof event.alpha === 'number') {
+        } else if (typeof event.alpha === 'number' && event.absolute === true) {
           compass = (360 - event.alpha) % 360;
         }
-        if (compass !== null && !isNaN(compass) && state.speedKmh < 8) {
-          state.heading = Math.round(compass);
-          state.cardinal = headingToCardinal(state.heading);
-          if (typeof telemetryCallback === 'function') telemetryCallback(state);
+        if (compass !== null && !isNaN(compass)) {
+          const delta = Math.abs((((compass - state.heading) + 540) % 360) - 180);
+          if (delta >= 18) {
+            lastCompassEmitAt = now;
+            state.heading = Math.round(smoothAngle(state.heading, compass, 0.25));
+            state.cardinal = headingToCardinal(state.heading);
+            if (typeof telemetryCallback === 'function') telemetryCallback(state);
+          }
         }
       });
     }
@@ -408,10 +416,60 @@ window.GeoLaneEngine = (function () {
   }
 
   let lastRoadSnapTime = 0;
+  let lastSnappedRoadPoint = null;
+  let lastHeadingFixLat = null;
+  let lastHeadingFixLon = null;
+
+  function smoothAngle(prevDeg, nextDeg, alpha = 0.24) {
+    const diff = (((nextDeg - prevDeg) + 540) % 360) - 180;
+    return (prevDeg + diff * alpha + 360) % 360;
+  }
+
+  /**
+   * Mathematically project a GPS coordinate onto the closest point along a real road polyline,
+   * returning snapped [lat, lon], distance in meters, and exact road segment bearing.
+   */
+  function snapPointToPolyline(lat, lon, path) {
+    if (!Array.isArray(path) || path.length < 2) return null;
+    const cosLat = Math.cos(toRad(lat));
+    let bestDistM = Infinity;
+    let bestLat = lat;
+    let bestLon = lon;
+    let bestBearing = state.heading;
+
+    for (let i = 0; i < path.length - 1; i++) {
+      const a = path[i];
+      const b = path[i + 1];
+      const ax = a[1] * cosLat;
+      const ay = a[0];
+      const bx = b[1] * cosLat;
+      const by = b[0];
+      const px = lon * cosLat;
+      const py = lat;
+
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+      t = Math.max(0, Math.min(1, t));
+
+      const projLat = a[0] + (b[0] - a[0]) * t;
+      const projLon = a[1] + (b[1] - a[1]) * t;
+      const dM = window.NZ_DATA.haversineMeters(lat, lon, projLat, projLon);
+      if (dM < bestDistM) {
+        bestDistM = dM;
+        bestLat = projLat;
+        bestLon = projLon;
+        bestBearing = computeBearing(a[0], a[1], b[0], b[1]);
+      }
+    }
+
+    return { lat: bestLat, lon: bestLon, distM: bestDistM, bearing: bestBearing };
+  }
 
   async function snapGpsToRoad(lat, lon) {
     const now = Date.now();
-    if (now - lastRoadSnapTime < 1500) return;
+    if (now - lastRoadSnapTime < 1400) return;
     lastRoadSnapTime = now;
     try {
       const resp = await fetch(`https://router.project-osrm.org/nearest/v1/driving/${lon},${lat}?number=1`);
@@ -420,11 +478,19 @@ window.GeoLaneEngine = (function () {
       if (data && data.waypoints && data.waypoints[0] && data.waypoints[0].location) {
         const [snappedLon, snappedLat] = data.waypoints[0].location;
         const dist = window.NZ_DATA.haversineMeters(lat, lon, snappedLat, snappedLon);
-        if (dist <= 65 && !state.isSimulating) {
-          state.lat = Number(snappedLat.toFixed(6));
-          state.lon = Number(snappedLon.toFixed(6));
-          if (data.waypoints[0].name) {
-            state.roadName = data.waypoints[0].name;
+        if (dist <= 85 && !state.isSimulating) {
+          lastSnappedRoadPoint = {
+            lat: Number(snappedLat.toFixed(6)),
+            lon: Number(snappedLon.toFixed(6)),
+            name: data.waypoints[0].name || '',
+            ts: Date.now()
+          };
+          // Smoothly pull vehicle onto the real road geometry (no violent snap-jerks)
+          const pullAlpha = dist > 18 ? 0.65 : 0.45;
+          state.lat = Number((state.lat + (lastSnappedRoadPoint.lat - state.lat) * pullAlpha).toFixed(6));
+          state.lon = Number((state.lon + (lastSnappedRoadPoint.lon - state.lon) * pullAlpha).toFixed(6));
+          if (lastSnappedRoadPoint.name) {
+            state.roadName = lastSnappedRoadPoint.name;
           }
           if (typeof telemetryCallback === 'function') telemetryCallback(state);
         }
@@ -433,37 +499,122 @@ window.GeoLaneEngine = (function () {
   }
 
   function applyGpsPosition(pos) {
+    const rawLat = Number(pos.coords.latitude.toFixed(6));
+    const rawLon = Number(pos.coords.longitude.toFixed(6));
+    const accuracy = Number((pos.coords.accuracy || 6.0).toFixed(1));
+    const rawSpeedKmh = pos.coords.speed !== null && !isNaN(pos.coords.speed) && pos.coords.speed >= 0 ? pos.coords.speed * 3.6 : 0;
+
+    // 1. Reject noisy low-accuracy spikes once we already hold a clean GPS fix
+    if (state.hasRealGps && accuracy > 45) {
+      return;
+    }
+
     const prevLat = state.lat;
     const prevLon = state.lon;
-    state.lat = Number(pos.coords.latitude.toFixed(6));
-    state.lon = Number(pos.coords.longitude.toFixed(6));
-    state.accuracyM = Number((pos.coords.accuracy || 4.5).toFixed(1));
+    const distFromCurrent = state.hasRealGps ? window.NZ_DATA.haversineMeters(prevLat, prevLon, rawLat, rawLon) : Infinity;
+
+    // 2. Stationary deadband: eliminate indoor/parked GPS jitter completely
+    if (state.hasRealGps && rawSpeedKmh < 3.5 && distFromCurrent < 7.5) {
+      state.accuracyM = accuracy;
+      state.speedKmh = 0;
+      state.isMoving = false;
+      return;
+    }
+
+    // 3. Smooth EMA position filter (instant lock on first GPS fix or >120m jump)
+    let nextLat = rawLat;
+    let nextLon = rawLon;
+    if (state.hasRealGps && distFromCurrent < 120) {
+      const posAlpha = rawSpeedKmh >= 25 ? 0.55 : 0.34;
+      nextLat = prevLat + (rawLat - prevLat) * posAlpha;
+      nextLon = prevLon + (rawLon - prevLon) * posAlpha;
+    }
+
+    // 4. Strict road-locking: project directly onto active journey route polyline if within 95m
+    let roadLockedBearing = null;
+    if (Array.isArray(state.activeRoutePath) && state.activeRoutePath.length >= 2) {
+      const snapped = snapPointToPolyline(nextLat, nextLon, state.activeRoutePath);
+      if (snapped && snapped.distM <= 95) {
+        nextLat = snapped.lat;
+        nextLon = snapped.lon;
+        roadLockedBearing = snapped.bearing;
+      }
+    } else if (lastSnappedRoadPoint && Date.now() - lastSnappedRoadPoint.ts < 3500) {
+      const dRoad = window.NZ_DATA.haversineMeters(nextLat, nextLon, lastSnappedRoadPoint.lat, lastSnappedRoadPoint.lon);
+      if (dRoad <= 30) {
+        nextLat = nextLat * 0.5 + lastSnappedRoadPoint.lat * 0.5;
+        nextLon = nextLon * 0.5 + lastSnappedRoadPoint.lon * 0.5;
+      }
+    }
+
+    state.lat = Number(nextLat.toFixed(6));
+    state.lon = Number(nextLon.toFixed(6));
+    state.accuracyM = accuracy;
     state.altitudeM = pos.coords.altitude ? Math.round(pos.coords.altitude) : state.altitudeM;
     state.hasRealGps = true;
     state.locationSource = 'GPS';
 
-    const gpsSpeedKmh = pos.coords.speed !== null && !isNaN(pos.coords.speed) ? pos.coords.speed * 3.6 : 0;
-    state.speedKmh = Math.round(gpsSpeedKmh);
+    // Smooth speed readout to prevent 0/4/1/0 flicker
+    state.speedKmh = rawSpeedKmh < 2.5 ? 0 : Math.round(state.speedKmh * 0.35 + rawSpeedKmh * 0.65);
     state.isMoving = state.speedKmh > 10;
 
-    if (pos.coords.heading !== null && !isNaN(pos.coords.heading) && pos.coords.heading >= 0) {
-      state.heading = Math.round(pos.coords.heading);
-    } else if (window.NZ_DATA.haversineMeters(prevLat, prevLon, state.lat, state.lon) > 3) {
-      state.heading = Math.round(computeBearing(prevLat, prevLon, state.lat, state.lon));
+    // 5. Hysteresis + circular EMA heading smoothing (prevents 3D map spinning/jerking)
+    if (roadLockedBearing !== null && state.speedKmh >= 4) {
+      state.heading = Math.round(smoothAngle(state.heading, roadLockedBearing, 0.32));
+    } else if (state.speedKmh >= 5) {
+      if (pos.coords.heading !== null && !isNaN(pos.coords.heading) && pos.coords.heading >= 0) {
+        state.heading = Math.round(smoothAngle(state.heading, pos.coords.heading, 0.25));
+      } else if (
+        lastHeadingFixLat !== null &&
+        window.NZ_DATA.haversineMeters(lastHeadingFixLat, lastHeadingFixLon, state.lat, state.lon) >= 5
+      ) {
+        const course = computeBearing(lastHeadingFixLat, lastHeadingFixLon, state.lat, state.lon);
+        state.heading = Math.round(smoothAngle(state.heading, course, 0.25));
+        lastHeadingFixLat = state.lat;
+        lastHeadingFixLon = state.lon;
+      }
+    }
+    if (lastHeadingFixLat === null) {
+      lastHeadingFixLat = state.lat;
+      lastHeadingFixLon = state.lon;
     }
     state.cardinal = headingToCardinal(state.heading);
 
     const juris = window.NZ_DATA.resolveJurisdiction(state.lat, state.lon);
-    if (!state.placeLabel || state.placeLabel === 'Locating Device...') {
+    if (!state.placeLabel || state.placeLabel === 'Locating Device...' || state.placeLabel === '1 Daniels Road, Redwood, Christchurch') {
       state.roadName = juris.isStateHighway
         ? `${juris.highwayCode} (${juris.council.name})`
         : `${juris.council.name} Road Corridor`;
       state.placeLabel = state.roadName;
     }
 
-    snapGpsToRoad(state.lat, state.lon);
+    if (!Array.isArray(state.activeRoutePath) || state.activeRoutePath.length < 2) {
+      snapGpsToRoad(rawLat, rawLon);
+    }
     reverseGeocodeLocation(state.lat, state.lon);
     if (typeof telemetryCallback === 'function') telemetryCallback(state);
+  }
+
+  function setActiveJourneyRoute(routeCoords, origin, destination) {
+    if (!Array.isArray(routeCoords) || routeCoords.length < 2) return false;
+    state.activeRoutePath = routeCoords;
+    state.journeyOrigin = origin ? origin.name : null;
+    state.journeyDestination = destination ? destination.name : null;
+    // If not currently moving on live GPS, position car cleanly at the route start locked on the road
+    if (!state.hasRealGps || state.speedKmh < 5) {
+      state.lat = Number(routeCoords[0][0].toFixed(6));
+      state.lon = Number(routeCoords[0][1].toFixed(6));
+      state.heading = Math.round(
+        computeBearing(routeCoords[0][0], routeCoords[0][1], routeCoords[1][0], routeCoords[1][1])
+      );
+      state.cardinal = headingToCardinal(state.heading);
+    }
+    if (origin && destination) {
+      state.placeLabel = `${origin.name} → ${destination.name}`;
+      state.roadName = `${origin.name} → ${destination.name}`;
+    }
+    if (typeof telemetryCallback === 'function') telemetryCallback(state);
+    return true;
   }
 
   function startSensors(onTelemetryChange, onAutoBumpDetected) {
@@ -752,6 +903,8 @@ window.GeoLaneEngine = (function () {
     requestMobileHardwarePermissions,
     locateMeNow,
     toggleDriveSimulation,
+    setActiveJourneyRoute,
+    snapPointToPolyline,
     setManualTelemetry,
     markGracePeriod,
     setNoFakeDataMode,

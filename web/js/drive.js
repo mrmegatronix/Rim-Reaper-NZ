@@ -299,14 +299,14 @@ window.RimReaperDrive = (function () {
       splashEl.classList.remove('hidden-splash');
     }
 
-    // 10-Second Automatic Boot Countdown & Progress Bar
-    const totalSec = 10;
+    // 4.5-Second Snappy Automatic Boot Countdown & Progress Bar
+    const totalSec = 4;
     let remainingSec = totalSec;
     if (splashCountdownInterval) clearInterval(splashCountdownInterval);
 
     const updateCountdownUI = () => {
       if (el('splash-countdown-text')) {
-        el('splash-countdown-text').textContent = `OPENING 3D COCKPIT IN ${remainingSec}s...`;
+        el('splash-countdown-text').textContent = `Opening 3D / Lanes Cockpit in ${remainingSec}s...`;
       }
       if (el('splash-progress-fill')) {
         const pct = Math.min(100, Math.round(((totalSec - remainingSec) / totalSec) * 100));

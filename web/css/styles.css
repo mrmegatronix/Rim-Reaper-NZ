@@ -3327,8 +3327,252 @@ table tr:hover td {
     border-radius: 0;
     border: none;
     border-top: 1px solid var(--border);
-    background: rgba(9, 9, 11, 0.96);
-    padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: rgba(9, 9, 11, 0.98);
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    min-height: 62px;
+  }
+}
+
+/* ==========================================================================
+   Mobile Readability, Smooth Road Glide & Anti-Bloat Polish (v3.1.0)
+   ========================================================================== */
+:root,
+.dark {
+  --muted-foreground: #b4b4bd;
+  --text-secondary: #b4b4bd;
+}
+
+/* Smooth glide on 3D perspective heading rotation & GPS vehicle arrow */
+.leaflet-hud-map {
+  transition: transform 0.35s ease-out;
+  will-change: transform;
+}
+
+.gps-puck-inner {
+  transition: transform 0.3s ease-out;
+  will-change: transform;
+}
+
+/* Clean 3-button bottom action dock (no redundant Settings clutter) */
+.one-tap-zone {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 1023px) {
+  html,
+  body {
+    font-size: 15px;
+  }
+
+  .app-shell {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .top-bar {
+    height: 56px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .brand-logo-img {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-title {
+    font-size: 15.5px;
+    font-weight: 700;
+  }
+
+  .hud-clock {
+    font-size: 13.5px;
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .pair-pill-btn {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 12.5px;
+  }
+
+  #btn-open-settings {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* De-bloat mobile top bar: hide Share icon on narrow phones (available in Report tab) */
+  #btn-open-share {
+    display: none;
+  }
+
+  .nav-tab {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 48px;
+  }
+
+  .nav-tab .rr-icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  /* High-legibility Drive HUD for phone mounts */
+  .unified-nav-card,
+  .geiger-alert-banner {
+    padding: 12px 14px !important;
+  }
+
+  .minimal-hud-speed {
+    font-size: 26px !important;
+    line-height: 1;
+  }
+
+  #min-speed-num {
+    font-size: 32px !important;
+    font-weight: 800;
+  }
+
+  .speed-limit-disc {
+    width: 46px;
+    height: 46px;
+    font-size: 16px;
+    border-width: 4.5px;
+  }
+
+  .nav-road-title {
+    font-size: 15px !important;
+    font-weight: 700;
+  }
+
+  .nav-heading-tag {
+    font-size: 12.5px !important;
+    padding: 3px 8px;
+  }
+
+  .nav-instruction-line {
+    font-size: 13.5px !important;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  .geiger-distance-readout {
+    font-size: 13.5px !important;
+    padding: 6px 10px;
+  }
+
+  .map-corner-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .map-corner-btn .rr-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .btn-giant-log {
+    min-height: 58px;
+    font-size: 16.5px;
+    padding: 12px 14px;
+  }
+
+  .btn-giant-sub {
+    font-size: 12.5px;
+  }
+
+  .btn-secondary-log {
+    min-height: 48px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 6px;
+  }
+
+  .btn-secondary-log .rr-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .btn-road-alerts-hud,
+  .hud-road-sign-chip,
+  .startup-voice-text {
+    font-size: 13px;
+  }
+
+  /* Readable forms, cards, tables & sub-tabs on phones */
+  .card-title {
+    font-size: 16px;
+  }
+
+  .hud-metric-label {
+    font-size: 12.5px;
+  }
+
+  .hud-metric-value {
+    font-size: 17px;
+  }
+
+  .input-field,
+  .sh-input {
+    height: 44px;
+    font-size: 15px;
+    padding: 0 12px;
+  }
+
+  .btn,
+  .sh-btn {
+    min-height: 42px;
+    font-size: 14px;
+    padding: 0 14px;
+  }
+
+  .mobile-subtab-btn {
+    font-size: 13.5px;
+    padding: 10px 8px;
+  }
+
+  table th {
+    font-size: 12.5px;
+    padding: 10px 8px;
+  }
+
+  table td {
+    font-size: 13.5px;
+    padding: 10px 8px;
+  }
+
+  .export-preview {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .boot-splash-title {
+    font-size: 26px;
+  }
+
+  .boot-splash-sub,
+  .splash-countdown-text,
+  .splash-status-text {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 420px) {
+  .brand-title {
+    font-size: 13.5px;
+  }
+  .hud-clock {
+    font-size: 12px;
+    padding: 0 7px;
+    height: 32px;
+  }
+  .pair-pill-btn {
+    padding: 0 7px;
+    font-size: 11.5px;
   }
 }
 

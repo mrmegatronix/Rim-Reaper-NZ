@@ -10,6 +10,11 @@ window.RimReaperMaps = (function () {
   let radarConeLayer = null;
   let radarMarkersLayer = null;
   let lastRenderedHazardsSignature = '';
+  let lastMapCenterLat = null;
+  let lastMapCenterLon = null;
+  let lastMapHeading = null;
+  let lastPlannerRouteKey = '';
+  let lastPlannerRouteCoords = null;
   let reviewMap = null;
   let reviewMarkersLayer = null;
   let reviewClickMarker = null;
@@ -417,8 +422,25 @@ window.RimReaperMaps = (function () {
       }
     }
 
-    const targetZoom = is3dCockpit ? 19 : 17.5;
-    radarMap.setView([centerLat, centerLon], targetZoom, { animate: false });
+    const targetZoom = is3dCockpit ? 18.5 : 17.5;
+    const movedDistM =
+      lastMapCenterLat === null
+        ? Infinity
+        : window.NZ_DATA.haversineMeters(lastMapCenterLat, lastMapCenterLon, centerLat, centerLon);
+    const headingDelta =
+      lastMapHeading === null ? Infinity : Math.abs((((t.heading - lastMapHeading) + 540) % 360) - 180);
+
+    if (forceMarkers || movedDistM >= 2.2 || headingDelta >= 3) {
+      const smoothAnimate = movedDistM < 180 && lastMapCenterLat !== null;
+      radarMap.setView([centerLat, centerLon], targetZoom, {
+        animate: smoothAnimate,
+        duration: smoothAnimate ? 0.35 : 0
+      });
+      lastMapCenterLat = centerLat;
+      lastMapCenterLon = centerLon;
+      lastMapHeading = t.heading;
+    }
+
     radarConeLayer.clearLayers();
 
     // Draw actual road-following corridor polyline when active, else short ahead indicator along road heading
@@ -507,7 +529,9 @@ window.RimReaperMaps = (function () {
     if (splitWrap && (forceSplit || splitWrap.classList.contains('mode-scope-only'))) {
       viewModeIdx = 0;
       splitWrap.className = `radar-scope-wrapper ${VIEW_MODES[0].cls}`;
-      if (el('btn-cycle-view')) el('btn-cycle-view').textContent = VIEW_MODES[0].icon || '🚘';
+      if (el('btn-cycle-view')) {
+        el('btn-cycle-view').innerHTML = window.RRIcon ? window.RRIcon(VIEW_MODES[0].icon || 'navigation') : '3D';
+      }
     }
     if (window.RimReaperDrive) {
       window.RimReaperDrive.refreshTelemetryAndHUD();
@@ -576,6 +600,31 @@ window.RimReaperMaps = (function () {
     }
   }
 
+  async function fetchRoadRoute(orig, dest) {
+    const key = `${orig.lat.toFixed(4)},${orig.lon.toFixed(4)}->${dest.lat.toFixed(4)},${dest.lon.toFixed(4)}`;
+    if (lastPlannerRouteKey === key && Array.isArray(lastPlannerRouteCoords) && lastPlannerRouteCoords.length >= 2) {
+      return lastPlannerRouteCoords;
+    }
+    try {
+      const resp = await fetch(
+        `https://router.project-osrm.org/route/v1/driving/${orig.lon},${orig.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson`
+      );
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && data.routes && data.routes[0] && data.routes[0].geometry) {
+          const coords = data.routes[0].geometry.coordinates.map((c) => [c[1], c[0]]);
+          lastPlannerRouteKey = key;
+          lastPlannerRouteCoords = coords;
+          return coords;
+        }
+      }
+    } catch (e) {}
+    return [
+      [orig.lat, orig.lon],
+      [dest.lat, dest.lon]
+    ];
+  }
+
   function renderPlannerMapRoute(orig, dest, corridorHazards) {
     if (!plannerMap || !plannerRouteLayer || typeof window.L === 'undefined') return;
     plannerRouteLayer.clearLayers();
@@ -585,27 +634,19 @@ window.RimReaperMaps = (function () {
         [orig.lat, orig.lon],
         [dest.lat, dest.lon]
       ],
-      { color: '#00d4ff', weight: 4, dashArray: '10, 6' }
+      { color: '#38bdf8', weight: 4, dashArray: '10, 6' }
     ).addTo(plannerRouteLayer);
 
     // Upgrade straight corridor preview to actual OSRM road route when online
-    fetch(
-      `https://router.project-osrm.org/route/v1/driving/${orig.lon},${orig.lat};${dest.lon},${dest.lat}?overview=simplified&geometries=geojson`
-    )
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data && data.routes && data.routes[0] && data.routes[0].geometry) {
-          const roadLatLngs = data.routes[0].geometry.coordinates.map((c) => [c[1], c[0]]);
-          if (plannerRouteLayer.hasLayer(routeLine)) {
-            routeLine.setLatLngs(roadLatLngs);
-            routeLine.setStyle({ dashArray: null, color: '#00f58c', weight: 4.5, opacity: 0.9 });
-            try {
-              plannerMap.fitBounds(routeLine.getBounds().pad(0.18));
-            } catch (e) {}
-          }
-        }
-      })
-      .catch(() => {});
+    fetchRoadRoute(orig, dest).then((roadLatLngs) => {
+      if (Array.isArray(roadLatLngs) && roadLatLngs.length > 2 && plannerRouteLayer.hasLayer(routeLine)) {
+        routeLine.setLatLngs(roadLatLngs);
+        routeLine.setStyle({ dashArray: null, color: '#10b981', weight: 4.5, opacity: 0.92 });
+        try {
+          plannerMap.fitBounds(routeLine.getBounds().pad(0.18));
+        } catch (e) {}
+      }
+    });
 
     window.L.circleMarker([orig.lat, orig.lon], {
       radius: 8,
@@ -671,6 +712,7 @@ window.RimReaperMaps = (function () {
     focusDeviceLocationOnMap,
     renderReviewMapMarkers,
     renderPlannerMapRoute,
+    fetchRoadRoute,
     setMapProvider,
     cycleMapProvider,
     setTreisOverlay,

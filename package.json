@@ -1,6 +1,6 @@
 {
   "name": "rim-reaper-nz",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "Rim-Reaper-NZ — Aotearoa Left-Lane Road Hazard Radar & Council/NZTA Reporting Suite",
   "scripts": {

@@ -62,27 +62,27 @@ window.AudioRadar = (function () {
   }
 
   /**
-   * 15-Second Hardware-Style Pothole Scanner Power-On Self-Test Boot Sequence
+   * Snappy 4.5-Second Hardware-Style Pothole Scanner Power-On Self-Test Boot Sequence
    * Sweeps Pothole Hazard Channels: CRATER, BUMP, RUT, SLIP, BRIDGE, WET, GPS, NZTA
    */
   function playBootSequence(onBandActive) {
     clearBootTimers();
     ensureContext();
     const steps = [
-      { band: 'CRATER', label: 'CHECKING RIM-BENDER CRATER SENSOR...', delayMs: 0, freq: 880, dur: 160, type: 'sawtooth' },
-      { band: 'BUMP', label: 'CALIBRATING Z-AXIS SUSPENSION G-FORCE...', delayMs: 1100, freq: 1180, dur: 160, type: 'sawtooth' },
-      { band: 'RUT', label: 'LOADING WHEEL-TRACK RUT FILTER...', delayMs: 2200, freq: 1480, dur: 160, type: 'sawtooth' },
-      { band: 'SLIP', label: 'SCANNING WASHOUT & SLIP CORRIDORS...', delayMs: 3300, freq: 1860, dur: 170, type: 'square' },
-      { band: 'BRIDGE', label: 'VERIFYING ONE-LANE & BRIDGE DECK DB...', delayMs: 4400, freq: 2350, dur: 160, type: 'square' },
-      { band: 'WET', label: 'ARMING WATER-FILLED CRATER ALERTS...', delayMs: 5500, freq: 2950, dur: 160, type: 'square' },
-      { band: 'GPS', label: 'LOCKING NZ KEEP-LEFT LANE VECTOR (±45°)...', delayMs: 6600, freq: 1980, dur: 180, type: 'triangle' },
-      { band: 'NZTA', label: '67 NZ COUNCILS + WAKA KOTAHI RAMM READY...', delayMs: 7700, freq: 2640, dur: 220, type: 'sine' }
+      { band: 'CRATER', label: 'Checking road surface crater sensor...', delayMs: 0, freq: 880, dur: 110, type: 'sine' },
+      { band: 'BUMP', label: 'Calibrating Z-axis suspension G-force...', delayMs: 420, freq: 1046, dur: 110, type: 'sine' },
+      { band: 'RUT', label: 'Loading left wheel-track filter...', delayMs: 840, freq: 1175, dur: 110, type: 'sine' },
+      { band: 'SLIP', label: 'Arming slip & washout detection...', delayMs: 1260, freq: 1318, dur: 110, type: 'triangle' },
+      { band: 'BRIDGE', label: 'Loading NZ bridge & sign database...', delayMs: 1680, freq: 1480, dur: 110, type: 'triangle' },
+      { band: 'WET', label: 'Arming wet-weather crater alerts...', delayMs: 2100, freq: 1661, dur: 110, type: 'triangle' },
+      { band: 'GPS', label: 'Locking NZ keep-left GPS vector...', delayMs: 2520, freq: 1760, dur: 120, type: 'sine' },
+      { band: 'NZTA', label: '67 NZ Councils + Waka Kotahi RAMM ready...', delayMs: 2940, freq: 1975, dur: 140, type: 'sine' }
     ];
 
     steps.forEach((step) => {
       bootTimers.push(
         setTimeout(() => {
-          playTone(step.freq, step.dur, step.type, 0.25, 0);
+          playTone(step.freq, step.dur, step.type, 0.18, 0);
           if (typeof onBandActive === 'function') {
             onBandActive(step.band, step.label);
           }
@@ -92,26 +92,19 @@ window.AudioRadar = (function () {
 
     bootTimers.push(
       setTimeout(() => {
-        playTone(3120, 110, 'sine', 0.22, 0);
-        playTone(3520, 180, 'sine', 0.24, 0.12);
+        playNavChime('ready');
         if (typeof onBandActive === 'function') {
-          onBandActive('READY', 'POTHOLE SCANNER ONLINE — OPENING 3D COCKPIT');
+          onBandActive('READY', 'Scanner online — opening 3D / Lanes cockpit');
         }
-        speakAnnouncement(
-          language === 'mi'
-            ? 'Kua rite te pūnaha Rim Reaper. Kei te matawai i ngā kōhao rori o Aotearoa.'
-            : 'Rim Reaper New Zealand Online. Left-Hand Lane Radar Armed.',
-          true
-        );
-      }, 8800)
+      }, 3600)
     );
 
     bootTimers.push(
       setTimeout(() => {
         if (typeof onBandActive === 'function') {
-          onBandActive('COMPLETE', '3D COCKPIT & NZ LEFT-LANE SCANNER ACTIVE');
+          onBandActive('COMPLETE', '3D / Lanes cockpit active');
         }
-      }, 10000)
+      }, 4500)
     );
   }
 
@@ -182,24 +175,31 @@ window.AudioRadar = (function () {
       return;
     }
 
+    // Play subtle lead-in navigation cue
+    if (chimeKind === 'bleep') {
+      playTone(1174.66, 55, 'sine', 0.14, 0);
+      playTone(987.77, 55, 'sine', 0.14, 0.065);
+    } else if (chimeKind === 'bong') {
+      playTone(440, 120, 'sine', 0.16, 0);
+    } else {
+      playTone(1318.51, 55, 'sine', 0.12, 0);
+    }
+
+    // Primary Native Android APK TextToSpeech Bridge (works 100% offline in Android WebView)
+    if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
+      try {
+        window.AndroidTTS.speak(String(text), Boolean(priority));
+        return;
+      } catch (e) {}
+    }
+
     if ('speechSynthesis' in window) {
       try {
         if (priority) window.speechSynthesis.cancel();
-
-        // Crisp subtle navigation cue before voice alert
-        if (chimeKind === 'bleep') {
-          playTone(1174.66, 55, 'sine', 0.14, 0);
-          playTone(987.77, 55, 'sine', 0.14, 0.065);
-        } else if (chimeKind === 'bong') {
-          playTone(440, 120, 'sine', 0.16, 0);
-        } else {
-          playTone(1318.51, 55, 'sine', 0.12, 0);
-        }
-
         setTimeout(() => {
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
-          utter.pitch = 0.85;
+          utter.pitch = 0.92;
           utter.rate = 0.98;
           utter.volume = 1.0;
 
@@ -230,9 +230,24 @@ window.AudioRadar = (function () {
         setTimeout(resolve, 650);
         return;
       }
-      if (!voiceDesired || hapticOnly || !('speechSynthesis' in window)) {
+      const hasNativeTts = Boolean(window.AndroidTTS && typeof window.AndroidTTS.speak === 'function');
+      if (!voiceDesired || hapticOnly || (!hasNativeTts && !('speechSynthesis' in window))) {
         playNavChime(chimeKind);
         setTimeout(resolve, Math.min(1150, maxWaitMs));
+        return;
+      }
+
+      if (hasNativeTts) {
+        try {
+          if (chimeKind === 'bong') playTone(440, 110, 'sine', 0.15, 0);
+          else if (chimeKind === 'ready') playTone(783.99, 95, 'sine', 0.14, 0);
+          else playTone(1174.66, 65, 'sine', 0.12, 0);
+          window.AndroidTTS.speak(String(text), true);
+        } catch (e) {
+          playNavChime(chimeKind);
+        }
+        const estMs = Math.max(1450, Math.min(maxWaitMs, String(text).length * 72 + 550));
+        setTimeout(resolve, estMs);
         return;
       }
 
@@ -252,7 +267,7 @@ window.AudioRadar = (function () {
 
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
-        utter.pitch = 0.85;
+        utter.pitch = 0.92;
         utter.rate = 0.98;
         utter.volume = 1.0;
 

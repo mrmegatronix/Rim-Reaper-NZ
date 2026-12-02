@@ -222,6 +222,42 @@ window.RimReaperLog = (function () {
     if (window.RimReaperMaps) window.RimReaperMaps.renderPlannerMapRoute(orig, dest, report.corridorHazards);
   }
 
+  async function launchJourneyInDriveMode() {
+    const origSel = el('trip-origin-select');
+    const destSel = el('trip-dest-select');
+    if (!origSel || !destSel) return;
+
+    const orig = window.NZ_DATA.TOWNS[Number(origSel.value) || 0];
+    const dest = window.NZ_DATA.TOWNS[Number(destSel.value) || 1];
+    if (!orig || !dest) return;
+
+    showToast(`Loading real road route: ${orig.name} → ${dest.name}...`);
+    const routeCoords =
+      window.RimReaperMaps && window.RimReaperMaps.fetchRoadRoute
+        ? await window.RimReaperMaps.fetchRoadRoute(orig, dest)
+        : [
+            [orig.lat, orig.lon],
+            [dest.lat, dest.lon]
+          ];
+
+    if (window.GeoLaneEngine && window.GeoLaneEngine.setActiveJourneyRoute) {
+      window.GeoLaneEngine.setActiveJourneyRoute(routeCoords, orig, dest);
+    }
+
+    showView(0, true);
+    if (window.RimReaperDrive) window.RimReaperDrive.refreshTelemetryAndHUD();
+    if (window.RimReaperMaps) {
+      setTimeout(() => {
+        window.RimReaperMaps.invalidateRadar();
+        window.RimReaperMaps.updateRadarMap(true);
+      }, 90);
+    }
+    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement(`Journey loaded to ${dest.name}. Drive mode initiated.`, true, 'ready');
+    }
+    showToast(`Drive Mode active: ${orig.name} → ${dest.name}`);
+  }
+
   async function downloadDashcamSRT() {
     const stats = await window.RimReaperDB.getStats();
     const bookmarks =
@@ -339,6 +375,7 @@ window.RimReaperLog = (function () {
     setSortField,
     populateTownSelects,
     runCorridorScan,
+    launchJourneyInDriveMode,
     downloadDashcamSRT,
     compressCameraImage,
     saveManualEntry,

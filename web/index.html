@@ -12,9 +12,9 @@
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
   <link rel="apple-touch-icon" href="./logo.jpg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.0.0" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.0.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.0.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.1.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.1.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.1.0" />
 </head>
 <body>
   <!-- Hidden Rear Smartphone Camera Input for Instant Pothole Evidence Capture -->
@@ -25,8 +25,8 @@
   <!-- Floating Mobile Toast Notification -->
   <div id="floating-toast" class="floating-toast" role="status" aria-live="polite"></div>
 
-  <!-- Optional Replayable Hardware Self-Test Splash (Hidden on Default Fast Boot) -->
-  <div id="boot-splash-screen" class="boot-splash-overlay hidden-splash" role="dialog" aria-label="Rim-Reaper-NZ Pothole Scanner Startup">
+  <!-- Sleek 4.5s Hardware Self-Test Boot Screen (Web & APK) -->
+  <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper-NZ Pothole Scanner Startup">
     <div class="boot-splash-card">
       <img id="splash-logo-img" src="./logo.jpg" alt="Rim-Reaper-NZ Splash Logo" class="boot-splash-logo" />
       <h1 class="boot-splash-title">Rim-Reaper NZ</h1>
@@ -476,23 +476,20 @@
                 </div>
               </div>
 
-              <!-- Bottom Floating 1-Tap Action Dock -->
+              <!-- Bottom Floating 1-Tap Action Dock (Clean 3-Button Secondary Row) -->
               <div class="one-tap-zone floating-action-dock">
                 <button id="btn-log-rim" class="btn-giant-log">
                   <span id="btn-giant-title">Report Pothole (Left Lane)</span>
                   <span id="btn-giant-sub" class="btn-giant-sub">Auto-logged to NZ Council &amp; NZTA RAMM</span>
                 </button>
                 <button id="btn-log-bump" class="btn-secondary-log" title="Log Moderate Bump / Rut">
-                  <span data-lucide="alert-triangle" data-icon-class="rr-icon-sm"></span><span>Bump</span>
+                  <span data-lucide="alert-triangle"></span><span>Bump</span>
                 </button>
                 <button id="btn-log-slip" class="btn-secondary-log" title="Log Slip / Washout / Dropout">
-                  <span data-lucide="mountain" data-icon-class="rr-icon-sm"></span><span>Slip</span>
+                  <span data-lucide="mountain"></span><span>Slip</span>
                 </button>
                 <button id="btn-camera-hud" class="btn-secondary-log" title="Snap Rear Camera Photo &amp; Log">
-                  <span data-lucide="camera" data-icon-class="rr-icon-sm"></span><span>Photo</span>
-                </button>
-                <button id="btn-drive-settings" class="btn-secondary-log" title="Open Settings, Voice &amp; Telemetry">
-                  <span data-lucide="sliders" data-icon-class="rr-icon-sm"></span><span>Settings</span>
+                  <span data-lucide="camera"></span><span>Photo</span>
                 </button>
               </div>
             </div>
@@ -692,9 +689,14 @@
             <select id="trip-dest-select" class="input-field"></select>
           </div>
 
-          <button id="btn-scan-corridor" class="btn btn-primary" style="height:40px;">
-            <span data-lucide="route" data-icon-class="rr-icon-sm"></span><span>Scan Route Corridor</span>
-          </button>
+          <div class="control-row" style="flex-wrap:wrap;gap:8px;">
+            <button id="btn-start-journey-drive" class="btn btn-primary" style="flex:1;min-height:44px;">
+              <span data-lucide="navigation"></span><span>Start Journey in Drive Mode</span>
+            </button>
+            <button id="btn-scan-corridor" class="btn btn-outline" style="min-height:44px;">
+              <span data-lucide="route"></span><span>Preview Route</span>
+            </button>
+          </div>
 
           <div class="telemetry-grid">
             <div class="hud-metric-box">
@@ -936,20 +938,20 @@
     </div>
   </div>
 
-  <script src="./js/icons.js?v=3.0.0"></script>
-  <script src="./js/leaflet.min.js?v=3.0.0"></script>
-  <script src="./js/qrcode.min.js?v=3.0.0"></script>
-  <script src="./js/nz-councils.js?v=3.0.0"></script>
-  <script src="./js/road-routes.js?v=3.0.0"></script>
-  <script src="./js/db.js?v=3.0.0"></script>
-  <script src="./js/pin-sync.js?v=3.0.0"></script>
-  <script src="./js/audio-radar.js?v=3.0.0"></script>
-  <script src="./js/geo-lane.js?v=3.0.0"></script>
-  <script src="./js/ui-core.js?v=3.0.0"></script>
-  <script src="./js/maps.js?v=3.0.0"></script>
-  <script src="./js/drive.js?v=3.0.0"></script>
-  <script src="./js/log.js?v=3.0.0"></script>
-  <script src="./js/report.js?v=3.0.0"></script>
-  <script src="./js/app.js?v=3.0.0"></script>
+  <script src="./js/icons.js?v=3.1.0"></script>
+  <script src="./js/leaflet.min.js?v=3.1.0"></script>
+  <script src="./js/qrcode.min.js?v=3.1.0"></script>
+  <script src="./js/nz-councils.js?v=3.1.0"></script>
+  <script src="./js/road-routes.js?v=3.1.0"></script>
+  <script src="./js/db.js?v=3.1.0"></script>
+  <script src="./js/pin-sync.js?v=3.1.0"></script>
+  <script src="./js/audio-radar.js?v=3.1.0"></script>
+  <script src="./js/geo-lane.js?v=3.1.0"></script>
+  <script src="./js/ui-core.js?v=3.1.0"></script>
+  <script src="./js/maps.js?v=3.1.0"></script>
+  <script src="./js/drive.js?v=3.1.0"></script>
+  <script src="./js/log.js?v=3.1.0"></script>
+  <script src="./js/report.js?v=3.1.0"></script>
+  <script src="./js/app.js?v=3.1.0"></script>
 </body>
 </html>
