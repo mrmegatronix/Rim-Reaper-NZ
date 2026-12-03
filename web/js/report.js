@@ -340,7 +340,7 @@ window.RimReaperReport = (function () {
       window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
         ? 'https://mrmegatronix.github.io/Rim-Reaper-NZ/web/'
         : window.location.origin + window.location.pathname,
-    repo: 'https://github.com/mrmegatronix/Rim-Reaper-NZ'
+    landing: 'https://mrmegatronix.github.io/Rim-Reaper-NZ/'
   };
 
   let activeReportQrTarget = 'pwa';
