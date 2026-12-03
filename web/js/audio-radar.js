@@ -169,34 +169,29 @@ window.AudioRadar = (function () {
     lastVoiceText = text;
     lastVoiceTime = now;
 
-    // If Voice Mode is disabled, use Google Maps-style bleeps, bings & bong sound effects
+    // Always play full Google Maps-style bleep, bing & bong sound effects (both in Voice Mode AND Chime-Only Mode!)
+    playNavChime(chimeKind);
+
+    // If Voice Mode is disabled, chimes only (no speech)
     if (!voiceDesired) {
-      playNavChime(chimeKind);
       return;
     }
 
-    // Play subtle lead-in navigation cue
-    if (chimeKind === 'bleep') {
-      playTone(1174.66, 55, 'sine', 0.14, 0);
-      playTone(987.77, 55, 'sine', 0.14, 0.065);
-    } else if (chimeKind === 'bong') {
-      playTone(440, 120, 'sine', 0.16, 0);
-    } else {
-      playTone(1318.51, 55, 'sine', 0.12, 0);
-    }
+    // Brief 260ms gap so the bleep/bing/bong rings cleanly before voice speaks
+    setTimeout(() => {
+      if (muted || hapticOnly || !voiceDesired) return;
 
-    // Primary Native Android APK TextToSpeech Bridge (works 100% offline in Android WebView)
-    if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
-      try {
-        window.AndroidTTS.speak(String(text), Boolean(priority));
-        return;
-      } catch (e) {}
-    }
+      // Primary Native Android APK TextToSpeech Bridge (works 100% offline in Android WebView)
+      if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
+        try {
+          window.AndroidTTS.speak(String(text), Boolean(priority));
+          return;
+        } catch (e) {}
+      }
 
-    if ('speechSynthesis' in window) {
-      try {
-        if (priority) window.speechSynthesis.cancel();
-        setTimeout(() => {
+      if ('speechSynthesis' in window) {
+        try {
+          if (priority) window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
           utter.pitch = 0.92;
@@ -212,41 +207,36 @@ window.AudioRadar = (function () {
           }
 
           window.speechSynthesis.speak(utter);
-        }, 70);
-      } catch (e) {
-        playNavChime(chimeKind);
+        } catch (e) {}
       }
-    } else {
-      playNavChime(chimeKind);
-    }
+    }, 260);
   }
 
   /**
-   * Speaks a single startup/nav step and resolves when finished (or plays Google Maps chime if voice is OFF).
+   * Speaks a single startup/nav step and resolves when finished.
+   * Always plays the full bleep/bing/bong chime first, then speaks if Voice Mode is ON.
    */
-  function speakAndWait(text, chimeKind = 'bing', maxWaitMs = 2600) {
+  function speakAndWait(text, chimeKind = 'bing', maxWaitMs = 2800) {
     return new Promise((resolve) => {
       if (muted) {
         setTimeout(resolve, 650);
         return;
       }
+      playNavChime(chimeKind);
+
       const hasNativeTts = Boolean(window.AndroidTTS && typeof window.AndroidTTS.speak === 'function');
       if (!voiceDesired || hapticOnly || (!hasNativeTts && !('speechSynthesis' in window))) {
-        playNavChime(chimeKind);
         setTimeout(resolve, Math.min(1150, maxWaitMs));
         return;
       }
 
       if (hasNativeTts) {
-        try {
-          if (chimeKind === 'bong') playTone(440, 110, 'sine', 0.15, 0);
-          else if (chimeKind === 'ready') playTone(783.99, 95, 'sine', 0.14, 0);
-          else playTone(1174.66, 65, 'sine', 0.12, 0);
-          window.AndroidTTS.speak(String(text), true);
-        } catch (e) {
-          playNavChime(chimeKind);
-        }
-        const estMs = Math.max(1450, Math.min(maxWaitMs, String(text).length * 72 + 550));
+        setTimeout(() => {
+          try {
+            window.AndroidTTS.speak(String(text), true);
+          } catch (e) {}
+        }, 250);
+        const estMs = Math.max(1650, Math.min(maxWaitMs, String(text).length * 72 + 750));
         setTimeout(resolve, estMs);
         return;
       }
@@ -258,34 +248,31 @@ window.AudioRadar = (function () {
         clearTimeout(timer);
         setTimeout(resolve, 220);
       };
-      const timer = setTimeout(finish, maxWaitMs);
+      const timer = setTimeout(finish, maxWaitMs + 260);
 
-      try {
-        if (chimeKind === 'bong') playTone(440, 110, 'sine', 0.15, 0);
-        else if (chimeKind === 'ready') playTone(783.99, 95, 'sine', 0.14, 0);
-        else playTone(1174.66, 65, 'sine', 0.12, 0);
+      setTimeout(() => {
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
+          utter.pitch = 0.92;
+          utter.rate = 0.98;
+          utter.volume = 1.0;
 
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
-        utter.pitch = 0.92;
-        utter.rate = 0.98;
-        utter.volume = 1.0;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          if (voices && voices.length > 0) {
+            const preferred =
+              voices.find((v) => /en-nz|new zealand|google uk|google us|daniel|samantha/i.test(v.name + ' ' + v.lang)) ||
+              voices.find((v) => v.lang && v.lang.startsWith('en'));
+            if (preferred) utter.voice = preferred;
+          }
 
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        if (voices && voices.length > 0) {
-          const preferred =
-            voices.find((v) => /en-nz|new zealand|google uk|google us|daniel|samantha/i.test(v.name + ' ' + v.lang)) ||
-            voices.find((v) => v.lang && v.lang.startsWith('en'));
-          if (preferred) utter.voice = preferred;
+          utter.onend = finish;
+          utter.onerror = finish;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          finish();
         }
-
-        utter.onend = finish;
-        utter.onerror = finish;
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
-        playNavChime(chimeKind);
-        finish();
-      }
+      }, 250);
     });
   }
 

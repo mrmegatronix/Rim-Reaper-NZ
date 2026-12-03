@@ -82,16 +82,98 @@
       gap: 8px;
     }
     .hero-section {
-      padding: 64px 0 48px;
+      position: relative;
+      padding: 56px 0 52px;
       border-bottom: 1px solid var(--border-subtle);
-      background: radial-gradient(60% 50% at 50% 0%, rgba(255, 255, 255, 0.055) 0%, rgba(9, 9, 11, 0) 100%);
+      background:
+        radial-gradient(65% 55% at 50% 10%, rgba(16, 185, 129, 0.12) 0%, rgba(239, 68, 68, 0.06) 38%, rgba(9, 9, 11, 0) 75%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 44px 44px, 44px 44px;
+      overflow: hidden;
+    }
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-7px) scale(1.015); }
+    }
+    @keyframes radarRingPulse {
+      0% { transform: scale(0.92); opacity: 0.65; }
+      75% { transform: scale(1.38); opacity: 0; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+    @keyframes radarOrbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-logo-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(210px, 46vw, 290px);
+      height: clamp(210px, 46vw, 290px);
+      margin-bottom: 6px;
+      animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .hero-logo-ring {
+      position: absolute;
+      inset: -12px;
+      border-radius: 36px;
+      border: 2px solid rgba(16, 185, 129, 0.48);
+      pointer-events: none;
+      animation: radarRingPulse 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    }
+    .hero-logo-ring.ring-2 {
+      border-color: rgba(239, 68, 68, 0.42);
+      animation-delay: 1.4s;
+    }
+    .hero-logo-orbit {
+      position: absolute;
+      inset: -6px;
+      border-radius: 34px;
+      background: conic-gradient(from 0deg, rgba(16, 185, 129, 0.7), rgba(245, 158, 11, 0.6), rgba(239, 68, 68, 0.7), transparent 65%);
+      filter: blur(10px);
+      opacity: 0.45;
+      animation: radarOrbitSpin 9s linear infinite;
+      pointer-events: none;
+    }
+    .hero-logo-img {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border-radius: 28px;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(16, 185, 129, 0.22);
+      animation: logoFloat 5s ease-in-out infinite;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .hero-logo-img:hover {
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.9), 0 0 54px rgba(239, 68, 68, 0.35);
     }
     .hero-inner {
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 18px;
+      gap: 16px;
+    }
+    .anim-up-1 { animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+    .anim-up-2 { animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+    .anim-up-3 { animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
+    .anim-up-4 { animation: fadeSlideUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both; }
+    .sh-card {
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .sh-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-strong);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
     }
     .hero-title {
       font-size: clamp(32px, 5.2vw, 56px);
@@ -358,16 +440,24 @@
   <main>
     <section class="hero-section">
       <div class="container hero-inner">
-        <span class="sh-badge sh-badge-success">
+        <!-- FEATURED HERO LOGO WITH ANIMATED RADAR PULSE -->
+        <div class="hero-logo-stage">
+          <div class="hero-logo-ring"></div>
+          <div class="hero-logo-ring ring-2"></div>
+          <div class="hero-logo-orbit"></div>
+          <img src="./web/logo.jpg" alt="Rim-Reaper NZ Official Logo" class="hero-logo-img" />
+        </div>
+
+        <span class="sh-badge sh-badge-success anim-up-1">
           <span data-lucide="shield-check" data-icon-class="rr-icon-sm"></span>
-          <span>v3.0.0 · Real Sensors Only · Offline-First Aotearoa Suite</span>
+          <span>v3.2.0 · Navman-Style HUD · Kid Co-Pilot Mode · Zero Mock Data</span>
         </span>
-        <h1 class="hero-title">Left-Lane Road Hazard Detection for Aotearoa New Zealand</h1>
-        <p class="hero-desc">
-          3D / Lanes perspective driving HUD, road-locked OSRM telemetry, hands-free voice &amp; navigation chimes, and instant RAMM RS/RP defect reporting across all 67 NZ Councils and Waka Kotahi NZTA.
+        <h1 class="hero-title anim-up-2">Rim-Reaper NZ</h1>
+        <p class="hero-desc anim-up-2">
+          Aotearoa’s Left-Lane Pothole Radar &amp; Driving Companion. Log minor, moderate, or rim-bender hazards with one tap, ask where to next for live route warnings, and keep passengers entertained in Kid Co-Pilot Mode.
         </p>
 
-        <div class="hero-cta-row">
+        <div class="hero-cta-row anim-up-3">
           <a href="./web/" class="sh-btn sh-btn-primary sh-btn-lg">
             <span data-lucide="navigation"></span>
             <span>Open Web App (/web/)</span>
@@ -380,13 +470,17 @@
             <span data-lucide="download"></span>
             <span>iOS Portal (/ios/)</span>
           </a>
+          <a href="./web/remote.html" class="sh-btn sh-btn-secondary sh-btn-lg">
+            <span data-lucide="radar"></span>
+            <span>Kids Co-Pilot Mode</span>
+          </a>
         </div>
 
-        <div class="showcase-frame">
+        <div class="showcase-frame anim-up-4">
           <img src="./web/assets/hero-showcase.jpg" alt="Rim-Reaper NZ 3D Lanes Driving Cockpit and Road Hazard HUD" loading="eager" />
           <div class="showcase-caption">
-            <span>3D / Lanes Keep-Left Cockpit · Road-Locked OSRM Navigation · Live Voice &amp; Chimes</span>
-            <span class="sh-badge sh-badge-success">v3.1.0 Live</span>
+            <span>Google Maps / Navman HUD · Yellow / Orange / Red Pothole Logger · Voice + Bleep/Bing/Bong Chimes</span>
+            <span class="sh-badge sh-badge-success">v3.2.0 Live</span>
           </div>
         </div>
 

@@ -254,16 +254,99 @@ window.RimReaperDrive = (function () {
     await say('Drive mode initiated', 'ready', 2000);
     if (runId !== startupSeqRunId) return;
 
-    // 6. "Ready when you are driver"
+    // 6. "Ready when you are driver" + Ask for Next Destination
     setBannerState('Ready when you are, driver', 100);
     await say('Ready when you are driver', 'ready', 2300);
     if (runId !== startupSeqRunId) return;
+
+    const currentT = window.GeoLaneEngine.getState();
+    if (!currentT.journeyDestination) {
+      setBannerState('Where is your next destination?', 100);
+      openDestinationModal(true);
+      await say('Where is your next destination, driver?', 'bing', 2500);
+    }
 
     setTimeout(() => {
       if (runId !== startupSeqRunId) return;
       if (banner) banner.classList.remove('visible');
       if (alertBtn) alertBtn.classList.remove('alert-btn-pulse');
     }, 3000);
+  }
+
+  function populateDestinationModalSelect() {
+    const sel = el('dest-modal-select');
+    if (!sel || !window.NZ_DATA || !Array.isArray(window.NZ_DATA.TOWNS)) return;
+    if (sel.options.length > 0) return;
+    sel.innerHTML = window.NZ_DATA.TOWNS.map(
+      (t, idx) => `<option value="${idx}">${escapeHtml(t.name)} (${escapeHtml(t.region)})</option>`
+    ).join('');
+    const waimateIdx = window.NZ_DATA.TOWNS.findIndex((t) => t.name.includes('Waimate Town'));
+    if (waimateIdx >= 0) sel.value = String(waimateIdx);
+  }
+
+  function openDestinationModal(fromStartup = false) {
+    populateDestinationModalSelect();
+    const modal = el('dest-picker-modal');
+    if (modal) modal.classList.add('open');
+    if (!fromStartup && window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement('Where is your next destination?', true, 'bing');
+    }
+  }
+
+  function closeDestinationModal() {
+    const modal = el('dest-picker-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  async function selectDestinationForDrive(destTown) {
+    if (!destTown) return;
+    closeDestinationModal();
+    const t = window.GeoLaneEngine.getState();
+    const origin = {
+      name: t.placeLabel || 'Current Position',
+      lat: t.lat,
+      lon: t.lon
+    };
+    showToast(`Routing to ${destTown.name}...`);
+    const routeCoords =
+      window.RimReaperMaps && window.RimReaperMaps.fetchRoadRoute
+        ? await window.RimReaperMaps.fetchRoadRoute(origin, destTown)
+        : [
+            [origin.lat, origin.lon],
+            [destTown.lat, destTown.lon]
+          ];
+
+    if (window.GeoLaneEngine && window.GeoLaneEngine.setActiveJourneyRoute) {
+      window.GeoLaneEngine.setActiveJourneyRoute(routeCoords, origin, destTown);
+    }
+
+    const report = window.GeoLaneEngine.scanTripCorridor(origin, destTown, state.cachedHazards || []);
+    const hazardCount = report.corridorHazards ? report.corridorHazards.length : 0;
+
+    if (el('nav-dest-label')) {
+      el('nav-dest-label').textContent = `To: ${destTown.name} (${report.totalDistKm} km)`;
+    }
+    if (el('nav-dest-eta')) {
+      el('nav-dest-eta').textContent = hazardCount > 0 ? `${hazardCount} POTHOLES` : 'CLEAR';
+    }
+
+    showView(0, true);
+    refreshTelemetryAndHUD();
+    if (window.RimReaperMaps) {
+      setTimeout(() => {
+        window.RimReaperMaps.invalidateRadar();
+        window.RimReaperMaps.updateRadarMap(true);
+      }, 90);
+    }
+
+    const voiceSummary =
+      hazardCount > 0
+        ? `Route to ${destTown.name} set. ${hazardCount} logged ${hazardCount === 1 ? 'pothole' : 'potholes'} ahead on your way.`
+        : `Route to ${destTown.name} set. Road clear. Logging new potholes along the way.`;
+    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement(voiceSummary, true, hazardCount > 0 ? 'bong' : 'ready');
+    }
+    showToast(`Destination set: ${destTown.name} (${report.totalDistKm} km)`);
   }
 
   function dismissSplashIntoSplitMap() {
@@ -418,9 +501,12 @@ window.RimReaperDrive = (function () {
     state.pendingPhotoDataUrl = null;
     if (el('review-photo-box')) el('review-photo-box').style.display = 'none';
 
-    window.AudioRadar.playLogConfirmationTone(severity);
+    const logChime = severity === 'Rim Bender' ? 'bong' : severity === 'Bump' ? 'bleep' : 'bing';
+    const spokenLabel = severity === 'Rim Bender' ? 'Severe rim bender' : severity === 'Bump' ? 'Moderate bump' : 'Minor pothole';
     if (window.AudioRadar.speakAnnouncement) {
-      window.AudioRadar.speakAnnouncement(`${severity} logged. Council notified.`);
+      window.AudioRadar.speakAnnouncement(`${spokenLabel} logged.`, true, logChime);
+    } else {
+      window.AudioRadar.playLogConfirmationTone(severity);
     }
     window.GeoLaneEngine.markGracePeriod(result.record.id);
 
@@ -804,7 +890,7 @@ window.RimReaperDrive = (function () {
         scan.isCluster,
         t.isSimulating
       );
-      if (banner) banner.className = `geiger-alert-banner floating-hud-card unified-nav-card level-${alertInfo.level}`;
+      if (banner) banner.className = `geiger-alert-banner floating-hud-card navman-top-banner level-${alertInfo.level}`;
       if (zoneTitle) {
         zoneTitle.textContent = scan.isCluster
           ? `⚠️ SWISS CHEESE CLUSTER (${scan.clusterCount} CRATERS IN 50M)`
@@ -855,7 +941,7 @@ window.RimReaperDrive = (function () {
       if (state.lastSpokenHazardId) {
         state.lastSpokenHazardId = null;
       }
-      if (banner) banner.className = 'geiger-alert-banner floating-hud-card unified-nav-card';
+      if (banner) banner.className = 'geiger-alert-banner floating-hud-card navman-top-banner';
       if (zoneTitle) zoneTitle.textContent = 'POTHOLE SCANNER ACTIVE — CLEAR CORRIDOR AHEAD';
       if (distReadout) distReadout.textContent = 'CLEAR';
       if (detailLine) {
@@ -1123,6 +1209,9 @@ window.RimReaperDrive = (function () {
     runPostBootStartupSequence,
     openRoadAlertsModal,
     closeRoadAlertsModal,
+    openDestinationModal,
+    closeDestinationModal,
+    selectDestinationForDrive,
     handleQuickLog,
     refreshTelemetryAndHUD,
     handlePassByResponse,

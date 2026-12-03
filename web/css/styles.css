@@ -3576,3 +3576,308 @@ table tr:hover td {
   }
 }
 
+/* ==========================================================================
+   Navman / Google Maps Mobile Driving HUD + 3-Color Severity Logger (v3.2.0)
+   ========================================================================== */
+.navman-top-banner {
+  background: linear-gradient(135deg, #065f46 0%, #064e3b 65%, #052e2b 100%) !important;
+  border: 1px solid rgba(52, 211, 153, 0.4) !important;
+  border-radius: 16px !important;
+  padding: 12px 14px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.navman-top-banner.level-3,
+.navman-top-banner.level-4 {
+  background: linear-gradient(135deg, #9a3412 0%, #7c2d12 100%) !important;
+  border-color: rgba(251, 146, 60, 0.7) !important;
+}
+
+.navman-top-banner.level-5 {
+  background: linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%) !important;
+  border-color: rgba(248, 113, 113, 0.85) !important;
+}
+
+.navman-top-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.navman-direction-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.navman-road-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.navman-road-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.navman-road-name {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navman-heading-pill {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #d1fae5;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.navman-instruction {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: #ecfdf5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navman-dist-badge {
+  background: rgba(0, 0, 0, 0.38) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  padding: 6px 10px !important;
+  border-radius: 10px !important;
+}
+
+.navman-dest-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.34);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.navman-dest-bar:hover {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.navman-dest-text {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navman-dest-cta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #064e3b;
+  flex-shrink: 0;
+}
+
+/* Google Maps Circular Right-Hand FABs */
+.navman-fab-stack {
+  gap: 10px !important;
+}
+
+.navman-fab {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 9999px !important;
+  background: rgba(15, 23, 42, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Bottom-Left Google Maps / Navman Speedometer & NZ Speed Limit Sign */
+.navman-bottom-meta {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 680px;
+  align-self: center;
+  margin-top: auto;
+  margin-bottom: 8px;
+  pointer-events: none;
+  z-index: 121;
+}
+
+.navman-speed-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 8px;
+  border-radius: 9999px;
+  background: rgba(9, 9, 11, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+}
+
+.navman-limit-disc {
+  width: 54px !important;
+  height: 54px !important;
+  border: 5px solid #dc2626 !important;
+  background: #ffffff !important;
+  color: #09090b !important;
+  font-size: 20px !important;
+  font-weight: 900 !important;
+}
+
+.navman-speed-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+
+.navman-speed-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 34px !important;
+  font-weight: 900 !important;
+  color: #ffffff;
+}
+
+.navman-speed-unit {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: #a1a1aa;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* Bottom 3-Color Pothole Severity Logger (Yellow / Orange / Red) */
+.severity-dock {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 680px !important;
+  margin-top: 0 !important;
+  padding: 8px !important;
+  background: rgba(9, 9, 11, 0.94) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 18px !important;
+}
+
+.sev-drive-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 66px;
+  padding: 8px 6px;
+  border-radius: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.sev-drive-btn:active {
+  transform: scale(0.95);
+  filter: brightness(1.1);
+}
+
+.sev-btn-yellow {
+  background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+  color: #18181b;
+  border-color: #fef08a;
+}
+
+.sev-btn-orange {
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+  color: #ffffff;
+  border-color: #fed7aa;
+}
+
+.sev-btn-red {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  color: #ffffff;
+  border-color: #fecaca;
+}
+
+.sev-btn-title {
+  font-family: var(--font-sans);
+  font-size: 16.5px;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+}
+
+.sev-btn-sub {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+/* "Where to next?" Destination Picker Modal */
+.dest-picker-panel {
+  max-width: 520px;
+  gap: 12px;
+}
+
+.dest-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.dest-quick-btn {
+  min-height: 46px !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  justify-content: center;
+}
+

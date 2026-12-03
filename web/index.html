@@ -12,9 +12,9 @@
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
   <link rel="apple-touch-icon" href="./logo.jpg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.1.0" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.1.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.1.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.2.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.2.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.2.0" />
 </head>
 <body>
   <!-- Hidden Rear Smartphone Camera Input for Instant Pothole Evidence Capture -->
@@ -379,33 +379,39 @@
             <!-- Animated Main Display Boot-Up Scanline Overlay -->
             <div id="cockpit-boot-scanline" class="cockpit-boot-scanline" aria-hidden="true"></div>
 
-            <!-- FLOATING HUD LAYER -->
+            <!-- FLOATING HUD LAYER (Navman / Google Maps Layout) -->
             <div class="hud-floating-layer">
-              <!-- Top Unified Driving HUD (Sleek Waze/CarPlay Style) -->
+              <!-- Top Navman / Google Maps Turn & Destination Banner -->
               <div class="hud-top-bar">
-                <div id="geiger-banner" class="geiger-alert-banner floating-hud-card unified-nav-card">
-                  <div class="nav-hud-main-row">
-                    <div class="nav-hud-speed-cluster">
-                      <span id="minimal-speed-pill" class="minimal-hud-speed"><span id="min-speed-num">0</span> <small>KM/H</small></span>
-                      <div class="speed-limit-disc" id="nav-hud-speed-limit" title="Corridor Speed Limit">50</div>
+                <div id="geiger-banner" class="geiger-alert-banner floating-hud-card navman-top-banner">
+                  <div class="navman-top-row">
+                    <div class="navman-direction-icon" aria-hidden="true">
+                      <span data-lucide="navigation" data-icon-class="rr-icon-lg"></span>
                     </div>
 
-                    <div class="nav-hud-guidance-cluster">
-                      <div class="nav-hud-road-line">
-                        <span id="map-loc-text" class="nav-road-title" style="cursor:pointer;" title="Tap to Lock Real Device GPS Location">1 Daniels Rd, Redwood, Christchurch</span>
-                        <span id="minimal-heading-pill" class="nav-heading-tag">38° NE</span>
+                    <div class="navman-road-col">
+                      <div class="navman-road-line">
+                        <span id="map-loc-text" class="navman-road-name" style="cursor:pointer;" title="Tap to Lock Real GPS">1 Daniels Rd, Christchurch</span>
+                        <span id="minimal-heading-pill" class="navman-heading-pill">38° NE</span>
                       </div>
-                      <div id="lane-guidance-instruction" class="nav-instruction-line">
-                        Stay in left lane · Road clear
+                      <div id="lane-guidance-instruction" class="navman-instruction">
+                        Keep left · Road clear
                       </div>
                     </div>
 
-                    <div class="nav-hud-status-cluster">
-                      <span id="geiger-distance-readout" class="geiger-distance-readout">CLEAR</span>
+                    <div class="navman-right-col">
+                      <span id="geiger-distance-readout" class="geiger-distance-readout navman-dist-badge">CLEAR</span>
                     </div>
                   </div>
 
-                  <!-- Engine Compatibility Elements (Hidden from view to eliminate bloat) -->
+                  <!-- "Where to next?" Quick Destination Bar -->
+                  <button id="btn-open-dest-modal" type="button" class="navman-dest-bar" title="Choose your next destination to announce potholes on the way">
+                    <span data-lucide="map-pin" data-icon-class="rr-icon-sm"></span>
+                    <span id="nav-dest-label" class="navman-dest-text">Where to next? Tap to set destination</span>
+                    <span id="nav-dest-eta" class="navman-dest-cta">SET</span>
+                  </button>
+
+                  <!-- Engine Compatibility Elements -->
                   <div class="engine-hidden-meta" aria-hidden="true" style="display:none !important;">
                     <span id="lane-guidance-badge">LANE CLEAR</span>
                     <span id="geiger-zone-title">POTHOLE SCANNER ACTIVE</span>
@@ -435,7 +441,7 @@
               <div class="hud-alert-strip">
                 <div id="startup-voice-banner" class="startup-voice-banner" role="status" aria-live="polite">
                   <div class="startup-voice-row">
-                    <span id="startup-voice-text" class="startup-voice-text">SYSTEM UPDATING...</span>
+                    <span id="startup-voice-text" class="startup-voice-text">System updating...</span>
                   </div>
                   <div class="startup-voice-track">
                     <div id="startup-voice-progress" class="startup-voice-progress"></div>
@@ -457,39 +463,50 @@
                 </div>
               </div>
 
-              <!-- Floating Map Quick-Action Controls Dock (Right Side) -->
-              <div class="map-corner-controls">
-                <button id="btn-locate-me" class="btn map-corner-btn" title="Lock Real Device GPS Location"><span data-lucide="locate-fixed"></span></button>
-                <button id="btn-hud-voice-mode" class="btn map-corner-btn voice-on" title="Toggle Voice Alerts vs Chimes Mode"><span data-lucide="mic"></span></button>
-                <button id="btn-map-layer" class="btn map-corner-btn" title="Cycle Map Layer"><span data-lucide="layers"></span></button>
-                <button id="btn-cycle-view" class="btn map-corner-btn" title="Cycle 3D / Lanes, Dual, 2D Map"><span data-lucide="navigation"></span></button>
+              <!-- Right-Side Circular Google Maps Controls -->
+              <div class="map-corner-controls navman-fab-stack">
+                <button id="btn-locate-me" class="btn map-corner-btn navman-fab" title="Recenter GPS"><span data-lucide="locate-fixed"></span></button>
+                <button id="btn-hud-voice-mode" class="btn map-corner-btn navman-fab voice-on" title="Voice + Chimes Mode"><span data-lucide="mic"></span></button>
+                <button id="btn-camera-hud" class="btn map-corner-btn navman-fab" title="Snap Pothole Photo"><span data-lucide="camera"></span></button>
+                <button id="btn-cycle-view" class="btn map-corner-btn navman-fab" title="3D / 2D View"><span data-lucide="navigation"></span></button>
+                <button id="btn-map-layer" class="btn map-corner-btn navman-fab" title="Map Style"><span data-lucide="layers"></span></button>
               </div>
 
               <!-- 4-Second Pass-By Verification Banner -->
               <div id="passby-banner" class="passby-banner">
-                <span id="passby-label" class="nowrap" style="font-size:12px;font-weight:600;color:var(--foreground);">
-                  Passing logged hazard: still there or repaired?
+                <span id="passby-label" class="nowrap" style="font-size:13px;font-weight:700;color:var(--foreground);">
+                  Passing logged hazard: still there or fixed?
                 </span>
                 <div class="control-row">
-                  <button id="btn-passby-still" class="btn btn-amber sh-btn-sm">Still There (+1)</button>
+                  <button id="btn-passby-still" class="btn btn-amber sh-btn-sm">Still There</button>
                   <button id="btn-passby-fixed" class="btn btn-success sh-btn-sm">Fixed</button>
                 </div>
               </div>
 
-              <!-- Bottom Floating 1-Tap Action Dock (Clean 3-Button Secondary Row) -->
-              <div class="one-tap-zone floating-action-dock">
-                <button id="btn-log-rim" class="btn-giant-log">
-                  <span id="btn-giant-title">Report Pothole (Left Lane)</span>
-                  <span id="btn-giant-sub" class="btn-giant-sub">Auto-logged to NZ Council &amp; NZTA RAMM</span>
+              <!-- Bottom-Left Google Maps / Navman Speedometer & Speed Limit Sign -->
+              <div class="navman-bottom-meta">
+                <div class="navman-speed-widget">
+                  <div class="speed-limit-disc navman-limit-disc" id="nav-hud-speed-limit" title="Speed Limit">50</div>
+                  <div id="minimal-speed-pill" class="navman-speed-pill">
+                    <span id="min-speed-num" class="navman-speed-num">0</span>
+                    <span class="navman-speed-unit">km/h</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bottom 3-Color Pothole Severity Logger (Yellow / Orange / Red) -->
+              <div class="severity-dock floating-action-dock" role="group" aria-label="Log Pothole Severity">
+                <button id="btn-log-yellow" type="button" class="sev-drive-btn sev-btn-yellow" title="Log Minor Pothole / Ding">
+                  <span class="sev-btn-title">MINOR</span>
+                  <span class="sev-btn-sub">Yellow · Small</span>
                 </button>
-                <button id="btn-log-bump" class="btn-secondary-log" title="Log Moderate Bump / Rut">
-                  <span data-lucide="alert-triangle"></span><span>Bump</span>
+                <button id="btn-log-bump" type="button" class="sev-drive-btn sev-btn-orange" title="Log Moderate Pothole / Bump">
+                  <span class="sev-btn-title">BUMP</span>
+                  <span class="sev-btn-sub">Orange · Medium</span>
                 </button>
-                <button id="btn-log-slip" class="btn-secondary-log" title="Log Slip / Washout / Dropout">
-                  <span data-lucide="mountain"></span><span>Slip</span>
-                </button>
-                <button id="btn-camera-hud" class="btn-secondary-log" title="Snap Rear Camera Photo &amp; Log">
-                  <span data-lucide="camera"></span><span>Photo</span>
+                <button id="btn-log-rim" type="button" class="sev-drive-btn sev-btn-red" title="Log Severe Rim Bender Crater">
+                  <span id="btn-giant-title" class="sev-btn-title">SEVERE</span>
+                  <span id="btn-giant-sub" class="sev-btn-sub">Red · Worst</span>
                 </button>
               </div>
             </div>
@@ -938,20 +955,57 @@
     </div>
   </div>
 
-  <script src="./js/icons.js?v=3.1.0"></script>
-  <script src="./js/leaflet.min.js?v=3.1.0"></script>
-  <script src="./js/qrcode.min.js?v=3.1.0"></script>
-  <script src="./js/nz-councils.js?v=3.1.0"></script>
-  <script src="./js/road-routes.js?v=3.1.0"></script>
-  <script src="./js/db.js?v=3.1.0"></script>
-  <script src="./js/pin-sync.js?v=3.1.0"></script>
-  <script src="./js/audio-radar.js?v=3.1.0"></script>
-  <script src="./js/geo-lane.js?v=3.1.0"></script>
-  <script src="./js/ui-core.js?v=3.1.0"></script>
-  <script src="./js/maps.js?v=3.1.0"></script>
-  <script src="./js/drive.js?v=3.1.0"></script>
-  <script src="./js/log.js?v=3.1.0"></script>
-  <script src="./js/report.js?v=3.1.0"></script>
-  <script src="./js/app.js?v=3.1.0"></script>
+  <!-- "Where to next?" Quick Destination Picker Modal -->
+  <div id="dest-picker-modal" class="qr-modal" role="dialog" aria-label="Where is your next destination?">
+    <div id="dest-modal-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel dest-picker-panel">
+      <div class="card-header">
+        <span class="card-title" style="font-size:17px;">Where to next, driver?</span>
+        <button id="btn-close-dest-modal" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
+      </div>
+      <p class="sh-card-description" style="font-size:13.5px;">
+        Choose your destination so Rim-Reaper locks onto your road, announces logged potholes ahead, and tags new ones along the way.
+      </p>
+
+      <div class="dest-quick-grid" id="dest-quick-chips">
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Waimate Town">Waimate Town</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="1 Daniels Road">1 Daniels Rd, Chch</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Waihao Downs">SH82 Waihao Downs</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Studholme Junction">Studholme SH1/SH82</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Timaru">Timaru</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Oamaru">Oamaru</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="hud-metric-label">Or pick any NZ town / Waimate waypoint</label>
+        <select id="dest-modal-select" class="input-field"></select>
+      </div>
+
+      <div class="control-row" style="gap:10px;margin-top:4px;">
+        <button id="btn-confirm-dest" type="button" class="btn btn-primary" style="flex:1;min-height:46px;font-size:15px;">
+          <span data-lucide="navigation"></span><span>Start Route</span>
+        </button>
+        <button id="btn-free-drive-dest" type="button" class="btn btn-outline" style="min-height:46px;font-size:14px;">
+          Free Drive
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/icons.js?v=3.2.0"></script>
+  <script src="./js/leaflet.min.js?v=3.2.0"></script>
+  <script src="./js/qrcode.min.js?v=3.2.0"></script>
+  <script src="./js/nz-councils.js?v=3.2.0"></script>
+  <script src="./js/road-routes.js?v=3.2.0"></script>
+  <script src="./js/db.js?v=3.2.0"></script>
+  <script src="./js/pin-sync.js?v=3.2.0"></script>
+  <script src="./js/audio-radar.js?v=3.2.0"></script>
+  <script src="./js/geo-lane.js?v=3.2.0"></script>
+  <script src="./js/ui-core.js?v=3.2.0"></script>
+  <script src="./js/maps.js?v=3.2.0"></script>
+  <script src="./js/drive.js?v=3.2.0"></script>
+  <script src="./js/log.js?v=3.2.0"></script>
+  <script src="./js/report.js?v=3.2.0"></script>
+  <script src="./js/app.js?v=3.2.0"></script>
 </body>
 </html>

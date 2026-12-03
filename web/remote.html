@@ -1,12 +1,201 @@
 <!DOCTYPE html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rim-Reaper-NZ — Passenger Co-Pilot &amp; Drive Telemetry Remote</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <title>Rim-Reaper-NZ — Junior Co-Pilot Mission Remote</title>
   <link rel="icon" type="image/jpeg" href="./logo.jpg" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.0.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.0.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.2.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.2.0" />
+  <style>
+    .copilot-game-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+    .kid-stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .kid-stat-card {
+      background: var(--background);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-align: center;
+    }
+    .kid-stat-lbl {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .kid-stat-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--foreground);
+    }
+    .kid-xp-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+    .kid-xp-track {
+      flex: 1;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--secondary);
+      overflow: hidden;
+    }
+    .kid-xp-fill {
+      width: 8%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #eab308, #f97316, #ef4444);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .copilot-radar-box {
+      position: relative;
+      width: 100%;
+      min-height: 210px;
+      flex: 1;
+      border-radius: 16px;
+      border: 1px solid var(--border-strong);
+      background: radial-gradient(circle at center, #081c15 0%, #09090b 78%);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #copilot-radar-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .radar-dad-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .radar-dad-pill {
+      background: rgba(9, 9, 11, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #6ee7b7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 65%;
+    }
+    @keyframes scoreFloatPop {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.75); }
+      20% { opacity: 1; transform: translate(-50%, -8px) scale(1.12); }
+      80% { opacity: 1; transform: translate(-50%, -26px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+    }
+    .score-pop-toast {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-sans);
+      font-size: 22px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      opacity: 0;
+      white-space: nowrap;
+    }
+    .score-pop-toast.popping {
+      animation: scoreFloatPop 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .kid-arcade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .kid-sev-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 78px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+      transition: transform 0.1s ease, filter 0.1s ease;
+    }
+    .kid-sev-btn:active {
+      transform: scale(0.93);
+      filter: brightness(1.15);
+    }
+    .kid-sev-btn .k-title {
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .kid-sev-btn .k-pts {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0.92;
+    }
+    .kid-bonus-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    .kid-photo-btn {
+      min-height: 50px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .mission-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .mission-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--background);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+  </style>
 </head>
 <body>
   <div class="app-shell companion-shell">
@@ -14,15 +203,15 @@
       <div class="brand-cluster">
         <a href="../index.html" class="btn sh-btn-icon btn-ghost web-only-link" title="Platform Home"><span data-lucide="arrow-left"></span></a>
         <img src="./logo.jpg" alt="Rim-Reaper-NZ Logo" class="brand-logo-img" />
-        <div class="brand-title">Co-Pilot Remote</div>
+        <div class="brand-title">Co-Pilot Mission</div>
         <span id="remote-pair-pill" class="pair-pill-btn">
           <span class="pair-status-dot"></span>
           <span id="remote-pair-label">Unpaired</span>
         </span>
       </div>
       <div class="top-controls">
+        <button id="btn-kid-sound" class="btn sh-btn-icon btn-outline" title="Toggle Arcade Sound Effects"><span data-lucide="volume-2"></span></button>
         <a href="./index.html" class="btn btn-outline sh-btn-sm">Drive HUD</a>
-        <a rel="noopener noreferrer" href="./admin.html" target="_blank" class="btn btn-outline sh-btn-sm">Admin</a>
         <div class="hud-clock" id="remote-clock">20<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
     </header>
@@ -30,19 +219,90 @@
     <main class="main-stage">
       <input type="file" id="rem-camera-input" accept="image/*" capture="environment" style="display:none;" />
       <div class="mobile-subtabs" role="tablist" style="margin-bottom:8px;">
-        <button type="button" class="mobile-subtab-btn active" data-rem-target="rem-card-logger">Co-Pilot Logger</button>
-        <button type="button" class="mobile-subtab-btn" data-rem-target="rem-card-telemetry">Telemetry Feeder</button>
+        <button type="button" class="mobile-subtab-btn active" data-rem-target="rem-card-logger">Co-Pilot Radar Game</button>
+        <button type="button" class="mobile-subtab-btn" data-rem-target="rem-card-telemetry">PIN Sync &amp; Dad's Controls</button>
       </div>
+
       <section class="view-panel active-view remote-view-grid">
-        <!-- Left Panel: PIN-Coded Driver Pairing & Passenger Co-Pilot Instant Logger -->
-        <div id="rem-card-logger" class="panel-card">
+        <!-- Left Panel: Kid Co-Pilot Radar Mission Console -->
+        <div id="rem-card-logger" class="panel-card copilot-game-stage">
+          <!-- Score, Rank & Streak -->
+          <div class="kid-stats-strip">
+            <div class="kid-stat-card">
+              <span class="kid-stat-lbl">Score</span>
+              <span id="kid-score" class="kid-stat-val" style="color:#facc15;">0</span>
+            </div>
+            <div class="kid-stat-card">
+              <span class="kid-stat-lbl">Spotted</span>
+              <span id="kid-spotted" class="kid-stat-val" style="color:#34d399;">0</span>
+            </div>
+            <div class="kid-stat-card">
+              <span class="kid-stat-lbl">Streak</span>
+              <span id="kid-streak" class="kid-stat-val" style="color:#fb923c;">0x</span>
+            </div>
+          </div>
+
+          <div class="kid-xp-wrap">
+            <span id="kid-rank-badge" class="status-pill stat-fixed">Road Rookie</span>
+            <div class="kid-xp-track">
+              <div id="kid-xp-fill" class="kid-xp-fill"></div>
+            </div>
+            <span id="kid-next-rank" class="tabular-nums" style="font-family:var(--font-mono);font-size:11.5px;color:var(--muted-foreground);">0/100 XP</span>
+          </div>
+
+          <!-- Animated Live Co-Pilot Radar Screen -->
+          <div class="copilot-radar-box">
+            <canvas id="copilot-radar-canvas"></canvas>
+            <div class="radar-dad-hud">
+              <span id="dad-live-road" class="radar-dad-pill">Radar Armed · Scanning Road</span>
+              <span id="dad-live-speed" class="radar-dad-pill" style="color:#ffffff;">0 km/h</span>
+            </div>
+            <div id="score-pop-toast" class="score-pop-toast">+50 PTS!</div>
+          </div>
+
+          <!-- 3 GIANT Yellow / Orange / Red Spotter Buttons -->
+          <div class="kid-arcade-grid" role="group" aria-label="Spot Pothole Severity">
+            <button id="rem-btn-yellow" type="button" class="kid-sev-btn sev-btn-yellow">
+              <span class="k-title">MINOR</span>
+              <span class="k-pts">+10 PTS</span>
+            </button>
+            <button id="rem-btn-bump" type="button" class="kid-sev-btn sev-btn-orange">
+              <span class="k-title">BUMP</span>
+              <span class="k-pts">+25 PTS</span>
+            </button>
+            <button id="rem-btn-rim" type="button" class="kid-sev-btn sev-btn-red">
+              <span class="k-title">CRATER!</span>
+              <span class="k-pts">+50 PTS</span>
+            </button>
+          </div>
+
+          <!-- Camera Spotter Bonus -->
+          <div class="kid-bonus-row">
+            <button id="rem-btn-photo" type="button" class="btn btn-primary kid-photo-btn">
+              <span data-lucide="camera"></span><span>Snap Pothole Photo (+100 PTS Bonus)</span>
+            </button>
+            <button id="rem-btn-ping-dad" type="button" class="btn btn-outline kid-photo-btn" title="Send Friendly Radar Ping to Dad">
+              <span data-lucide="radio"></span><span>Ping</span>
+            </button>
+          </div>
+
+          <!-- Recent Mission Log -->
+          <div id="kid-mission-feed" class="mission-feed">
+            <div class="mission-item" style="justify-content:center;color:var(--muted-foreground);">
+              Tap Yellow, Orange, or Red whenever you spot a pothole for Dad!
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: 6-Digit PIN Driver Pairing & Dad's Telemetry Controls -->
+        <div id="rem-card-telemetry" class="panel-card mobile-subcard-hidden">
           <div class="card-header">
-            <span class="card-title">6-Digit Driver Sync &amp; Co-Pilot Logger</span>
+            <span class="card-title">Link to Dad's Phone (6-Digit PIN)</span>
           </div>
 
           <!-- `pin-coded-access` 6-Digit OTP Input Widget -->
           <div class="nz-lane-diagram" style="align-items:center;text-align:center;">
-            <span class="hud-metric-label">Enter 6-Digit Vehicle PIN from Driver Display</span>
+            <span class="hud-metric-label">Enter 6-Digit Vehicle PIN from Driver Screen</span>
             <div id="remote-otp-container" style="width:100%;margin-top:4px;"></div>
             <div class="control-row" style="justify-content:center;flex-wrap:wrap;margin-top:4px;">
               <button id="rem-btn-verify-pin" class="btn btn-primary sh-btn-sm">Link Driver</button>
@@ -51,109 +311,77 @@
             </div>
           </div>
 
-          <p class="wrap-text sh-card-description">
-            Triggers immediate Left-Hand Lane hazard logging on the linked Driver HUD across devices with 1.75s reaction lookback.
-          </p>
-
           <div class="telemetry-grid">
             <div>
-              <label class="hud-metric-label">Wheel Track Position (NZ Left Lane)</label>
+              <label class="hud-metric-label">Wheel Track (NZ Left Lane)</label>
               <select id="rem-track" class="input-field">
-                <option value="Left Wheel Track (Verge Side)">Left Wheel Track (Verge Side)</option>
+                <option value="Left Wheel Track (Verge Side)">Left Wheel Track (Verge)</option>
                 <option value="Center Lane">Center of Left Lane</option>
-                <option value="Right Wheel Track (Centerline Side)">Right Wheel Track (Centerline Side)</option>
+                <option value="Right Wheel Track (Centerline Side)">Right Wheel (Centerline)</option>
               </select>
             </div>
             <div>
               <label class="hud-metric-label">Hazard Category</label>
               <select id="rem-type" class="input-field">
                 <option value="Pothole">Pothole Crater</option>
-                <option value="Slip / Washout / Dropout">Slip / Washout / Dropout</option>
-                <option value="Cycleway / Shoulder">Cycleway / Shoulder Hazard</option>
+                <option value="Slip / Washout / Dropout">Slip / Washout</option>
+                <option value="Cycleway / Shoulder">Cycleway / Shoulder</option>
                 <option value="Bridge Deck Defect">One-Lane / Bridge Deck</option>
               </select>
             </div>
           </div>
 
-          <div class="one-tap-zone" style="grid-template-columns: 1fr 1fr; margin-top:6px;">
-            <button id="rem-btn-rim" class="btn-giant-log">
-              <span>Log Rim Bender</span>
-              <span class="btn-giant-sub">Critical Crater (≥60cm / 2.9G)</span>
-            </button>
-            <button id="rem-btn-bump" class="btn-secondary-log">
-              <span data-lucide="alert-triangle" data-icon-class="rr-icon-sm"></span><span>Log Bump / Rut</span>
-            </button>
-            <button id="rem-btn-photo" class="btn-secondary-log">
-              <span data-lucide="camera" data-icon-class="rr-icon-sm"></span><span>Snap Photo &amp; Log</span>
-            </button>
-          </div>
-
-          <div class="nz-lane-diagram" style="margin-top:8px;">
-            <span class="hud-metric-label">Opposite-Carriageway Filter Verification</span>
-            <span class="wrap-text sh-card-description">
-              Inject a test record on the opposing carriageway (180° opposite heading) to confirm directional filtering.
-            </span>
-            <button id="rem-btn-opposing" class="btn btn-outline">
-              Test Opposing-Lane Suppression
-            </button>
-          </div>
-        </div>
-
-        <!-- Right Panel: Live Vehicle Telemetry Feeder -->
-        <div id="rem-card-telemetry" class="panel-card mobile-subcard-hidden">
-          <div class="card-header">
-            <span class="card-title">LIVE VEHICLE TELEMETRY FEEDER (SYNCED TO HUD)</span>
+          <div class="card-header" style="margin-top:4px;">
+            <span class="card-title">Manual Telemetry Override (Testing)</span>
           </div>
 
           <div class="telemetry-grid">
             <div>
-              <label class="hud-metric-label">SIMULATED SPEED (KM/H)</label>
+              <label class="hud-metric-label">Speed (km/h)</label>
               <input id="rem-speed" type="range" min="0" max="115" value="50" class="input-field" />
               <span id="rem-speed-lbl" class="hud-metric-value" style="color:var(--accent-green);">50 km/h</span>
             </div>
             <div>
-              <label class="hud-metric-label">COMPASS HEADING (0°–360°)</label>
+              <label class="hud-metric-label">Compass Heading</label>
               <input id="rem-heading" type="range" min="0" max="359" value="38" class="input-field" />
               <span id="rem-heading-lbl" class="hud-metric-value">38° NE</span>
             </div>
             <div>
-              <label class="hud-metric-label">LATITUDE</label>
+              <label class="hud-metric-label">Latitude</label>
               <input id="rem-lat" type="number" step="0.0002" value="-43.4782" class="input-field" />
             </div>
             <div>
-              <label class="hud-metric-label">LONGITUDE</label>
+              <label class="hud-metric-label">Longitude</label>
               <input id="rem-lon" type="number" step="0.0002" value="172.6175" class="input-field" />
             </div>
           </div>
 
           <div>
-            <label class="hud-metric-label">QUICK TELEPORT TO NZ CORRIDOR</label>
+            <label class="hud-metric-label">Quick Teleport to NZ Corridor</label>
             <select id="rem-preset" class="input-field">
-              <option value="-43.4782,172.6175,38,1 Daniels Road, Redwood, Christchurch" selected>1 Daniels Road, Redwood, Christchurch (Default)</option>
+              <option value="-43.4782,172.6175,38,1 Daniels Road, Redwood, Christchurch" selected>1 Daniels Road, Redwood, Christchurch</option>
               <option value="-44.7335,171.0468,95,Waimate Town (Queen St / CBD)">Waimate Town (Queen St / CBD)</option>
               <option value="-44.7735,171.0038,242,SH82 Waihao Downs (Waimate)">SH82 Waihao Downs (Waimate)</option>
-              <option value="-44.7392,171.1538,10,SH1 / SH82 Studholme Junction">SH1 / SH82 Studholme Junction (Waimate)</option>
-              <option value="-36.3652,174.6210,345,SH1 Dome Valley (Northbound)">SH1 Dome Valley (Approaching 3-Crater Cluster)</option>
-              <option value="-39.2935,175.7385,185,SH1 Desert Road (Southbound)">SH1 Desert Road Summit (Southbound)</option>
-              <option value="-42.9052,171.5612,280,SH73 Otira Viaduct (Westbound)">SH73 Otira Viaduct / Arthur’s Pass</option>
-              <option value="-44.7648,167.9905,300,SH94 Homer Tunnel Approach">SH94 Homer Tunnel Approach (Milford Road)</option>
+              <option value="-44.7392,171.1538,10,SH1 / SH82 Studholme Junction">SH1 / SH82 Studholme Junction</option>
+              <option value="-36.3652,174.6210,345,SH1 Dome Valley (Northbound)">SH1 Dome Valley</option>
             </select>
           </div>
 
-          <button id="rem-btn-push-telemetry" class="btn btn-primary" style="padding:12px;">
-            📡 BROADCAST TELEMETRY POSITION TO RADAR HUD
-          </button>
+          <div class="control-row" style="gap:8px;flex-wrap:wrap;">
+            <button id="rem-btn-push-telemetry" class="btn btn-primary" style="flex:1;">Broadcast Position to HUD</button>
+            <button id="rem-btn-opposing" class="btn btn-outline">Test Opposing Lane</button>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="footer-bar">
-      <div id="rem-status" class="nowrap">CO-PILOT REMOTE READY • BROADCAST CHANNEL LINKED</div>
+      <div id="rem-status" class="nowrap">Co-Pilot Mission Console Ready · Synced to Driver HUD</div>
       <div class="kbd-hint">
-        <span><kbd>A</kbd> Ops Admin</span>
-        <span><kbd>R</kbd> Remote</span>
+        <span><kbd>A</kbd> Admin</span>
+        <span><kbd>R</kbd> Co-Pilot</span>
         <span>
-          <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" style="display:inline-flex;align-items:center;gap:4px;color:var(--accent-green);text-decoration:none;font-weight:700;">
+          <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" style="display:inline-flex;align-items:center;gap:4px;color:var(--foreground);text-decoration:none;font-weight:500;">
             <img src="./codebynikko-logo.jpg" alt="codebynikko" style="width:15px;height:15px;border-radius:4px;object-fit:cover;" />
             codebynikko
           </a>
@@ -162,14 +390,15 @@
     </footer>
   </div>
 
-  <script src="./js/icons.js?v=3.0.0"></script>
-  <script src="./js/nz-councils.js?v=3.0.0"></script>
-  <script src="./js/road-routes.js?v=3.0.0"></script>
-  <script src="./js/db.js?v=3.0.0"></script>
-  <script src="./js/pin-sync.js?v=3.0.0"></script>
-  <script src="./js/geo-lane.js?v=3.0.0"></script>
+  <script src="./js/icons.js?v=3.2.0"></script>
+  <script src="./js/nz-councils.js?v=3.2.0"></script>
+  <script src="./js/road-routes.js?v=3.2.0"></script>
+  <script src="./js/db.js?v=3.2.0"></script>
+  <script src="./js/pin-sync.js?v=3.2.0"></script>
+  <script src="./js/geo-lane.js?v=3.2.0"></script>
   <script>
     (function () {
+      // Blinking-colon clock
       function tickClock() {
         const d = new Date();
         const hh = String(d.getHours()).padStart(2, '0');
@@ -181,6 +410,255 @@
       setInterval(tickClock, 1000);
       tickClock();
 
+      // Fun Arcade Web Audio Synthesizer for Kids Co-Pilot Mode
+      let soundOn = true;
+      let audioCtx = null;
+      function getAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      function playNote(freq, durMs, type, startSec, vol) {
+        if (!soundOn) return;
+        const ctx = getAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + (startSec || 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.22, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + durMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + durMs / 1000 + 0.02);
+      }
+      function playArcadeEffect(kind) {
+        if (kind === 'yellow') {
+          playNote(660, 90, 'sine', 0, 0.22);
+          playNote(880, 140, 'sine', 0.09, 0.24);
+        } else if (kind === 'orange') {
+          playNote(523, 85, 'triangle', 0, 0.24);
+          playNote(659, 85, 'triangle', 0.08, 0.24);
+          playNote(988, 160, 'triangle', 0.16, 0.26);
+        } else if (kind === 'red') {
+          playNote(392, 110, 'sawtooth', 0, 0.2);
+          playNote(523, 110, 'triangle', 0.09, 0.24);
+          playNote(784, 130, 'triangle', 0.18, 0.26);
+          playNote(1046, 220, 'sine', 0.28, 0.28);
+        } else if (kind === 'photo') {
+          playNote(587, 80, 'sine', 0, 0.24);
+          playNote(880, 90, 'sine', 0.08, 0.24);
+          playNote(1174, 110, 'sine', 0.16, 0.26);
+          playNote(1568, 260, 'sine', 0.26, 0.28);
+        } else {
+          playNote(880, 95, 'sine', 0, 0.18);
+          playNote(1318, 140, 'sine', 0.1, 0.2);
+        }
+        if (navigator.vibrate) navigator.vibrate(kind === 'red' ? [60, 35, 90] : 45);
+      }
+
+      document.getElementById('btn-kid-sound').addEventListener('click', () => {
+        soundOn = !soundOn;
+        document.getElementById('btn-kid-sound').innerHTML = window.RRIcon
+          ? window.RRIcon(soundOn ? 'volume-2' : 'volume-x')
+          : soundOn ? 'On' : 'Off';
+      });
+
+      // Gamified Co-Pilot Progress & Rank State
+      const RANKS = [
+        { name: 'Road Rookie', min: 0, next: 100 },
+        { name: 'Spotter Scout', min: 100, next: 250 },
+        { name: 'Pothole Hunter', min: 250, next: 500 },
+        { name: 'Crater Commander', min: 500, next: 900 },
+        { name: 'NZ Highway Hero', min: 900, next: 1500 }
+      ];
+      let kidScore = Number(localStorage.getItem('rr_kid_score') || 0);
+      let kidSpotted = Number(localStorage.getItem('rr_kid_spotted') || 0);
+      let kidStreak = 0;
+      let lastSpotTime = 0;
+
+      function updateKidHud() {
+        document.getElementById('kid-score').textContent = String(kidScore);
+        document.getElementById('kid-spotted').textContent = String(kidSpotted);
+        document.getElementById('kid-streak').textContent = kidStreak + 'x';
+
+        let rank = RANKS[0];
+        for (const r of RANKS) {
+          if (kidScore >= r.min) rank = r;
+        }
+        document.getElementById('kid-rank-badge').textContent = rank.name;
+        const pct = Math.min(100, Math.max(6, Math.round(((kidScore - rank.min) / Math.max(1, rank.next - rank.min)) * 100)));
+        document.getElementById('kid-xp-fill').style.width = pct + '%';
+        document.getElementById('kid-next-rank').textContent = kidScore + '/' + rank.next + ' XP';
+      }
+      updateKidHud();
+
+      function showScorePop(text, color) {
+        const pop = document.getElementById('score-pop-toast');
+        if (!pop) return;
+        pop.textContent = text;
+        pop.style.color = color || '#ffffff';
+        pop.classList.remove('popping');
+        void pop.offsetWidth;
+        pop.classList.add('popping');
+      }
+
+      function addMissionFeedItem(label, pts, badgeCls) {
+        const feed = document.getElementById('kid-mission-feed');
+        if (!feed) return;
+        if (feed.children.length === 1 && feed.textContent.includes('Tap Yellow')) {
+          feed.innerHTML = '';
+        }
+        const row = document.createElement('div');
+        row.className = 'mission-item';
+        const timeStr = new Date().toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        row.innerHTML = `<span class="status-pill ${badgeCls}">${label}</span><span style="color:var(--muted-foreground);font-family:var(--font-mono);font-size:11px;">${timeStr}</span><span style="font-family:var(--font-mono);font-weight:800;color:#facc15;">+${pts} PTS</span>`;
+        feed.prepend(row);
+        while (feed.children.length > 8) feed.removeChild(feed.lastChild);
+      }
+
+      // Animated Live Radar Canvas + Particle Fireworks
+      const canvas = document.getElementById('copilot-radar-canvas');
+      const ctx = canvas.getContext('2d');
+      let sweepAngle = 0;
+      const radarBlips = [];
+      const particles = [];
+
+      function spawnRadarBurst(color) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const cx = w * 0.5;
+        const cy = h * 0.54;
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.6;
+        const dist = Math.min(w, h) * (0.16 + Math.random() * 0.25);
+        const bx = cx + Math.cos(angle) * dist;
+        const by = cy + Math.sin(angle) * dist;
+        radarBlips.push({ x: bx, y: by, color, life: 1.0 });
+        for (let i = 0; i < 24; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 1.6 + Math.random() * 4.2;
+          particles.push({
+            x: bx,
+            y: by,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            color,
+            size: 2.5 + Math.random() * 3.5,
+            life: 1.0
+          });
+        }
+      }
+
+      function drawRadarFrame() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const tw = Math.max(220, Math.floor(rect.width));
+        const th = Math.max(190, Math.floor(rect.height));
+        if (canvas.width !== tw || canvas.height !== th) {
+          canvas.width = tw;
+          canvas.height = th;
+        }
+        const w = canvas.width;
+        const h = canvas.height;
+        const cx = w * 0.5;
+        const cy = h * 0.54;
+        const maxR = Math.min(w, h) * 0.43;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Concentric radar rings
+        [0.33, 0.66, 1.0].forEach((f) => {
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.24)';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Crosshairs
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(cx - maxR, cy);
+        ctx.lineTo(cx + maxR, cy);
+        ctx.moveTo(cx, cy - maxR);
+        ctx.lineTo(cx, cy + maxR);
+        ctx.stroke();
+
+        // Sweeping radar cone
+        sweepAngle = (sweepAngle + 0.032) % (Math.PI * 2);
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR);
+        grad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+        grad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, maxR, sweepAngle - 0.55, sweepAngle);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(sweepAngle) * maxR, cy + Math.sin(sweepAngle) * maxR);
+        ctx.stroke();
+
+        // Spotted hazard blips
+        for (let i = radarBlips.length - 1; i >= 0; i--) {
+          const b = radarBlips[i];
+          b.life -= 0.004;
+          if (b.life <= 0) {
+            radarBlips.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = b.color;
+          ctx.globalAlpha = Math.max(0.2, b.life);
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 6 + (1 - b.life) * 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Particle sparks
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 0.028;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.life;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Center Car Arrow
+        ctx.fillStyle = '#10b981';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 13);
+        ctx.lineTo(cx + 10, cy + 10);
+        ctx.lineTo(cx, cy + 5);
+        ctx.lineTo(cx - 10, cy + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        requestAnimationFrame(drawRadarFrame);
+      }
+      requestAnimationFrame(drawRadarFrame);
+
       // Initialize 6-Digit PIN-Coded Access Widget (`pin-coded-access` Standard)
       const otpContainer = document.getElementById('remote-otp-container');
       const remoteOtp = window.RimReaperPinSync.createOtpInput(otpContainer, {
@@ -191,8 +669,9 @@
           const ok = window.RimReaperPinSync.connectToPinChannel(code);
           if (ok) {
             document.getElementById('rem-status').textContent =
-              'PAIRED WITH DRIVER HUD (PIN ' + code.slice(0, 3) + '-' + code.slice(3) + ')';
-            return 'Verified • Linked to Driver PIN ' + code.slice(0, 3) + '-' + code.slice(3);
+              'Linked to Dad\'s HUD (PIN ' + code.slice(0, 3) + '-' + code.slice(3) + ')';
+            playArcadeEffect('ping');
+            return 'Verified · Linked to Driver PIN ' + code.slice(0, 3) + '-' + code.slice(3);
           }
           return false;
         }
@@ -203,7 +682,7 @@
         const lbl = document.getElementById('remote-pair-label');
         if (pill && lbl) {
           pill.classList.toggle('paired-active', Boolean(info.isPaired && info.pin));
-          lbl.textContent = info.pin ? 'PIN ' + info.pin : 'UNPAIRED';
+          lbl.textContent = info.pin ? 'PIN ' + info.pin : 'Unpaired';
         }
       });
 
@@ -212,14 +691,14 @@
       if (initialPin && /^\d{6}$/.test(initialPin)) {
         window.RimReaperPinSync.connectToPinChannel(initialPin);
         remoteOtp.setValue(initialPin);
-        remoteOtp.setSuccess('Verified • Linked to Driver PIN ' + initialPin.slice(0, 3) + '-' + initialPin.slice(3));
+        remoteOtp.setSuccess('Verified · Linked to Driver PIN ' + initialPin.slice(0, 3) + '-' + initialPin.slice(3));
       }
 
       document.getElementById('rem-btn-verify-pin').addEventListener('click', () => {
         const code = remoteOtp.getValue();
         if (/^\d{6}$/.test(code)) {
           window.RimReaperPinSync.connectToPinChannel(code);
-          remoteOtp.setSuccess('Verified • Linked to Driver PIN ' + code.slice(0, 3) + '-' + code.slice(3));
+          remoteOtp.setSuccess('Verified · Linked to Driver PIN ' + code.slice(0, 3) + '-' + code.slice(3));
         } else {
           remoteOtp.setError('Invalid code, try again');
         }
@@ -228,7 +707,7 @@
       document.getElementById('rem-btn-gen-pin').addEventListener('click', () => {
         const nextPin = window.RimReaperPinSync.regenerateDriverPin();
         remoteOtp.setValue(nextPin);
-        remoteOtp.setSuccess('Verified • Active PIN ' + nextPin.slice(0, 3) + '-' + nextPin.slice(3));
+        remoteOtp.setSuccess('Verified · Active PIN ' + nextPin.slice(0, 3) + '-' + nextPin.slice(3));
       });
 
       document.getElementById('rem-btn-clear-pin').addEventListener('click', () => {
@@ -251,6 +730,8 @@
         document.getElementById('rem-speed-lbl').textContent = speedKmh + ' km/h';
         document.getElementById('rem-heading-lbl').textContent =
           heading + '° ' + window.GeoLaneEngine.headingToCardinal(heading);
+        document.getElementById('dad-live-speed').textContent = speedKmh + ' km/h';
+        document.getElementById('dad-live-road').textContent = presetTxt;
 
         window.GeoLaneEngine.setManualTelemetry({
           lat,
@@ -261,7 +742,7 @@
           roadName: presetTxt
         });
         document.getElementById('rem-status').textContent =
-          'BROADCASTED TELEMETRY: ' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ' @ ' + speedKmh + ' km/h';
+          'Synced telemetry: ' + lat.toFixed(4) + ', ' + lon.toFixed(4) + ' @ ' + speedKmh + ' km/h';
       }
 
       speedInput.addEventListener('input', pushTelemetry);
@@ -292,24 +773,54 @@
           severity,
           hazardType: document.getElementById('rem-type').value,
           roadType: 'State Highway',
-          roadName: document.getElementById('rem-preset').value.split(',')[3] || 'SH1 Corridor',
-          wetWeatherRisk: true,
-          diameterCm: severity === 'Rim Bender' ? 65 : 40,
-          depthCm: severity === 'Rim Bender' ? 14 : 8,
-          gForce: severity === 'Rim Bender' ? 2.9 : 2.0,
+          roadName: document.getElementById('rem-preset').value.split(',')[3] || 'NZ Road Corridor',
+          wetWeatherRisk: false,
+          diameterCm: severity === 'Rim Bender' ? 65 : severity === 'Bump' ? 40 : 25,
+          depthCm: severity === 'Rim Bender' ? 14 : severity === 'Bump' ? 8 : 4,
+          gForce: severity === 'Rim Bender' ? 2.9 : severity === 'Bump' ? 2.0 : 1.4,
           accuracyM: 3.8,
           photoDataUrl,
           notes: opposite
-            ? 'Logged on opposing carriageway (180° opposite bearing) to verify directional filter.'
-            : 'Logged via Passenger Co-Pilot Remote.'
+            ? 'Opposing carriageway test record.'
+            : 'Spotted by Junior Co-Pilot Mission Console.'
         });
-        document.getElementById('rem-status').textContent =
-          'LOGGED ' + res.record.id + ' (' + res.record.laneSide + ')';
+
+        // Award Co-Pilot Points, Streak & Radar Burst!
+        const now = Date.now();
+        kidStreak = now - lastSpotTime < 120000 ? kidStreak + 1 : 1;
+        lastSpotTime = now;
+        const basePts = photoDataUrl ? 100 : severity === 'Rim Bender' ? 50 : severity === 'Bump' ? 25 : 10;
+        kidScore += basePts;
+        kidSpotted += 1;
+        localStorage.setItem('rr_kid_score', String(kidScore));
+        localStorage.setItem('rr_kid_spotted', String(kidSpotted));
+        updateKidHud();
+
+        const color = photoDataUrl ? '#38bdf8' : severity === 'Rim Bender' ? '#ef4444' : severity === 'Bump' ? '#f97316' : '#facc15';
+        const soundKind = photoDataUrl ? 'photo' : severity === 'Rim Bender' ? 'red' : severity === 'Bump' ? 'orange' : 'yellow';
+        const label = photoDataUrl ? 'PHOTO BONUS' : severity === 'Rim Bender' ? 'CRATER!' : severity === 'Bump' ? 'BUMP' : 'MINOR';
+        const badgeCls = severity === 'Rim Bender' ? 'sev-rim' : severity === 'Bump' ? 'sev-bump' : 'sev-ding';
+
+        playArcadeEffect(soundKind);
+        spawnRadarBurst(color);
+        showScorePop('+' + basePts + ' PTS · ' + label, color);
+        addMissionFeedItem(label, basePts, badgeCls);
+        document.getElementById('rem-status').textContent = 'Sent ' + res.record.id + ' (' + label + ') to Dad\'s HUD!';
       }
 
-      document.getElementById('rem-btn-rim').addEventListener('click', () => remoteLog('Rim Bender', false));
+      document.getElementById('rem-btn-yellow').addEventListener('click', () => remoteLog('Ding', false));
       document.getElementById('rem-btn-bump').addEventListener('click', () => remoteLog('Bump', false));
+      document.getElementById('rem-btn-rim').addEventListener('click', () => remoteLog('Rim Bender', false));
       document.getElementById('rem-btn-opposing').addEventListener('click', () => remoteLog('Rim Bender', true));
+      document.getElementById('rem-btn-ping-dad').addEventListener('click', () => {
+        playArcadeEffect('ping');
+        spawnRadarBurst('#10b981');
+        showScorePop('RADAR PING SENT!', '#34d399');
+        if (window.RimReaperPinSync && window.RimReaperPinSync.publishToPinRoom) {
+          window.RimReaperPinSync.publishToPinRoom('pair_hello', { ping: true });
+        }
+      });
+
       document.getElementById('rem-btn-photo').addEventListener('click', () => {
         document.getElementById('rem-camera-input').click();
       });
@@ -320,21 +831,16 @@
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            const canvas = document.createElement('canvas');
+            const c = document.createElement('canvas');
             const maxDim = 480;
             let w = img.width;
             let h = img.height;
-            if (w > h && w > maxDim) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else if (h > maxDim) {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            remoteLog('Rim Bender', false, canvas.toDataURL('image/jpeg', 0.72));
+            if (w > h && w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else if (h > maxDim) { w = Math.round((w * maxDim) / h); h = maxDim; }
+            c.width = w;
+            c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            remoteLog('Rim Bender', false, c.toDataURL('image/jpeg', 0.72));
           };
           img.src = ev.target.result;
         };
@@ -355,10 +861,21 @@
         });
       });
 
-      let freezeLocked = false;
       window.RimReaperDB.onUpdate((type, payload) => {
+        if (type === 'telemetry_override' && payload) {
+          if (typeof payload.speedKmh === 'number') {
+            document.getElementById('dad-live-speed').textContent = Math.round(payload.speedKmh) + ' km/h';
+          }
+          if (payload.placeLabel || payload.roadName) {
+            document.getElementById('dad-live-road').textContent = payload.placeLabel || payload.roadName;
+          }
+          if (typeof payload.lat === 'number' && typeof payload.lon === 'number') {
+            document.getElementById('rem-lat').value = payload.lat.toFixed(5);
+            document.getElementById('rem-lon').value = payload.lon.toFixed(5);
+          }
+        }
         if (type === 'hazard_added' && payload && payload.id) {
-          document.getElementById('rem-status').textContent = 'HUD SYNCED: ' + payload.id + ' (' + payload.roadName + ')';
+          document.getElementById('rem-status').textContent = 'HUD Synced: ' + payload.id + ' (' + payload.roadName + ')';
         }
       });
 
@@ -367,19 +884,13 @@
         if (tag === 'input' || tag === 'select' || tag === 'textarea' || e.target.isContentEditable) return;
         if (e.key === 'a' || e.key === 'A') {
           e.preventDefault();
-          window.open('admin.html', '_blank');
+          window.open('./admin.html', '_blank');
         } else if (e.key === 'r' || e.key === 'R') {
           e.preventDefault();
-          window.open('remote.html', '_blank');
+          window.open('./remote.html', '_blank');
         } else if (e.key === 'ArrowUp') {
           e.preventDefault();
           window.location.href = './index.html';
-        } else if (e.key === '0') {
-          e.preventDefault();
-          freezeLocked = !freezeLocked;
-          document.getElementById('rem-status').textContent = freezeLocked
-            ? 'LOCKED / FREEZE ACTIVE (Press 0 to unlock)'
-            : 'CO-PILOT REMOTE READY • BROADCAST CHANNEL LINKED';
         }
       });
     })();

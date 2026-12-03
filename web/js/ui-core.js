@@ -251,6 +251,8 @@ window.RimReaperCore = (function () {
         if (pinModal) pinModal.classList.remove('open');
         const alertsModal = el('road-alerts-modal');
         if (alertsModal) alertsModal.classList.remove('open');
+        const destModal = el('dest-picker-modal');
+        if (destModal) destModal.classList.remove('open');
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         prevSlide();

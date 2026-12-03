@@ -222,12 +222,58 @@ window.RimReaperApp = (function () {
       updateFakeDataUI(window.RimReaperDB.isFakeDataDisabled());
     }
 
-    // 1-Tap Hazard Logging Buttons on Drive Screen
-    bind('btn-log-rim', 'click', () => window.RimReaperDrive.handleQuickLog('Rim Bender', '1-Tap HUD'));
-    bind('btn-log-bump', 'click', () => window.RimReaperDrive.handleQuickLog('Bump', '1-Tap HUD'));
+    // 3-Color Pothole Severity Buttons on Drive Screen (Yellow = Minor/Ding, Orange = Bump, Red = Severe/Rim Bender)
+    bind('btn-log-yellow', 'click', () => window.RimReaperDrive.handleQuickLog('Ding', 'Yellow Minor Button'));
+    bind('btn-log-bump', 'click', () => window.RimReaperDrive.handleQuickLog('Bump', 'Orange Bump Button'));
+    bind('btn-log-rim', 'click', () => window.RimReaperDrive.handleQuickLog('Rim Bender', 'Red Severe Button'));
     bind('btn-log-slip', 'click', () =>
       window.RimReaperDrive.handleQuickLog('Rim Bender', '1-Tap Slip Button', 'Slip / Washout / Dropout')
     );
+
+    // "Where to next?" Destination Picker Modal Wiring
+    bind('btn-open-dest-modal', 'click', () => {
+      if (window.RimReaperDrive && window.RimReaperDrive.openDestinationModal) {
+        window.RimReaperDrive.openDestinationModal(false);
+      }
+    });
+    bind('btn-close-dest-modal', 'click', () => {
+      if (window.RimReaperDrive && window.RimReaperDrive.closeDestinationModal) {
+        window.RimReaperDrive.closeDestinationModal();
+      }
+    });
+    bind('dest-modal-backdrop', 'click', () => {
+      if (window.RimReaperDrive && window.RimReaperDrive.closeDestinationModal) {
+        window.RimReaperDrive.closeDestinationModal();
+      }
+    });
+    bind('btn-free-drive-dest', 'click', () => {
+      if (window.RimReaperDrive && window.RimReaperDrive.closeDestinationModal) {
+        window.RimReaperDrive.closeDestinationModal();
+      }
+      if (el('nav-dest-label')) el('nav-dest-label').textContent = 'Free Drive · Tap to set destination';
+      if (el('nav-dest-eta')) el('nav-dest-eta').textContent = 'SET';
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+        window.AudioRadar.speakAnnouncement('Free drive active. Logging potholes as you go.', true, 'bing');
+      }
+    });
+    bind('btn-confirm-dest', 'click', () => {
+      const sel = el('dest-modal-select');
+      const town = sel && window.NZ_DATA ? window.NZ_DATA.TOWNS[Number(sel.value) || 0] : null;
+      if (town && window.RimReaperDrive && window.RimReaperDrive.selectDestinationForDrive) {
+        window.RimReaperDrive.selectDestinationForDrive(town);
+      }
+    });
+    document.querySelectorAll('.dest-quick-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const needle = btn.getAttribute('data-dest-name') || '';
+        const town =
+          window.NZ_DATA &&
+          window.NZ_DATA.TOWNS.find((t) => t.name.toLowerCase().includes(needle.toLowerCase()));
+        if (town && window.RimReaperDrive && window.RimReaperDrive.selectDestinationForDrive) {
+          window.RimReaperDrive.selectDestinationForDrive(town);
+        }
+      });
+    });
 
     // Wheel Track Selector Buttons
     document.querySelectorAll('.track-btn').forEach((btn) => {
