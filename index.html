@@ -111,56 +111,120 @@
     }
     .hero-logo-stage {
       position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: clamp(248px, 56vw, 330px);
-      height: clamp(248px, 56vw, 330px);
-      margin-bottom: 10px;
+      width: clamp(320px, 88vw, 520px);
+      aspect-ratio: 1 / 1;
+      margin-bottom: 12px;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 50% 56.3%, rgba(16, 185, 129, 0.14) 0%, rgba(239, 68, 68, 0.08) 38%, #030a12 72%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 50px rgba(16, 185, 129, 0.12);
+      overflow: hidden;
       cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
       animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .hero-logo-stage:hover {
+      transform: scale(1.015);
+      border-color: rgba(239, 68, 68, 0.42);
+      box-shadow: 0 32px 92px rgba(0, 0, 0, 0.9), 0 0 64px rgba(239, 68, 68, 0.2);
     }
     .hero-logo-ring {
       position: absolute;
-      inset: -14px;
+      left: 50%;
+      top: 56.3%;
+      width: 68%;
+      height: 68%;
+      margin-left: -34%;
+      margin-top: -34%;
       border-radius: 50%;
-      border: 2px solid rgba(16, 185, 129, 0.48);
+      border: 2px solid rgba(16, 185, 129, 0.45);
       pointer-events: none;
+      z-index: 1;
       animation: radarRingPulse 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
     }
     .hero-logo-ring.ring-2 {
-      border-color: rgba(239, 68, 68, 0.42);
+      border-color: rgba(239, 68, 68, 0.38);
       animation-delay: 1.4s;
     }
-    .hero-wheel-svg {
+    .hero-wheel-anchor {
       position: absolute;
-      inset: 0;
+      left: 50%;
+      top: 56.3%;
+      width: 70.31%;
+      height: 70.31%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .hero-wheel-spin {
+      display: block;
       width: 100%;
       height: 100%;
-      z-index: 1;
-      filter: drop-shadow(0 22px 46px rgba(0, 0, 0, 0.85));
-      animation: wheelSpin 6.5s linear infinite;
-      transition: filter 0.25s ease;
+      object-fit: contain;
+      will-change: transform;
+      animation: wheelSpin 8s linear infinite;
+      filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.85));
     }
-    .hero-logo-stage:hover .hero-wheel-svg,
-    .hero-logo-stage.revving .hero-wheel-svg {
-      animation-duration: 1.4s;
-      filter: drop-shadow(0 24px 56px rgba(239, 68, 68, 0.32));
+    .hero-logo-stage:hover .hero-wheel-spin,
+    .hero-logo-stage.revving .hero-wheel-spin {
+      animation-duration: 1.6s;
     }
-    .hero-logo-img {
-      position: relative;
-      z-index: 2;
-      width: 62%;
-      height: 62%;
+    .hero-wordmark {
+      position: absolute;
+      left: 12.89%;
+      top: 7.03%;
+      width: 74.22%;
+      height: auto;
+      z-index: 3;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+    }
+    .hero-spin-hint {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      z-index: 4;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: rgba(244, 244, 245, 0.72);
+      background: rgba(9, 9, 11, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .codebynikko-hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 6px 6px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.85);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      text-decoration: none;
+      color: var(--foreground);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+    .codebynikko-hero-pill:hover {
+      border-color: rgba(16, 185, 129, 0.8);
+      background: rgba(24, 24, 27, 1);
+      transform: translateY(-1px);
+    }
+    .codebynikko-hero-pill img {
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       object-fit: cover;
-      border: 3px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9), inset 0 0 14px rgba(0, 0, 0, 0.5);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-    .hero-logo-stage:hover .hero-logo-img {
-      transform: scale(1.03);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.95), 0 0 24px rgba(239, 68, 68, 0.35);
+      border: 1px solid rgba(16, 185, 129, 0.55);
     }
     .hero-inner {
       display: flex;
@@ -212,12 +276,14 @@
       overflow: hidden;
       box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
     }
-    .showcase-frame img {
+    .showcase-frame img,
+    .showcase-frame video {
       display: block;
       width: 100%;
       height: auto;
       aspect-ratio: 16 / 9;
       object-fit: cover;
+      background: #060910;
     }
     .showcase-caption {
       display: flex;
@@ -241,13 +307,15 @@
       border: 1px solid var(--border);
       background: var(--card-elevated);
     }
-    .mobile-showcase-band img {
+    .mobile-showcase-band img,
+    .mobile-showcase-band video {
       width: 100%;
       border-radius: var(--radius-lg);
       border: 1px solid var(--border-subtle);
       display: block;
       aspect-ratio: 16 / 9;
       object-fit: cover;
+      background: #060910;
     }
     @media (min-width: 820px) {
       .mobile-showcase-band {
@@ -363,23 +431,28 @@
     .studio-banner {
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      padding: 22px;
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border);
-      background: var(--card-elevated);
+      gap: 20px;
+      padding: 28px;
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      background:
+        radial-gradient(60% 100% at 10% 50%, rgba(16, 185, 129, 0.12), transparent 70%),
+        var(--card-elevated);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
     }
     .studio-left {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 22px;
+      flex-wrap: wrap;
     }
     .studio-left img {
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
+      width: 148px;
+      height: 148px;
+      border-radius: 22px;
       object-fit: cover;
-      border: 1px solid var(--border-strong);
+      border: 2px solid rgba(16, 185, 129, 0.55);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8), 0 0 28px rgba(16, 185, 129, 0.22);
       flex-shrink: 0;
     }
     .site-footer {
@@ -446,47 +519,21 @@
   <main>
     <section class="hero-section">
       <div class="container hero-inner">
-        <!-- FEATURED HERO LOGO WITH ANIMATED SPINNING ALLOY WHEEL & RADAR PULSE -->
+        <!-- FEATURED ORIGINAL HERO LOGO: STATIONARY WORDMARK + SPINNING ORIGINAL WHEEL -->
         <div id="hero-logo-wheel" class="hero-logo-stage" title="Tap or hover to rev the wheel">
           <div class="hero-logo-ring"></div>
           <div class="hero-logo-ring ring-2"></div>
-          <svg class="hero-wheel-svg" viewBox="0 0 320 320" aria-hidden="true">
-            <defs>
-              <radialGradient id="tyreGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="66%" stop-color="#18181b" />
-                <stop offset="86%" stop-color="#09090b" />
-                <stop offset="100%" stop-color="#27272a" />
-              </radialGradient>
-              <linearGradient id="rimMetal" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#f4f4f5" />
-                <stop offset="45%" stop-color="#71717a" />
-                <stop offset="100%" stop-color="#d4d4d8" />
-              </linearGradient>
-            </defs>
-            <!-- Outer Tyre & Tread -->
-            <circle cx="160" cy="160" r="154" fill="url(#tyreGrad)" stroke="#3f3f46" stroke-width="3" />
-            <circle cx="160" cy="160" r="147" fill="none" stroke="#27272a" stroke-width="8" stroke-dasharray="14 8" />
-            <!-- Red Performance Pinstripe -->
-            <circle cx="160" cy="160" r="134" fill="none" stroke="#ef4444" stroke-width="3.5" opacity="0.85" />
-            <!-- Machined Alloy Barrel -->
-            <circle cx="160" cy="160" r="128" fill="#111114" stroke="url(#rimMetal)" stroke-width="6" />
-            <!-- 10 Alloy Spokes -->
-            <g stroke="url(#rimMetal)" stroke-width="9" stroke-linecap="round">
-              <line x1="160" y1="36" x2="160" y2="96" />
-              <line x1="160" y1="224" x2="160" y2="284" />
-              <line x1="36" y1="160" x2="96" y2="160" />
-              <line x1="224" y1="160" x2="284" y2="160" />
-              <line x1="72" y1="72" x2="114" y2="114" />
-              <line x1="206" y1="206" x2="248" y2="248" />
-              <line x1="248" y1="72" x2="206" y2="114" />
-              <line x1="114" y1="206" x2="72" y2="248" />
-            </g>
-            <!-- Brake Disc & Lug Accent Ring -->
-            <circle cx="160" cy="160" r="106" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="6 12" />
-            <path d="M236 110 A92 92 0 0 1 236 210" fill="none" stroke="#dc2626" stroke-width="10" stroke-linecap="round" opacity="0.88" />
-          </svg>
-          <img src="./web/logo.jpg" alt="Rim-Reaper NZ Official Logo" class="hero-logo-img" />
+          <div class="hero-wheel-anchor">
+            <img src="./web/assets/logo-wheel.png" alt="Rim-Reaper NZ Spinning Radar Wheel" class="hero-wheel-spin" />
+          </div>
+          <img src="./web/assets/logo-wordmark.png" alt="Rim-Reaper NZ — Pothole Radar Detector" class="hero-wordmark" />
+          <span class="hero-spin-hint">TAP TO REV</span>
         </div>
+
+        <a href="./web/codebynikko.html" class="codebynikko-hero-pill anim-up-1">
+          <img src="./web/codebynikko-logo.jpg" alt="codebynikko Studio Logo" />
+          <span>Built by <strong>codebynikko</strong> · Aotearoa NZ</span>
+        </a>
 
         <span class="sh-badge sh-badge-success anim-up-1">
           <span data-lucide="shield-check" data-icon-class="rr-icon-sm"></span>
@@ -517,10 +564,12 @@
         </div>
 
         <div class="showcase-frame anim-up-4">
-          <img src="./web/assets/hero-showcase.jpg" alt="Rim-Reaper NZ 3D Lanes Driving Cockpit and Road Hazard HUD" loading="eager" />
+          <video autoplay loop muted playsinline controls poster="./web/assets/hero-showcase.jpg" aria-label="Rim-Reaper NZ 3D Lanes Driving HUD and 3-Colour Pothole Logger Demo Video">
+            <source src="./web/assets/demo-drive-hud.mp4" type="video/mp4" />
+          </video>
           <div class="showcase-caption">
-            <span>Google Maps / Navman HUD · Yellow / Orange / Red Pothole Logger · Voice + Bleep/Bing/Bong Chimes</span>
-            <span class="sh-badge sh-badge-success">v3.2.0 Live</span>
+            <span>Live Demo · 3D Lanes Navman HUD · Yellow / Orange / Red Pothole Logger · Voice + Bleep/Bing/Bong</span>
+            <span class="sh-badge sh-badge-success">Live Loop · v3.2.0</span>
           </div>
         </div>
 
@@ -553,15 +602,18 @@
         </div>
 
         <div class="mobile-showcase-band">
-          <img src="./web/assets/mobile-mockup.jpg" alt="Rim-Reaper NZ Android and iPhone Driver and Co-Pilot Apps" loading="lazy" />
+          <video autoplay loop muted playsinline controls poster="./web/assets/mobile-mockup.jpg" aria-label="Rim-Reaper NZ Junior Co-Pilot Radar Mission Console Demo Video">
+            <source src="./web/assets/demo-copilot-kids.mp4" type="video/mp4" />
+          </video>
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <span class="sh-badge sh-badge-info" style="width:fit-content;">Driver + Passenger Co-Pilot</span>
-            <h3 style="font-size:22px;font-weight:600;letter-spacing:-0.02em;">Built for Real Dashboard Mounts</h3>
+            <span class="sh-badge sh-badge-success" style="width:fit-content;">Live Demo · Kids Co-Pilot Radar Console</span>
+            <h3 style="font-size:22px;font-weight:600;letter-spacing:-0.02em;">Entertain Kids While Dad Drives</h3>
             <p class="sh-card-description" style="font-size:14px;line-height:1.6;">
-              High-legibility mobile typography, permanently awake driving display, native Android offline voice synthesis, smooth road-locked GPS tracking, and 6-digit PIN co-pilot pairing across phones.
+              Pair any passenger phone via 6-digit PIN for an animated emerald radar scope, firework celebrations, XP ranks, and giant Yellow / Orange / Red pothole spotter buttons — synced live to the driver’s screen.
             </p>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
-              <a href="./apk/" class="sh-btn sh-btn-primary">Download Android APK</a>
+              <a href="./web/remote.html" class="sh-btn sh-btn-primary">Launch Kids Co-Pilot</a>
+              <a href="./apk/" class="sh-btn sh-btn-outline">Download Android APK</a>
               <a href="./ios/" class="sh-btn sh-btn-outline">iOS Install Guide</a>
             </div>
           </div>
@@ -689,17 +741,18 @@
       <div class="container">
         <div class="studio-banner">
           <div class="studio-left">
-            <img src="./web/codebynikko-logo.jpg" alt="codebynikko Logo" />
-            <div>
-              <div class="sh-card-title" style="font-size:16px;">Engineered by codebynikko</div>
-              <p class="sh-card-description" style="margin-top:3px;">
-                Built in Aotearoa New Zealand · Open-source offline road telemetry &amp; mobile engineering studio.
+            <img src="./web/codebynikko-logo.jpg" alt="codebynikko Official Studio Logo" />
+            <div style="display:flex;flex-direction:column;gap:6px;max-width:520px;">
+              <span class="sh-badge sh-badge-success" style="width:fit-content;">Aotearoa Engineering Studio</span>
+              <div class="sh-card-title" style="font-size:24px;letter-spacing:-0.03em;">Engineered by codebynikko</div>
+              <p class="sh-card-description" style="font-size:14px;line-height:1.6;">
+                Built in Aotearoa New Zealand · Offline-first road telemetry, mobile HUD engineering, and civic hazard intelligence built for real South Island &amp; nationwide driving.
               </p>
             </div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <a href="./web/codebynikko.html" class="sh-btn sh-btn-outline">Developer Page</a>
-            <a href="./web/" class="sh-btn sh-btn-primary">Launch Web App</a>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <a href="./web/codebynikko.html" class="sh-btn sh-btn-primary sh-btn-lg">Visit codebynikko</a>
+            <a href="./web/" class="sh-btn sh-btn-outline sh-btn-lg">Launch Web App</a>
           </div>
         </div>
       </div>
