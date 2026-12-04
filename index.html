@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#09090b" />
   <meta name="description" content="Rim-Reaper NZ — Aotearoa Left-Lane Road Hazard Radar, 3D Lanes Driving HUD, and Automated Council & Waka Kotahi NZTA RAMM Reporting Suite." />
   <title>Rim-Reaper NZ — Aotearoa Road Hazard Intelligence &amp; Council Reporting</title>
-  <link rel="icon" type="image/jpeg" href="./web/logo.jpg?v=3.3.0" />
-  <link rel="apple-touch-icon" href="./web/logo.jpg?v=3.3.0" />
+  <link rel="icon" type="image/jpeg" href="./web/logo.jpg?v=3.3.1" />
+  <link rel="apple-touch-icon" href="./web/logo.jpg?v=3.3.1" />
   <link rel="stylesheet" href="./web/css/shadcn-zinc.css?v=3.0.0" />
   <style>
     html, body {
@@ -151,11 +151,7 @@
     }
     .hero-wheel-anchor {
       position: absolute;
-      left: 50%;
-      top: 56.3%;
-      width: 70.31%;
-      height: 70.31%;
-      transform: translate(-50%, -50%);
+      inset: 0;
       z-index: 2;
       pointer-events: none;
     }
@@ -165,12 +161,42 @@
       height: 100%;
       object-fit: contain;
       will-change: transform;
-      animation: wheelSpin 8s linear infinite;
-      filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.85));
+      animation: wheelSpin 4.5s linear infinite;
+    }
+    .hero-radar-sweep {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 56.5%;
+      height: 56.5%;
+      margin-left: -28.25%;
+      margin-top: -28.25%;
+      border-radius: 50%;
+      z-index: 3;
+      pointer-events: none;
+      background: conic-gradient(
+        from 0deg,
+        rgba(78, 222, 163, 0) 0deg,
+        rgba(78, 222, 163, 0) 292deg,
+        rgba(16, 205, 142, 0.45) 354deg,
+        rgba(140, 255, 210, 0.95) 359deg,
+        rgba(78, 222, 163, 0) 360deg
+      );
+      animation: wheelSpin 3s linear infinite;
+      mix-blend-mode: screen;
+    }
+    .hero-scythe-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      z-index: 4;
+      pointer-events: none;
     }
     .hero-logo-stage:hover .hero-wheel-spin,
     .hero-logo-stage.revving .hero-wheel-spin {
-      animation-duration: 1.6s;
+      animation-duration: 1.2s;
     }
     .hero-wordmark {
       position: absolute;
@@ -494,7 +520,7 @@
   <header class="site-header">
     <div class="container site-header-inner">
       <a href="./index.html" class="brand-link">
-        <img src="./web/logo.jpg?v=3.3.0" alt="Rim-Reaper NZ Logo" />
+        <img src="./web/logo.jpg?v=3.3.1" alt="Rim-Reaper NZ Logo" />
         <span>Rim-Reaper NZ</span>
       </a>
 
@@ -519,15 +545,20 @@
   <main>
     <section class="hero-section">
       <div class="container hero-inner">
-        <!-- FEATURED REDESIGNED WHEEL & SCYTHE AUTOMOTIVE EMBLEM -->
-        <div id="hero-logo-wheel" class="hero-logo-stage" style="width:clamp(300px, 82vw, 440px);background:#0c1016;" title="Rim-Reaper NZ — Redesigned Wheel &amp; Scythe Emblem">
+        <!-- FEATURED ANIMATED VARIATION C+ DAMAGED WHEEL, RADAR SWEEP PING & STATIONARY SCYTHE -->
+        <div id="hero-logo-wheel" class="hero-logo-stage" style="width:clamp(310px, 84vw, 450px);background:#000812;" title="Tap or hover to rev the damaged wheel">
           <div class="hero-logo-ring" style="top:50%;width:82%;height:82%;margin-left:-41%;margin-top:-41%;"></div>
           <div class="hero-logo-ring ring-2" style="top:50%;width:82%;height:82%;margin-left:-41%;margin-top:-41%;"></div>
-          <img src="./web/logo.jpg?v=3.3.0" alt="Rim-Reaper NZ Wheel and Scythe Logo" style="position:relative;z-index:2;width:100%;height:100%;object-fit:cover;display:block;border-radius:26px;" />
+          <div class="hero-wheel-anchor">
+            <img src="./web/assets/logo-c-wheel.png?v=3.3.1" alt="Rim-Reaper NZ Spinning Damaged Wheel" class="hero-wheel-spin" />
+          </div>
+          <div class="hero-radar-sweep" aria-hidden="true"></div>
+          <img src="./web/assets/logo-c-scythe.png?v=3.3.1" alt="Rim-Reaper NZ Chrome and Crimson Scythe" class="hero-scythe-overlay" />
+          <span class="hero-spin-hint">TAP TO REV</span>
         </div>
 
         <a href="./web/codebynikko.html" class="codebynikko-hero-pill anim-up-1">
-          <img src="./web/codebynikko-logo.jpg?v=3.3.0" alt="codebynikko Studio Logo" />
+          <img src="./web/codebynikko-logo.jpg?v=3.3.1" alt="codebynikko Studio Logo" />
           <span>Built by <strong>codebynikko</strong> · Aotearoa NZ</span>
         </a>
 
@@ -737,7 +768,7 @@
       <div class="container">
         <div class="studio-banner">
           <div class="studio-left">
-            <img src="./web/codebynikko-logo.jpg?v=3.3.0" alt="codebynikko Official Studio Logo" />
+            <img src="./web/codebynikko-logo.jpg?v=3.3.1" alt="codebynikko Official Studio Logo" />
             <div style="display:flex;flex-direction:column;gap:6px;max-width:520px;">
               <span class="sh-badge sh-badge-success" style="width:fit-content;">Aotearoa Engineering Studio</span>
               <div class="sh-card-title" style="font-size:24px;letter-spacing:-0.03em;">Engineered by codebynikko</div>
