@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rim-reaper-nz-web-v3.2.1';
+const CACHE_NAME = 'rim-reaper-nz-web-v3.3.0';
 const TILE_CACHE_NAME = 'rim-reaper-nz-tiles-v1';
 
 const CORE_ASSETS = [
@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   './css/leaflet.css',
   './css/shadcn-zinc.css',
   './css/styles.css',
+  './css/concept3-cockpit.css',
   './js/icons.js',
   './js/leaflet.min.js',
   './js/qrcode.min.js',
@@ -24,6 +25,7 @@ const CORE_ASSETS = [
   './js/geo-lane.js',
   './js/ui-core.js',
   './js/maps.js',
+  './js/live-feeds.js',
   './js/drive.js',
   './js/log.js',
   './js/report.js',

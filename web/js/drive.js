@@ -15,38 +15,45 @@ window.RimReaperDrive = (function () {
   function collectRoadAlerts() {
     const t = window.GeoLaneEngine.getState();
     const alerts = [];
-    const treisChecked = el('chk-treis-overlay') ? el('chk-treis-overlay').checked : false;
-    const demoActive = window.RimReaperDB && window.RimReaperDB.isFakeDataDisabled ? !window.RimReaperDB.isFakeDataDisabled() : false;
 
-    if ((treisChecked || demoActive) && window.NZ_DATA && Array.isArray(window.NZ_DATA.TREIS_EVENTS)) {
-      window.NZ_DATA.TREIS_EVENTS.forEach((ev) => {
-        const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, ev.lat, ev.lon));
+    // 1. Real-life Waka Kotahi NZTA Open Data Road Events & Area Warnings
+    if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.getLiveNZTAEvents) {
+      const liveEvents = window.RimReaperLiveFeeds.getLiveNZTAEvents();
+      liveEvents.slice(0, 40).forEach((ev) => {
+        const distM = Math.round((ev.distKm || 0) * 1000);
+        const untilLabel = ev.expectedResolution
+          ? /^until/i.test(ev.expectedResolution)
+            ? ev.expectedResolution
+            : `Until ${ev.expectedResolution}`
+          : '';
+        const detailParts = [ev.impact, untilLabel, ev.comments ? ev.comments.slice(0, 140) : ''].filter(Boolean);
         alerts.push({
-          id: ev.id,
-          kind: 'TREIS',
-          badge: `TREIS ${ev.tempLimitKmh || 30} km/h`,
-          badgeCls: 'sev-bump',
-          title: ev.title,
-          detail: `${ev.type} • ${ev.status}`,
+          id: `NZTA-${ev.id}`,
+          kind: 'NZTA_LIVE',
+          badge: `NZTA · ${ev.impact || ev.eventType}`,
+          badgeCls: ev.severity === 'high' ? 'sev-rim' : 'sev-bump',
+          title: `${ev.eventDescription} — ${ev.locationArea}`,
+          detail: detailParts.join(' · '),
           lat: ev.lat,
           lon: ev.lon,
           distM,
-          spoken: `Roadworks alert: ${ev.title}. Temporary speed limit ${ev.tempLimitKmh || 30} kilometres per hour.`,
-          chime: 'bong'
+          spoken: `Waka Kotahi alert: ${ev.eventDescription} on ${ev.locationArea}. ${ev.impact || ''}.`,
+          chime: ev.severity === 'high' ? 'bong' : 'bing'
         });
       });
     }
 
+    // 2. Driver / Co-Pilot Logged Potholes & Hazards
     (state.cachedHazards || []).forEach((h) => {
       if (h.status === 'Fixed') return;
       const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, h.lat, h.lon));
       alerts.push({
         id: h.id,
         kind: 'HAZARD',
-        badge: h.severity === 'Rim Bender' ? 'Rim Bender' : h.severity || 'Bump',
+        badge: h.severity === 'Rim Bender' ? 'Severe' : h.severity || 'Bump',
         badgeCls: h.severity === 'Rim Bender' ? 'sev-rim' : 'sev-bump',
         title: `${h.roadName} (${h.hazardType || 'Pothole'})`,
-        detail: `${h.laneSide} • ${h.wheelTrack} • ${h.rammRef}`,
+        detail: `${h.laneSide} · ${h.wheelTrack} · ${h.rammRef}`,
         lat: h.lat,
         lon: h.lon,
         distM,
@@ -54,25 +61,6 @@ window.RimReaperDrive = (function () {
         chime: 'bong'
       });
     });
-
-    if ((treisChecked || demoActive) && window.NZ_DATA && Array.isArray(window.NZ_DATA.ROAD_SIGNS)) {
-      window.NZ_DATA.ROAD_SIGNS.forEach((s) => {
-        const distM = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, s.lat, s.lon));
-        alerts.push({
-          id: s.id,
-          kind: 'SIGN',
-          badge: `Sign · ${s.speedLimitKmh || 50}`,
-          badgeCls: 'stat-fixed',
-          title: s.title,
-          detail: s.corridor,
-          lat: s.lat,
-          lon: s.lon,
-          distM,
-          spoken: s.spoken,
-          chime: s.chime || 'bing'
-        });
-      });
-    }
 
     alerts.sort((a, b) => a.distM - b.distM);
     return alerts;
@@ -212,51 +200,69 @@ window.RimReaperDrive = (function () {
       }
     };
 
-    // 1. "System updating" + live background map tile cache download
-    setBannerState('System updating — caching map tiles...', 18);
+    // 1. "System updating" + live background weather, NZTA & map tile cache download
+    setBannerState('Checking local weather & Waka Kotahi NZTA feed...', 20);
+    let liveFeedPromise = Promise.resolve({ weather: null, events: [] });
+    if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.runBootCheck) {
+      liveFeedPromise = window.RimReaperLiveFeeds.runBootCheck(false).catch(() => ({ weather: null, events: [] }));
+    }
     let cachePromise = Promise.resolve({ downloaded: 0, total: 0 });
     if (window.RimReaperMaps && window.RimReaperMaps.downloadOfflineMapPack) {
-      cachePromise = window.RimReaperMaps.downloadOfflineMapPack(5, { silent: true, maxTiles: 32 }).catch(() => ({
+      cachePromise = window.RimReaperMaps.downloadOfflineMapPack(5, { silent: true, maxTiles: 24 }).catch(() => ({
         downloaded: 0,
         total: 0
       }));
     }
-    await say('System updating', 'bing', 2000);
+    await say('System updating', 'bing', 1800);
     if (runId !== startupSeqRunId) return;
 
-    await Promise.race([cachePromise, new Promise((r) => setTimeout(r, 2200))]);
+    const liveResult = await Promise.race([
+      liveFeedPromise,
+      new Promise((r) => setTimeout(() => r({ weather: window.RimReaperLiveFeeds ? window.RimReaperLiveFeeds.getWeather() : null, events: window.RimReaperLiveFeeds ? window.RimReaperLiveFeeds.getLiveNZTAEvents() : [] }), 2400))
+    ]);
+    await Promise.race([cachePromise, new Promise((r) => setTimeout(r, 1200))]);
     if (runId !== startupSeqRunId) return;
 
-    // 2. "Highway information download should be done"
-    setBannerState('Highway information download complete', 42);
-    await say('Highway information download should be done', 'bing', 2600);
-    if (runId !== startupSeqRunId) return;
+    // 2. Local Weather Status Check on Boot
+    const weather = liveResult && liveResult.weather ? liveResult.weather : null;
+    if (weather) {
+      const wLine = `Local weather: ${Math.round(weather.tempC)}°C · ${weather.label} · ${weather.surface}`;
+      setBannerState(wLine, 45);
+      await say(`Local weather ${Math.round(weather.tempC)} degrees, ${weather.label}. ${weather.surface}.`, 'bing', 2800);
+      if (runId !== startupSeqRunId) return;
+    } else {
+      setBannerState('Highway information download complete', 45);
+      await say('Highway information download should be done', 'bing', 2400);
+      if (runId !== startupSeqRunId) return;
+    }
 
-    // 3. "Road alerts detected" + reveal Road Alerts button on HUD
+    // 3. Live Waka Kotahi NZTA Road Alerts Check
     const alerts = updateRoadAlertsButton(true);
-    if (alertBtn && alerts.length > 0) alertBtn.classList.add('alert-btn-pulse');
+    const nearbyNzta = alerts.filter((a) => a.kind === 'NZTA_LIVE' && a.distM <= 120000);
+    if (alertBtn && nearbyNzta.length > 0) alertBtn.classList.add('alert-btn-pulse');
     const alertPhrase =
-      alerts.length === 0 ? 'Road alerts clear' : alerts.length === 1 ? 'Road alert detected' : 'Road alerts detected';
+      nearbyNzta.length === 0
+        ? 'Waka Kotahi highways clear nearby'
+        : nearbyNzta.length === 1
+        ? '1 live road alert detected'
+        : `${nearbyNzta.length} live road alerts detected`;
     setBannerState(
-      alerts.length > 0 ? `${alerts.length} road alerts detected — tap Road Alerts to view` : 'Corridor scan clear — tap Road Alerts for details',
-      64
+      nearbyNzta.length > 0
+        ? `${nearbyNzta.length} live NZTA road alerts detected — tap top banner to view`
+        : 'Waka Kotahi highways clear nearby',
+      72
     );
-    await say(alertPhrase, alerts.length > 0 ? 'bong' : 'bing', 2200);
+    await say(alertPhrase, nearbyNzta.length > 0 ? 'bong' : 'bing', 2200);
     if (runId !== startupSeqRunId) return;
 
-    // 4. "Update complete"
-    setBannerState('Update complete', 80);
-    await say('Update complete', 'bing', 1800);
+    // 4. "Update complete" & "Drive mode initiated"
+    setBannerState('Update complete · Drive mode initiated', 90);
+    await say('Update complete. Drive mode initiated.', 'ready', 2200);
     if (runId !== startupSeqRunId) return;
 
-    // 5. "Drive mode initiated"
-    setBannerState('Drive mode initiated', 92);
-    await say('Drive mode initiated', 'ready', 2000);
-    if (runId !== startupSeqRunId) return;
-
-    // 6. "Ready when you are driver" + Ask for Next Destination
+    // 5. "Ready when you are driver"
     setBannerState('Ready when you are, driver', 100);
-    await say('Ready when you are driver', 'ready', 2300);
+    await say('Ready when you are driver', 'ready', 2100);
     if (runId !== startupSeqRunId) return;
 
     const currentT = window.GeoLaneEngine.getState();
@@ -373,6 +379,13 @@ window.RimReaperDrive = (function () {
   function runBootSequence(reopenSplash = false) {
     toggleSettingsSheet(false);
     window.GeoLaneEngine.requestMobileHardwarePermissions();
+    if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.runBootCheck) {
+      window.RimReaperLiveFeeds.runBootCheck(false).then((res) => {
+        if (res && res.weather && el('splash-weather-status')) {
+          el('splash-weather-status').textContent = `${Math.round(res.weather.tempC)}°C · ${res.weather.label} · ${res.weather.surface}`;
+        }
+      }).catch(() => {});
+    }
     if (!window.isSecureContext && el('btn-https-switch')) {
       el('btn-https-switch').style.display = 'inline-flex';
     }
@@ -670,6 +683,9 @@ window.RimReaperDrive = (function () {
 
     evaluateRoadSignsAndSpeed(t, activeLimitKmh, activeTreis);
     updateRoadAlertsButton(false);
+    if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.updateDistancesFromGPS) {
+      window.RimReaperLiveFeeds.updateDistancesFromGPS(t.lat, t.lon);
+    }
 
     setTxt('hud-speed-val', `${t.speedKmh}`);
     setTxt('sheet-speed-val', `${t.speedKmh} km/h`);
@@ -890,11 +906,11 @@ window.RimReaperDrive = (function () {
         scan.isCluster,
         t.isSimulating
       );
-      if (banner) banner.className = `geiger-alert-banner floating-hud-card navman-top-banner level-${alertInfo.level}`;
+      if (banner) banner.className = `cockpit-hazard-toast has-hazard level-${alertInfo.level}`;
       if (zoneTitle) {
         zoneTitle.textContent = scan.isCluster
-          ? `⚠️ SWISS CHEESE CLUSTER (${scan.clusterCount} CRATERS IN 50M)`
-          : `⚠️ ${scan.nearest.severity.toUpperCase()} AHEAD — ${alertInfo.zoneName}`;
+          ? `CLUSTER (${scan.clusterCount} POTHOLES)`
+          : `${scan.nearest.severity.toUpperCase()} AHEAD`;
       }
       if (distReadout) distReadout.textContent = `${scan.nearest.distanceM} m`;
       if (detailLine) {
@@ -941,8 +957,8 @@ window.RimReaperDrive = (function () {
       if (state.lastSpokenHazardId) {
         state.lastSpokenHazardId = null;
       }
-      if (banner) banner.className = 'geiger-alert-banner floating-hud-card navman-top-banner';
-      if (zoneTitle) zoneTitle.textContent = 'POTHOLE SCANNER ACTIVE — CLEAR CORRIDOR AHEAD';
+      if (banner) banner.className = 'cockpit-hazard-toast';
+      if (zoneTitle) zoneTitle.textContent = 'CORRIDOR CLEAR';
       if (distReadout) distReadout.textContent = 'CLEAR';
       if (detailLine) {
         detailLine.textContent = `Scanning ${t.cardinal}-Bound Left-Hand Lane (±45° cone) • Opposite-lane potholes suppressed`;

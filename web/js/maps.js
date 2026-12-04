@@ -9,6 +9,7 @@ window.RimReaperMaps = (function () {
   let radarVehicleMarker = null;
   let radarConeLayer = null;
   let radarMarkersLayer = null;
+  let radarNztaLiveLayer = null;
   let lastRenderedHazardsSignature = '';
   let lastMapCenterLat = null;
   let lastMapCenterLon = null;
@@ -236,6 +237,7 @@ window.RimReaperMaps = (function () {
       }).setView([t.lat, t.lon], 18.5);
 
       radarMarkersLayer = window.L.layerGroup().addTo(radarMap);
+      radarNztaLiveLayer = window.L.layerGroup().addTo(radarMap);
       radarConeLayer = window.L.layerGroup().addTo(radarMap);
     }
 
@@ -689,9 +691,37 @@ window.RimReaperMaps = (function () {
     }
   }
 
+  function renderLiveNZTAEvents(events) {
+    if (!radarMap || !radarNztaLiveLayer || typeof window.L === 'undefined') return;
+    radarNztaLiveLayer.clearLayers();
+    (events || []).slice(0, 80).forEach((ev) => {
+      if (!Number.isFinite(ev.lat) || !Number.isFinite(ev.lon)) return;
+      const isHigh = ev.severity === 'high';
+      const icon = window.L.divIcon({
+        className: 'gps-hazard-pin-wrap',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14],
+        html: `<div class="gps-hazard-pin ${isHigh ? 'severity-rim' : 'severity-bump'}" style="border-color:${isHigh ? '#ef4444' : '#f59e0b'};background:${isHigh ? '#991b1b' : '#b45309'};color:#fff;font-size:11px;font-weight:800;">!</div>`
+      });
+      const distStr = ev.distKm < 1 ? `${Math.round(ev.distKm * 1000)}m` : `${ev.distKm.toFixed(1)} km`;
+      const commentSnippet = ev.comments ? `<br><span style="color:#d4d4d8;">${escapeHtml(ev.comments.slice(0, 160))}</span>` : '';
+      window.L.marker([ev.lat, ev.lon], { icon })
+        .bindPopup(
+          `<div style="font-family:Inter,sans-serif;font-size:12px;line-height:1.45;background:#14171f;color:#e0e2ed;padding:6px;max-width:240px;">
+            <b style="color:${isHigh ? '#f87171' : '#fbbf24'};">WAKA KOTAHI LIVE · ${escapeHtml(ev.impact)}</b><br>
+            <b>${escapeHtml(ev.eventDescription)}</b><br>
+            ${escapeHtml(ev.locationArea)} (${escapeHtml(distStr)})
+            ${commentSnippet}
+          </div>`
+        )
+        .addTo(radarNztaLiveLayer);
+    });
+  }
+
   function panRadarMapTo(lat, lon) {
     if (radarMap && typeof lat === 'number' && typeof lon === 'number') {
-      radarMap.setView([lat, lon], 17.5, { animate: true });
+      radarMap.setView([lat, lon], 15.5, { animate: true });
     }
   }
 
@@ -707,6 +737,7 @@ window.RimReaperMaps = (function () {
     cycleRadarViewMode,
     updateRadarMap,
     renderRadarHazardMarkers,
+    renderLiveNZTAEvents,
     panReviewMapToHazard,
     panRadarMapTo,
     focusDeviceLocationOnMap,

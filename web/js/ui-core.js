@@ -234,69 +234,23 @@ window.RimReaperCore = (function () {
   }
 
   /**
-   * Keyboard Navigation & Control Rules (Strictly per User Rules Section 3)
+   * Standard Navigation App Keyboard Handler (Escape closes open sheets/modals; NOT a slideshow)
    */
   function initKeyboardControls() {
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) {
-        return; // Input Guard
+        return;
       }
 
       if (e.key === 'Escape') {
         toggleSettingsSheet(false);
-        const qrModal = el('qr-share-modal');
-        if (qrModal) qrModal.classList.remove('open');
-        const pinModal = el('pin-pair-modal');
-        if (pinModal) pinModal.classList.remove('open');
-        const alertsModal = el('road-alerts-modal');
-        if (alertsModal) alertsModal.classList.remove('open');
-        const destModal = el('dest-picker-modal');
-        if (destModal) destModal.classList.remove('open');
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        prevSlide();
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        nextSlide();
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        showView(0, true);
-        showToast('Reset to Slide 0 (Drive Mode)');
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        state.currentCorridorIdx = (state.currentCorridorIdx + 1) % SIM_CORRIDORS.length;
-        const nextCorridor = SIM_CORRIDORS[state.currentCorridorIdx];
-        const selectEl = el('sim-corridor-select');
-        if (selectEl) selectEl.value = nextCorridor;
-        showToast(`Switched Corridor Module: ${nextCorridor}`);
-      } else if (e.key === ' ' || e.code === 'Space') {
-        e.preventDefault();
-        state.slidePaused = !state.slidePaused;
-        restartSlideTimer();
-        showToast(state.slidePaused ? 'Slide Progression PAUSED' : `Slide Progression ACTIVE (${state.slideDurationMs / 1000}s)`);
-      } else if (e.key === 'a' || e.key === 'A') {
-        e.preventDefault();
-        window.open('./admin.html', '_blank');
-      } else if (e.key === 'r' || e.key === 'R') {
-        e.preventDefault();
-        window.open('./remote.html', '_blank');
-      } else if (/^[1-9]$/.test(e.key)) {
-        e.preventDefault();
-        const num = parseInt(e.key, 10);
-        state.slideDurationMs = num * 10000;
-        state.slidePaused = false;
-        restartSlideTimer();
-        showToast(`Slide Duration Set: ${num * 10}s`);
-      } else if (e.key === '0') {
-        e.preventDefault();
-        state.freezeLocked = !state.freezeLocked;
-        const badge = el('freeze-lock-badge');
-        if (badge) {
-          badge.textContent = state.freezeLocked ? 'LOCKED (0)' : 'UNLOCKED';
-          badge.className = state.freezeLocked ? 'band-pill active-danger' : 'band-pill';
-        }
-        showToast(state.freezeLocked ? 'SLIDE FREEZE LOCKED (Press 0 to unlock)' : 'SLIDE FREEZE UNLOCKED');
+        ['qr-share-modal', 'pin-pair-modal', 'road-alerts-modal', 'dest-picker-modal', 'weather-status-modal'].forEach(
+          (id) => {
+            const modal = el(id);
+            if (modal) modal.classList.remove('open');
+          }
+        );
       }
     });
   }

@@ -1,242 +1,160 @@
 <!DOCTYPE html>
-<html lang="en-NZ">
+<html lang="en-NZ" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#09090b" />
+  <meta name="theme-color" content="#10131b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Rim-Reaper-NZ — NZ Pothole Radar Detector &amp; Council/NZTA Suite</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg" />
-  <link rel="apple-touch-icon" href="./logo.jpg" />
+  <title>Rim-Reaper NZ — Road Hazard Radar &amp; Live NZTA Cockpit</title>
+  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.3.0" />
+  <link rel="apple-touch-icon" href="./logo.jpg?v=3.3.0" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.2.0" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.2.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.2.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.3.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.3.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.3.0" />
+  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.3.0" />
 </head>
 <body>
-  <!-- Hidden Rear Smartphone Camera Input for Instant Pothole Evidence Capture -->
+  <!-- Hidden Camera & Backup Restore Inputs -->
   <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" />
-  <!-- Hidden File Input for Encrypted DB Backup & P2P Bundle Restore -->
   <input type="file" id="restore-db-file-input" accept=".json,.geojson,.pothole,application/json" style="display:none;" />
 
-  <!-- Floating Mobile Toast Notification -->
+  <!-- Floating Toast Notification -->
   <div id="floating-toast" class="floating-toast" role="status" aria-live="polite"></div>
 
-  <!-- Sleek 4.5s Hardware Self-Test Boot Screen (Web & APK) -->
-  <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper-NZ Pothole Scanner Startup">
+  <!-- Solid Boot Screen with Live Local Weather & NZTA Feed Check -->
+  <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper NZ Startup">
     <div class="boot-splash-card">
-      <img id="splash-logo-img" src="./logo.jpg" alt="Rim-Reaper-NZ Splash Logo" class="boot-splash-logo" />
+      <img id="splash-logo-img" src="./logo.jpg?v=3.3.0" alt="Rim-Reaper NZ Wheel and Scythe Logo" class="boot-splash-logo" />
       <h1 class="boot-splash-title">Rim-Reaper NZ</h1>
-      <div class="boot-splash-sub">Aotearoa Left-Lane Road Surface Intelligence</div>
+      <div class="boot-splash-sub">Aotearoa Road Hazard Radar &amp; Live NZTA Cockpit</div>
 
-      <div class="splash-channel-labels">
-        <span>CRATER</span>
-        <span>BUMP</span>
-        <span>RUT</span>
-        <span>SLIP</span>
-        <span>BRIDGE</span>
-        <span>WET</span>
-        <span>GPS</span>
-        <span>NZTA</span>
-      </div>
-      <div class="splash-led-bar">
-        <div id="splash-seg-CRATER" class="splash-led-seg"></div>
-        <div id="splash-seg-BUMP" class="splash-led-seg"></div>
-        <div id="splash-seg-RUT" class="splash-led-seg"></div>
-        <div id="splash-seg-SLIP" class="splash-led-seg"></div>
-        <div id="splash-seg-BRIDGE" class="splash-led-seg"></div>
-        <div id="splash-seg-WET" class="splash-led-seg"></div>
-        <div id="splash-seg-GPS" class="splash-led-seg"></div>
-        <div id="splash-seg-NZTA" class="splash-led-seg"></div>
+      <div class="boot-weather-chip">
+        <span data-lucide="cloud-rain" data-icon-class="rr-icon-sm"></span>
+        <span id="splash-weather-status">Checking local weather...</span>
       </div>
 
       <div class="splash-progress-track">
         <div id="splash-progress-fill" class="splash-progress-fill"></div>
       </div>
-      <div id="splash-countdown-text" class="splash-countdown-text">Initializing 3D / Lanes...</div>
-      <div id="splash-status-text" class="splash-status-text">Checking road surface sensors...</div>
+      <div id="splash-countdown-text" class="splash-countdown-text">Starting Cockpit...</div>
+      <div id="splash-status-text" class="splash-status-text">Connecting GPS, weather &amp; Waka Kotahi NZTA alerts...</div>
 
-      <button id="btn-splash-boot" type="button" class="btn btn-primary sh-btn-lg" style="width:100%;">
-        <span>Enter 3D / Lanes Cockpit</span>
+      <button id="btn-splash-boot" type="button" class="btn btn-primary sh-btn-lg" style="width:100%;min-height:48px;font-size:15px;">
+        <span>Enter Cockpit</span>
       </button>
     </div>
   </div>
 
-  <!-- Settings & Telemetry Sheet -->
-  <div id="settings-sheet-modal" class="settings-sheet-modal" role="dialog" aria-label="Scanner Settings &amp; Telemetry">
+  <!-- Solid Opaque Settings Sheet (Focused Controls Only — Zero Bloat) -->
+  <div id="settings-sheet-modal" class="settings-sheet-modal" role="dialog" aria-label="Settings">
     <div id="settings-sheet-backdrop" class="settings-sheet-backdrop"></div>
     <div class="settings-sheet-panel">
       <div class="card-header">
-        <span class="card-title">Settings &amp; Telemetry</span>
-        <button id="btn-close-settings" class="btn btn-outline sh-btn-sm"><span data-lucide="x" data-icon-class="rr-icon-sm"></span>Close</button>
+        <span class="card-title" style="font-size:18px;">Settings</span>
+        <button id="btn-close-settings" class="btn btn-outline sh-btn-sm">
+          <span data-lucide="x" data-icon-class="rr-icon-sm"></span><span>Close</span>
+        </button>
       </div>
 
       <div class="settings-sheet-grid">
-        <!-- 1. Sound, Haptics & Voice -->
+        <!-- 1. Audio & Boot Check -->
         <div class="nz-lane-diagram">
-          <span class="hud-metric-label">Sound, Haptics &amp; Voice</span>
-          <div class="control-row" style="flex-wrap:wrap;">
-            <button id="btn-mute-audio" class="btn"><span data-lucide="volume-2" data-icon-class="rr-icon-sm"></span><span>Audio On</span></button>
-            <button id="btn-haptic-mode" class="btn">Haptic + Audio</button>
-            <button id="btn-voice-trigger" class="btn btn-primary"><span data-lucide="mic" data-icon-class="rr-icon-sm"></span><span>Voice: On</span></button>
-            <button id="btn-boot-sweep" class="btn btn-outline"><span data-lucide="refresh-cw" data-icon-class="rr-icon-sm"></span><span>Replay Boot</span></button>
-          </div>
-        </div>
-
-        <!-- 2. Vehicle Profile, Wheel Track & Display Theme -->
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label">Vehicle Profile, Left-Lane Track &amp; Display</span>
-          <div class="control-row">
-            <select id="vehicle-profile-select" class="input-field" title="Vehicle Suspension Profile">
-              <option value="Car">Standard Car (2.2G)</option>
-              <option value="4WD/Ute">4WD / Dual-Cab Ute (2.6G)</option>
-              <option value="Motorcycle/EV">Motorcycle / EV (1.7G)</option>
-              <option value="Heavy Truck">Heavy Truck / Camper (2.9G)</option>
-            </select>
-            <select id="theme-select" class="input-field" title="HUD Display Palette">
-              <option value="default">Zinc Dark (Default)</option>
-              <option value="theme-night-red">Night-Vision Red</option>
-              <option value="theme-amber-v1">Amber Low-Glare</option>
-              <option value="theme-colorblind">Colour-Blind Safe</option>
-            </select>
-          </div>
-          <div class="wheel-track-selector">
-            <button class="track-btn active" data-track="Left Wheel Track (Verge Side)">Left Wheel (Verge)</button>
-            <button class="track-btn" data-track="Center Lane">Center Track</button>
-            <button class="track-btn" data-track="Right Wheel Track (Centerline Side)">Right Wheel (Line)</button>
-          </div>
-          <div class="control-row" style="justify-content:space-between;flex-wrap:wrap;font-size:12px;">
-            <label class="nowrap"><input type="checkbox" id="chk-gravel-suppress" /> Suppress Gravel</label>
-            <label class="nowrap"><input type="checkbox" id="chk-holiday-preset" /> Holiday Preset</label>
-            <label class="nowrap"><input type="checkbox" id="chk-treis-overlay" /> NZTA Roadworks Overlay</label>
-            <label class="nowrap"><input type="checkbox" id="chk-battery-saver" /> Battery Saver</label>
-            <label class="nowrap"><input type="checkbox" id="chk-large-text" /> Large Text</label>
-            <button id="btn-copilot-toggle" class="btn sh-btn-sm">Co-Pilot: Locked</button>
-            <button id="btn-lang-toggle" class="btn sh-btn-sm">EN / Māori</button>
-          </div>
-        </div>
-
-        <!-- 3. Real Sensors Default & Opt-In Demo Sandbox -->
-        <div class="nz-lane-diagram" id="card-fake-data-control">
-          <div class="control-row" style="justify-content:space-between;align-items:center;">
-            <span class="hud-metric-label">Sensor Data Mode</span>
-            <span id="fake-data-badge" class="status-pill stat-fixed">Real Sensors Only</span>
-          </div>
-          <div class="control-row" style="margin-top:2px;">
-            <button id="btn-toggle-fake-data" class="btn btn-outline" style="flex:1;">
-              Enable Demo Sandbox (15 Sample Hazards)
+          <span class="hud-metric-label">Voice Alerts &amp; Chimes</span>
+          <div class="control-row" style="flex-wrap:wrap;gap:8px;">
+            <button id="btn-voice-trigger" class="btn btn-primary" style="min-height:42px;">
+              <span data-lucide="mic" data-icon-class="rr-icon-sm"></span><span>Voice: On</span>
+            </button>
+            <button id="btn-mute-audio" class="btn btn-outline" style="min-height:42px;">
+              <span data-lucide="volume-2" data-icon-class="rr-icon-sm"></span><span>Audio On</span>
+            </button>
+            <button id="btn-boot-sweep" class="btn btn-outline" style="min-height:42px;">
+              <span data-lucide="refresh-cw" data-icon-class="rr-icon-sm"></span><span>Replay Boot Check</span>
             </button>
           </div>
-          <div id="fake-data-status-note" class="sh-card-description">
-            Zero mock data active. Database and radar operate 100% on live device GPS fixes and hardware motion sensors.
-          </div>
         </div>
 
+        <!-- 2. Map Style & Offline Tiles -->
         <div class="nz-lane-diagram">
-          <span class="hud-metric-label">Road Simulator (Demo Mode) &amp; Log Defaults</span>
-          <div class="control-row">
-            <select id="sim-corridor-select" class="input-field">
-              <option value="CHCH-DANIELS" selected>1 Daniels Rd → Main North Rd, Christchurch</option>
-              <option value="WAIMATE-TOWN">Waimate (Queen St) → SH82 Studholme → SH1 Makikihi</option>
-              <option value="WAIMATE-SH82">SH82 Waimate → Waihao Downs → Ikawai → Kurow</option>
-              <option value="SH1-DOME">SH1 Dome Valley (Northbound)</option>
-              <option value="SH1-DESERT">SH1 Desert Road Summit (Southbound)</option>
-              <option value="SH73-OTIRA">SH73 Otira Viaduct / Arthur’s Pass</option>
-              <option value="SH2-REMUTAKA">SH2 Remutaka Hill Descent</option>
-            </select>
-            <button id="btn-sim-drive" class="btn btn-outline" disabled>Simulator Locked (Real Mode)</button>
-          </div>
-          <div class="control-row">
-            <select id="quick-hazard-type" class="input-field">
-              <option value="Pothole">Default: Pothole Crater</option>
-              <option value="Slip / Washout / Dropout">Default: Slip / Dropout</option>
-              <option value="Cycleway / Shoulder">Default: Cycleway / Shoulder</option>
-              <option value="Bridge Deck Defect">Default: One-Lane / Bridge Deck</option>
-            </select>
-            <select id="quick-road-type" class="input-field">
-              <option value="State Highway">State Highway (NZTA)</option>
-              <option value="Local Sealed Road">Local Council Sealed</option>
-              <option value="Bridge Deck">Bridge / Viaduct Deck</option>
-              <option value="Unsealed Gravel Road">Unsealed Metal / Gravel</option>
-            </select>
-          </div>
-          <label class="nowrap" style="font-size:12px;color:var(--muted-foreground);">
-            <input type="checkbox" id="quick-wet-flag" /> Flag as wet-weather / water-filled crater
-          </label>
-        </div>
-
-        <!-- 4. Live Telemetry Readout & Session Stats -->
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label">Live Telemetry &amp; Session Stats</span>
-          <div class="telemetry-grid">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Speed / Heading</span>
-              <span class="hud-metric-value" style="font-size:13.5px;"><span id="sheet-speed-val">0 km/h</span> · <span id="sheet-heading-val">38° NE</span></span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">WGS84 / G-Force</span>
-              <span class="hud-metric-value" style="font-size:12.5px;"><span id="sheet-coords-val">-43.4782, 172.6175</span> (<span id="sheet-gforce-val">1.00 G</span>)</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Corridor &amp; RAMM</span>
-              <span id="sheet-road-badge" class="hud-metric-value" style="font-size:12px;">1 Daniels Rd, Redwood, Christchurch</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Authority</span>
-              <span id="sheet-council-badge" class="hud-metric-value" style="font-size:12px;">Christchurch City Council</span>
-            </div>
-          </div>
-          <div class="telemetry-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Km Scanned</span>
-              <span id="sheet-stat-km" class="hud-metric-value" style="font-size:14px;">0.0 km</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Active Logs</span>
-              <span id="sheet-stat-logged" class="hud-metric-value" style="font-size:14px;">0</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Fixed</span>
-              <span id="sheet-stat-fixed" class="hud-metric-value" style="font-size:14px;">0</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. Map Engine & Offline Maps -->
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label">Map Engine &amp; Offline Tiles</span>
+          <span class="hud-metric-label">Map Style &amp; Offline Cache</span>
           <div class="control-row" style="flex-wrap:wrap;gap:8px;">
-            <select id="sel-map-provider" class="input-field" title="Select Map Provider">
-              <option value="google-dark" selected>Google Maps (Dark GPS)</option>
-              <option value="google-day">Google Maps (Daylight)</option>
-              <option value="google-satellite">Google Hybrid (Satellite + Roads)</option>
-              <option value="osm-dark">OpenStreetMap (Dark GPS)</option>
-              <option value="osm-day">OpenStreetMap (Daylight)</option>
+            <select id="sel-map-provider" class="input-field" title="Select Map Style" style="flex:1;">
+              <option value="google-dark" selected>Dark GPS Map</option>
+              <option value="google-day">Daylight Map</option>
+              <option value="google-satellite">Satellite Hybrid</option>
+              <option value="osm-dark">OpenStreetMap Dark</option>
+              <option value="osm-day">OpenStreetMap Day</option>
             </select>
-            <button id="btn-download-offline-pack" class="btn btn-outline" title="Download current corridor tiles for offline driving">
+            <button id="btn-download-offline-pack" class="btn btn-outline" style="min-height:42px;">
               <span data-lucide="download" data-icon-class="rr-icon-sm"></span><span>Cache 15km Offline</span>
             </button>
           </div>
-          <div id="offline-cache-status" class="sh-card-description">
-            Road tiles cache automatically to local storage for zero-cellular rural corridors.
+          <div id="offline-cache-status" class="sh-card-description" style="font-size:13px;">
+            Map tiles cache locally for rural corridors without mobile reception.
           </div>
         </div>
 
-        <!-- 6. Developer Studio: codebynikko -->
+        <!-- 3. Vehicle Suspension & Lane Track -->
         <div class="nz-lane-diagram">
-          <div class="control-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-              <img src="./codebynikko-logo.jpg" alt="codebynikko Logo" style="width:38px;height:38px;border-radius:8px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;" />
+          <span class="hud-metric-label">Vehicle Profile &amp; Wheel Track</span>
+          <select id="vehicle-profile-select" class="input-field" title="Vehicle Suspension Profile">
+            <option value="Car">Standard Car (2.2G)</option>
+            <option value="4WD/Ute">4WD / Dual-Cab Ute (2.6G)</option>
+            <option value="Motorcycle/EV">Motorcycle / EV (1.7G)</option>
+            <option value="Heavy Truck">Heavy Truck / Camper (2.9G)</option>
+          </select>
+          <div class="wheel-track-selector">
+            <button class="track-btn active" data-track="Left Wheel Track (Verge Side)">Left Wheel</button>
+            <button class="track-btn" data-track="Center Lane">Center</button>
+            <button class="track-btn" data-track="Right Wheel Track (Centerline Side)">Right Wheel</button>
+          </div>
+        </div>
+
+        <!-- 4. Companion Links & Sensor Mode -->
+        <div class="nz-lane-diagram" id="card-fake-data-control">
+          <div class="control-row" style="justify-content:space-between;align-items:center;">
+            <span class="hud-metric-label">Companion &amp; Data Mode</span>
+            <span id="fake-data-badge" class="status-pill stat-fixed">Real Sensors Only</span>
+          </div>
+          <div class="control-row" style="flex-wrap:wrap;gap:8px;">
+            <a href="./remote.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="min-height:42px;">Kids Co-Pilot Mode</a>
+            <a href="./admin.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="min-height:42px;">Ops Admin</a>
+            <button id="btn-open-share" type="button" class="btn btn-outline" style="min-height:42px;">Share QR</button>
+          </div>
+          <div class="control-row" style="flex-wrap:wrap;gap:8px;margin-top:4px;">
+            <button id="btn-toggle-fake-data" class="btn btn-outline" style="flex:1;min-height:42px;">
+              Enable Demo Sandbox (15 Sample Hazards)
+            </button>
+          </div>
+          <div id="fake-data-status-note" class="sh-card-description" style="font-size:12.5px;">
+            Zero mock data active. Live device GPS, Open-Meteo weather, and Waka Kotahi NZTA alerts only.
+          </div>
+          <div class="control-row" style="gap:8px;">
+            <select id="sim-corridor-select" class="input-field" style="flex:1;">
+              <option value="CHCH-DANIELS" selected>1 Daniels Rd → Main North Rd, Chch</option>
+              <option value="WAIMATE-TOWN">Waimate (Queen St) → SH82 Studholme</option>
+              <option value="WAIMATE-SH82">SH82 Waimate → Waihao Downs → Kurow</option>
+              <option value="SH1-DESERT">SH1 Desert Road</option>
+            </select>
+            <button id="btn-sim-drive" class="btn btn-outline" disabled style="min-height:42px;">Sim Locked</button>
+          </div>
+        </div>
+
+        <!-- 5. Studio Credit -->
+        <div class="nz-lane-diagram">
+          <div class="control-row" style="justify-content:space-between;align-items:center;gap:10px;">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+              <img src="./codebynikko-logo.jpg" alt="codebynikko Logo" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid #353a47;flex-shrink:0;" />
               <div style="display:flex;flex-direction:column;min-width:0;">
-                <span class="hud-metric-label" style="color:var(--foreground);font-weight:600;">codebynikko</span>
-                <span class="nowrap" style="font-size:11.5px;color:var(--muted-foreground);">Aotearoa Road Intelligence · Waimate &amp; Christchurch</span>
+                <span style="font-size:15px;font-weight:700;color:#ffffff;">codebynikko</span>
+                <span class="nowrap" style="font-size:12.5px;color:#9ca3b3;">Aotearoa Road Intelligence</span>
               </div>
             </div>
             <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" class="btn btn-outline sh-btn-sm">
-              <span data-lucide="code" data-icon-class="rr-icon-sm"></span><span>Developer Page</span>
+              <span>Developer</span>
             </a>
           </div>
         </div>
@@ -244,308 +162,197 @@
     </div>
   </div>
 
+  <!-- MAIN APPLICATION SHELL -->
   <div class="app-shell">
-    <!-- TOP HEADER BAR -->
+    <!-- COMPACT SOLID TOP UTILITY BAR -->
     <header class="top-bar">
       <div class="brand-cluster">
-        <a href="../index.html" class="btn sh-btn-icon btn-ghost web-only-link" title="Back to Rim-Reaper-NZ Platform Home">
-          <span data-lucide="arrow-left"></span>
+        <a href="../index.html" class="top-icon-btn web-only-link" title="Back to Home">
+          <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img id="app-brand-logo" src="./logo.jpg" alt="Rim-Reaper-NZ Logo" class="brand-logo-img" />
+        <img id="app-brand-logo" src="./logo.jpg?v=3.3.0" alt="Rim-Reaper NZ Logo" class="brand-logo-img" />
         <div class="brand-title">Rim-Reaper NZ</div>
       </div>
 
-      <!-- Legacy compatibility channel targets (hidden by shadcn stylesheet) -->
-      <div class="band-matrix" aria-hidden="true">
-        <span id="band-CRATER" class="band-pill">CRATER</span>
-        <span id="band-BUMP" class="band-pill">BUMP</span>
-        <span id="band-RUT" class="band-pill">RUT</span>
-        <span id="band-SLIP" class="band-pill">SLIP</span>
-        <span id="band-BRIDGE" class="band-pill">BRIDGE</span>
-        <span id="band-WET" class="band-pill">WET</span>
-        <span id="band-GPS" class="band-pill">GPS</span>
-        <span id="band-NZTA" class="band-pill">NZTA</span>
-        <span id="freeze-lock-badge" class="band-pill">UNLOCKED</span>
-      </div>
+      <nav class="nav-tabs" role="tablist">
+        <button id="tab-radar" class="nav-tab active" role="tab" aria-selected="true" aria-controls="view-radar">
+          <span class="nav-tab-icon" data-lucide="navigation" data-icon-class="rr-icon-sm"></span>
+          <span class="nav-tab-label">Drive</span>
+        </button>
+        <button id="tab-review" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-review">
+          <span class="nav-tab-icon" data-lucide="list" data-icon-class="rr-icon-sm"></span>
+          <span class="nav-tab-label">Log</span>
+        </button>
+        <button id="tab-planner" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-planner">
+          <span class="nav-tab-icon" data-lucide="route" data-icon-class="rr-icon-sm"></span>
+          <span class="nav-tab-label">Route</span>
+        </button>
+        <button id="tab-council" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-council">
+          <span class="nav-tab-icon" data-lucide="file-text" data-icon-class="rr-icon-sm"></span>
+          <span class="nav-tab-label">Report</span>
+        </button>
+      </nav>
 
       <div class="top-controls">
-        <a id="btn-https-switch" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/web/" class="btn btn-amber sh-btn-sm" style="display:none;" title="Switch to HTTPS for Live Mobile GPS">HTTPS GPS</a>
-        <button id="btn-install-pwa" class="btn btn-primary sh-btn-sm" style="display:none;" title="Install Rim-Reaper-NZ to Phone Home Screen"><span data-lucide="download" data-icon-class="rr-icon-sm"></span><span class="btn-lbl">Install</span></button>
-        <nav class="nav-tabs" role="tablist">
-          <button id="tab-radar" class="nav-tab active" role="tab" aria-selected="true" aria-controls="view-radar">
-            <span class="nav-tab-icon" data-lucide="navigation" data-icon-class="rr-icon-sm"></span>
-            <span class="nav-tab-label">Drive</span>
-          </button>
-          <button id="tab-review" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-review">
-            <span class="nav-tab-icon" data-lucide="list" data-icon-class="rr-icon-sm"></span>
-            <span class="nav-tab-label">Log</span>
-          </button>
-          <button id="tab-planner" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-planner">
-            <span class="nav-tab-icon" data-lucide="route" data-icon-class="rr-icon-sm"></span>
-            <span class="nav-tab-label">Route</span>
-          </button>
-          <button id="tab-council" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-council">
-            <span class="nav-tab-icon" data-lucide="file-text" data-icon-class="rr-icon-sm"></span>
-            <span class="nav-tab-label">Report</span>
-          </button>
-        </nav>
-        <button id="btn-open-pair" class="pair-pill-btn" title="Pair Passenger Co-Pilot Phone via 6-Digit PIN Code">
-          <span id="pair-status-dot" class="pair-status-dot"></span>
-          <span id="top-pair-label">Pair PIN</span>
+        <a id="btn-https-switch" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/web/" class="btn btn-amber sh-btn-sm" style="display:none;">HTTPS</a>
+        <button id="btn-install-pwa" class="btn btn-primary sh-btn-sm" style="display:none;">Install</button>
+        <div class="hud-clock live-clock-target" aria-label="Live NZ Clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+        <button id="btn-open-settings" class="top-icon-btn" title="Settings">
+          <span data-lucide="settings" data-icon-class="rr-icon-sm"></span>
         </button>
-        <button id="btn-open-share" class="btn sh-btn-icon btn-outline" title="Share App via Offline QR Code"><span data-lucide="share-2"></span></button>
-        <button id="btn-open-settings" class="btn sh-btn-icon btn-outline" title="Open Settings, Sound &amp; Telemetry"><span data-lucide="settings"></span></button>
-        <div class="hud-clock live-clock-target" aria-label="Digital Clock">20<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
     </header>
 
-    <!-- MAIN STAGE: 4 MODES (1. DRIVE, 2. LOG, 3. ROUTE, 4. REPORT) -->
+    <!-- MAIN STAGE -->
     <main class="main-stage">
       <!-- ====================================================================
-           VIEW 1: DRIVE (Minimal 3-Zone HUD by default; Side Panels on >=1200px)
+           VIEW 1: CONCEPT 3 — CARPLAY COCKPIT MINIMAL (3 Clean Solid Zones)
            ==================================================================== -->
-      <section id="view-radar" class="view-panel active-view" aria-label="Driving Radar Mode">
-        <!-- Desktop Left Side Panel (>=1200px only) -->
-        <div class="panel-card radar-side-panel">
-          <div class="card-header">
-            <span class="card-title">NZ LEFT-LANE TELEMETRY</span>
-            <div class="speed-limit-disc" id="hud-speed-limit" title="Corridor Speed Limit">50</div>
-          </div>
+      <section id="view-radar" class="view-panel active-view" aria-label="CarPlay Cockpit Drive Mode">
+        <!-- ZONE 1: Top Solid Bar (Where to next? + Local Weather + Live NZTA Alert) -->
+        <div class="c3-top-card">
+          <div class="c3-bar-inner">
+            <div class="c3-top-row">
+              <button id="btn-open-dest-modal" type="button" class="c3-dest-pill" title="Set destination to announce potholes on your route">
+                <span class="c3-dest-icon" data-lucide="search"></span>
+                <span id="nav-dest-label" class="c3-dest-text">Where to next?</span>
+                <span id="nav-dest-eta" class="c3-dest-eta">SET</span>
+              </button>
 
-          <div class="telemetry-grid">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">GROUND SPEED (KM/H)</span>
-              <span class="hud-metric-value" id="hud-speed-val" style="color:var(--accent-green);font-size:26px;">0</span>
+              <button id="btn-weather-status" type="button" class="c3-weather-pill" title="Local weather &amp; road grip status">
+                <span id="weather-pill-icon" class="c3-weather-icon" data-lucide="cloud" data-icon-class="rr-icon-sm"></span>
+                <span id="weather-pill-text">Checking...</span>
+              </button>
             </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">COMPASS BEARING</span>
-              <span class="hud-metric-value" id="hud-heading-val">38° NE</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">WGS84 GPS FIX</span>
-              <span class="hud-metric-value" id="hud-coords-val" style="font-size:13px;">-43.4782, 172.6175</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Z-AXIS IMPULSE</span>
-              <span class="hud-metric-value" id="hud-gforce-val" style="font-size:15px;color:var(--accent-amber);">1.00 G</span>
-            </div>
-          </div>
 
-          <div class="nz-lane-diagram">
-            <div class="control-row" style="justify-content:space-between;">
-              <span class="hud-metric-label" style="color:var(--accent-green);">KEEP-LEFT NZ VECTOR</span>
-              <span id="hud-lane-vector" class="status-pill stat-fixed">NE-Bound Left-Hand Lane (LHL)</span>
-            </div>
-            <div class="carriageway-visual">
-              <div class="lane-half lane-left-nz">
-                <span>▲ NZ LEFT LANE (ACTIVE)</span>
-                <span style="font-size:9px;opacity:0.85;">Alerts Armed (±45° Cone)</span>
+            <button id="btn-show-road-alerts" type="button" class="c3-nzta-banner nzta-banner-clear" title="View live Waka Kotahi NZTA road hazard alerts">
+              <div class="c3-nzta-left">
+                <span data-lucide="alert-triangle" data-icon-class="rr-icon-sm"></span>
+                <span id="nzta-banner-text" class="c3-nzta-text">Connecting to live Waka Kotahi NZTA road alerts...</span>
               </div>
-              <div class="lane-centerline"></div>
-              <div class="lane-half lane-right-opposing">
-                <span>▼ OPPOSING LANE</span>
-                <span style="font-size:9px;">Auto-Filtered Out</span>
-              </div>
-            </div>
-            <div class="hud-metric-label" id="hud-divided-flag" style="color:var(--accent-cyan);">
-              SINGLE CARRIAGEWAY (±45° DIRECTIONAL FILTER ACTIVE)
-            </div>
-          </div>
-
-          <div class="hud-metric-box">
-            <span class="hud-metric-label">ACTIVE CORRIDOR &amp; RAMM STATION</span>
-            <span class="hud-metric-value" id="hud-road-badge" style="font-size:13px;color:var(--accent-cyan);">1 Daniels Rd, Redwood, Christchurch</span>
-            <span class="hud-metric-label" id="hud-council-badge" style="color:var(--accent-amber);margin-top:2px;">Christchurch City Council</span>
+              <span id="nzta-banner-action" class="c3-nzta-action">View</span>
+              <span id="road-alerts-count" style="display:none;">0</span>
+            </button>
           </div>
         </div>
 
-        <!-- Center Combined 3D Cockpit Driving HUD -->
-        <div class="radar-center-column">
-          <!-- COMBINED 3D COCKPIT STREET MAP & HEADS-UP RADAR -->
+        <!-- ZONE 2: Middle Unobstructed Live 3D/2D Road Map -->
+        <div class="c3-map-zone">
           <div id="radar-display-split" class="radar-scope-wrapper mode-3d-cockpit">
-            <!-- 3D Perspective Map Stage -->
             <div id="radar-3d-stage" class="radar-3d-stage">
-              <div id="radar-live-map" class="leaflet-hud-map" aria-label="Live NZ Pothole Road Map"></div>
+              <div id="radar-live-map" class="leaflet-hud-map" aria-label="Live New Zealand Road Map"></div>
             </div>
-
-            <!-- Horizon Sky Gradient (Creates genuine 3D atmospheric driving horizon) -->
-            <div class="cockpit-horizon-sky"></div>
-
-            <!-- Transparent Heads-Up Radar Overlay Canvas -->
             <div id="radar-canvas-pane" class="radar-canvas-pane">
               <canvas id="radar-canvas"></canvas>
             </div>
-
-            <!-- Animated Main Display Boot-Up Scanline Overlay -->
             <div id="cockpit-boot-scanline" class="cockpit-boot-scanline" aria-hidden="true"></div>
+          </div>
 
-            <!-- FLOATING HUD LAYER (Navman / Google Maps Layout) -->
-            <div class="hud-floating-layer">
-              <!-- Top Navman / Google Maps Turn & Destination Banner -->
-              <div class="hud-top-bar">
-                <div id="geiger-banner" class="geiger-alert-banner floating-hud-card navman-top-banner">
-                  <div class="navman-top-row">
-                    <div class="navman-direction-icon" aria-hidden="true">
-                      <span data-lucide="navigation" data-icon-class="rr-icon-lg"></span>
-                    </div>
+          <!-- Contextual Approaching Pothole Warning Pill (ONLY visible when pothole < 350m ahead) -->
+          <div id="geiger-banner" class="cockpit-hazard-toast" role="alert">
+            <span id="geiger-zone-title" class="cockpit-hazard-toast-title">POTHOLE AHEAD</span>
+            <span id="geiger-distance-readout" class="cockpit-hazard-toast-dist">CLEAR</span>
+          </div>
 
-                    <div class="navman-road-col">
-                      <div class="navman-road-line">
-                        <span id="map-loc-text" class="navman-road-name" style="cursor:pointer;" title="Tap to Lock Real GPS">1 Daniels Rd, Christchurch</span>
-                        <span id="minimal-heading-pill" class="navman-heading-pill">38° NE</span>
-                      </div>
-                      <div id="lane-guidance-instruction" class="navman-instruction">
-                        Keep left · Road clear
-                      </div>
-                    </div>
+          <!-- Only 2 Non-Overlapping Solid Map Controls (Top-Right) -->
+          <div class="c3-map-fabs">
+            <button id="btn-locate-me" type="button" class="c3-map-fab" title="Recenter GPS">
+              <span data-lucide="locate-fixed"></span>
+            </button>
+            <button id="btn-cycle-view" type="button" class="c3-map-fab" title="Switch 3D / 2D View">
+              <span data-lucide="navigation"></span>
+            </button>
+          </div>
 
-                    <div class="navman-right-col">
-                      <span id="geiger-distance-readout" class="geiger-distance-readout navman-dist-badge">CLEAR</span>
-                    </div>
-                  </div>
+          <!-- Compact Startup Voice/Feed Status Toast (Auto-fades once ready) -->
+          <div id="startup-voice-banner" class="startup-voice-banner" role="status" aria-live="polite">
+            <div class="startup-voice-row">
+              <span id="startup-voice-text" class="startup-voice-text">System updating...</span>
+            </div>
+            <div class="startup-voice-track">
+              <div id="startup-voice-progress" class="startup-voice-progress"></div>
+            </div>
+          </div>
 
-                  <!-- "Where to next?" Quick Destination Bar -->
-                  <button id="btn-open-dest-modal" type="button" class="navman-dest-bar" title="Choose your next destination to announce potholes on the way">
-                    <span data-lucide="map-pin" data-icon-class="rr-icon-sm"></span>
-                    <span id="nav-dest-label" class="navman-dest-text">Where to next? Tap to set destination</span>
-                    <span id="nav-dest-eta" class="navman-dest-cta">SET</span>
-                  </button>
+          <!-- 4-Second Pass-By Verification Banner -->
+          <div id="passby-banner" class="passby-banner">
+            <span id="passby-label" class="nowrap" style="font-size:14px;font-weight:700;color:#ffffff;">
+              Passing logged pothole — still there or fixed?
+            </span>
+            <div class="control-row">
+              <button id="btn-passby-still" class="btn btn-amber sh-btn-sm">Still There</button>
+              <button id="btn-passby-fixed" class="btn btn-success sh-btn-sm">Fixed</button>
+            </div>
+          </div>
 
-                  <!-- Engine Compatibility Elements -->
-                  <div class="engine-hidden-meta" aria-hidden="true" style="display:none !important;">
-                    <span id="lane-guidance-badge">LANE CLEAR</span>
-                    <span id="geiger-zone-title">POTHOLE SCANNER ACTIVE</span>
-                    <span id="geiger-detail-line">Scanning NZ Left-Hand Lane</span>
-                    <span id="hud-accuracy-val">±4.1m</span>
-                    <div id="lane-guidance-bar"></div>
-                    <div id="lane-guidance-matrix">
-                      <div id="lane-unit-left" class="lane-unit lane-left-active"></div>
-                      <div id="lane-unit-center" class="lane-unit lane-center"></div>
-                      <div id="lane-unit-opposing" class="lane-unit lane-opposing"></div>
-                    </div>
-                    <span id="lane-tactical-advisory">KEEP LEFT</span>
-                    <span id="lane-guidance-track-pill">LEFT WHEELTRACK</span>
-                    <div id="lane-guidance-detail"></div>
-                    <div id="map-device-location-bar"><span id="map-loc-dot"></span></div>
-                    <div class="geiger-bars">
-                      <div id="geiger-seg-1"></div><div id="geiger-seg-2"></div><div id="geiger-seg-3"></div>
-                      <div id="geiger-seg-4"></div><div id="geiger-seg-5"></div><div id="geiger-seg-6"></div>
-                      <div id="geiger-seg-7"></div><div id="geiger-seg-8"></div><div id="geiger-seg-9"></div>
-                      <div id="geiger-seg-10"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Startup Status Strip, Road Alerts Button & Live NZ Road Sign Chip -->
-              <div class="hud-alert-strip">
-                <div id="startup-voice-banner" class="startup-voice-banner" role="status" aria-live="polite">
-                  <div class="startup-voice-row">
-                    <span id="startup-voice-text" class="startup-voice-text">System updating...</span>
-                  </div>
-                  <div class="startup-voice-track">
-                    <div id="startup-voice-progress" class="startup-voice-progress"></div>
-                  </div>
-                </div>
-
-                <div class="hud-alert-chips-row">
-                  <button id="btn-show-road-alerts" type="button" class="btn-road-alerts-hud" style="display:none;" title="Show Detected Road Alerts, Roadworks &amp; Road Signs">
-                    <span data-lucide="alert-triangle" data-icon-class="rr-icon-sm"></span>
-                    <span>Road Alerts</span>
-                    <span id="road-alerts-count" class="road-alerts-badge">0</span>
-                  </button>
-
-                  <div id="hud-road-sign-chip" class="hud-road-sign-chip" role="status" aria-live="polite">
-                    <span id="hud-road-sign-icon" class="hud-road-sign-icon">50</span>
-                    <span id="hud-road-sign-text" class="hud-road-sign-text">50 km/h Zone</span>
-                    <span id="hud-road-sign-dist" class="hud-road-sign-dist">150m</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Right-Side Circular Google Maps Controls -->
-              <div class="map-corner-controls navman-fab-stack">
-                <button id="btn-locate-me" class="btn map-corner-btn navman-fab" title="Recenter GPS"><span data-lucide="locate-fixed"></span></button>
-                <button id="btn-hud-voice-mode" class="btn map-corner-btn navman-fab voice-on" title="Voice + Chimes Mode"><span data-lucide="mic"></span></button>
-                <button id="btn-camera-hud" class="btn map-corner-btn navman-fab" title="Snap Pothole Photo"><span data-lucide="camera"></span></button>
-                <button id="btn-cycle-view" class="btn map-corner-btn navman-fab" title="3D / 2D View"><span data-lucide="navigation"></span></button>
-                <button id="btn-map-layer" class="btn map-corner-btn navman-fab" title="Map Style"><span data-lucide="layers"></span></button>
-              </div>
-
-              <!-- 4-Second Pass-By Verification Banner -->
-              <div id="passby-banner" class="passby-banner">
-                <span id="passby-label" class="nowrap" style="font-size:13px;font-weight:700;color:var(--foreground);">
-                  Passing logged hazard: still there or fixed?
-                </span>
-                <div class="control-row">
-                  <button id="btn-passby-still" class="btn btn-amber sh-btn-sm">Still There</button>
-                  <button id="btn-passby-fixed" class="btn btn-success sh-btn-sm">Fixed</button>
-                </div>
-              </div>
-
-              <!-- Bottom-Left Google Maps / Navman Speedometer & Speed Limit Sign -->
-              <div class="navman-bottom-meta">
-                <div class="navman-speed-widget">
-                  <div class="speed-limit-disc navman-limit-disc" id="nav-hud-speed-limit" title="Speed Limit">50</div>
-                  <div id="minimal-speed-pill" class="navman-speed-pill">
-                    <span id="min-speed-num" class="navman-speed-num">0</span>
-                    <span class="navman-speed-unit">km/h</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Bottom 3-Color Pothole Severity Logger (Yellow / Orange / Red) -->
-              <div class="severity-dock floating-action-dock" role="group" aria-label="Log Pothole Severity">
-                <button id="btn-log-yellow" type="button" class="sev-drive-btn sev-btn-yellow" title="Log Minor Pothole / Ding">
-                  <span class="sev-btn-title">MINOR</span>
-                  <span class="sev-btn-sub">Yellow · Small</span>
-                </button>
-                <button id="btn-log-bump" type="button" class="sev-drive-btn sev-btn-orange" title="Log Moderate Pothole / Bump">
-                  <span class="sev-btn-title">BUMP</span>
-                  <span class="sev-btn-sub">Orange · Medium</span>
-                </button>
-                <button id="btn-log-rim" type="button" class="sev-drive-btn sev-btn-red" title="Log Severe Rim Bender Crater">
-                  <span id="btn-giant-title" class="sev-btn-title">SEVERE</span>
-                  <span id="btn-giant-sub" class="sev-btn-sub">Red · Worst</span>
-                </button>
-              </div>
+          <!-- Hidden non-visual engine targets (strictly zero visible duplicates) -->
+          <div aria-hidden="true" style="display:none !important;">
+            <span id="geiger-detail-line"></span>
+            <span id="lane-guidance-instruction"></span>
+            <span id="lane-guidance-badge"></span>
+            <span id="lane-tactical-advisory"></span>
+            <span id="lane-guidance-track-pill"></span>
+            <div id="lane-guidance-bar"></div>
+            <div id="lane-guidance-detail"></div>
+            <div id="lane-unit-left"></div>
+            <div id="lane-unit-center"></div>
+            <div id="lane-unit-opposing"></div>
+            <div id="hud-road-sign-chip">
+              <span id="hud-road-sign-icon"></span>
+              <span id="hud-road-sign-text"></span>
+              <span id="hud-road-sign-dist"></span>
             </div>
           </div>
         </div>
 
-        <!-- Desktop Right Side Panel (>=1200px only) -->
-        <div class="panel-card radar-side-panel">
-          <div class="card-header">
-            <span class="card-title">APPROACHING CORRIDOR FEED</span>
-          </div>
+        <!-- ZONE 3: Bottom Solid CarPlay Dock (SINGLE Speedometer + Quick Icons + 3 Pothole Buttons) -->
+        <div class="c3-bottom-dock">
+          <div class="c3-bar-inner">
+            <div class="c3-dock-upper">
+              <!-- STRICTLY ONE SPEEDOMETER & ONE NZ SPEED LIMIT SIGN -->
+              <div class="c3-speed-group">
+                <div id="minimal-speed-pill" class="c3-speed-readout">
+                  <span id="min-speed-num" class="c3-speed-num">0</span>
+                  <span class="c3-speed-unit">km/h</span>
+                </div>
+                <div id="nav-hud-speed-limit" class="c3-nz-limit" title="NZ Speed Limit">50</div>
+                <div class="c3-road-meta">
+                  <span id="map-loc-text" class="c3-road-name">1 Daniels Rd, Christchurch</span>
+                  <span id="minimal-heading-pill" class="c3-road-sub">38° NE · Left-Lane Radar</span>
+                </div>
+              </div>
 
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width:24%;">SEVERITY</th>
-                  <th style="width:32%;">CORRIDOR</th>
-                  <th style="width:18%;">TRACK</th>
-                  <th style="width:13%;">DIST</th>
-                  <th style="width:13%;">CONF</th>
-                </tr>
-              </thead>
-              <tbody id="approaching-tbody"></tbody>
-            </table>
-          </div>
+              <!-- 3 Clean Quick Action Tiles -->
+              <div class="c3-quick-actions">
+                <button id="btn-hud-voice-mode" type="button" class="c3-action-tile voice-on" title="Voice &amp; Chimes Mode">
+                  <span data-lucide="volume-2"></span>
+                </button>
+                <button id="btn-open-pair" type="button" class="c3-action-tile copilot-tile" title="Passenger Co-Pilot 6-Digit PIN">
+                  <span id="pair-status-dot" class="c3-pair-dot"></span>
+                  <span data-lucide="key-round"></span>
+                  <span id="top-pair-label" style="display:none;">Pair PIN</span>
+                </button>
+                <button id="btn-camera-hud" type="button" class="c3-action-tile" title="Snap Pothole Photo">
+                  <span data-lucide="camera"></span>
+                </button>
+              </div>
+            </div>
 
-          <div class="telemetry-grid" style="grid-template-columns:repeat(3,1fr);">
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Km Scanned</span>
-              <span id="stat-km" class="hud-metric-value" style="font-size:14px;">0.0 km</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Active Logs</span>
-              <span id="stat-logged" class="hud-metric-value" style="font-size:14px;">0</span>
-            </div>
-            <div class="hud-metric-box">
-              <span class="hud-metric-label">Fixed</span>
-              <span id="stat-fixed" class="hud-metric-value" style="font-size:14px;">0</span>
+            <!-- 3 Oversized High-Contrast Pothole Logging Buttons (Yellow / Orange / Red) -->
+            <div class="c3-hazard-grid" role="group" aria-label="Log Pothole Severity">
+              <button id="btn-log-yellow" type="button" class="c3-sev-btn c3-sev-yellow" title="Log Minor Pothole">
+                <span data-lucide="alert-triangle"></span>
+                <span class="c3-sev-title">Minor</span>
+              </button>
+              <button id="btn-log-bump" type="button" class="c3-sev-btn c3-sev-orange" title="Log Moderate Bump">
+                <span data-lucide="waves"></span>
+                <span class="c3-sev-title">Bump</span>
+              </button>
+              <button id="btn-log-rim" type="button" class="c3-sev-btn c3-sev-red" title="Log Severe Rim Bender">
+                <span data-lucide="octagon-alert"></span>
+                <span id="btn-giant-title" class="c3-sev-title">Severe</span>
+                <span id="btn-giant-sub" style="display:none;"></span>
+              </button>
             </div>
           </div>
         </div>
@@ -554,39 +361,36 @@
       <!-- ====================================================================
            VIEW 2: LOG (Interactive NZ Map, SLA Table, Photo Sizing & Manual Entry)
            ==================================================================== -->
-      <section id="view-review" class="view-panel" aria-label="Review and Manual Input Mode">
-        <!-- Mobile 100dvh Sub-Tab Switcher (<1200px) -->
+      <section id="view-review" class="view-panel" aria-label="Logged Hazards">
         <div class="mobile-subtabs" role="tablist">
-          <button type="button" class="mobile-subtab-btn active" data-subview-group="review" data-subview-target="review-card-map">Map &amp; SLA Logs</button>
-          <button type="button" class="mobile-subtab-btn" data-subview-group="review" data-subview-target="review-card-entry">Add Entry / Camera</button>
+          <button type="button" class="mobile-subtab-btn active" data-subview-group="review" data-subview-target="review-card-map">Map &amp; Logs</button>
+          <button type="button" class="mobile-subtab-btn" data-subview-group="review" data-subview-target="review-card-entry">Manual Entry</button>
         </div>
 
         <div id="review-card-map" class="panel-card" data-subview-card="review">
           <div class="card-header">
-            <span class="card-title">NZ Hazard Map &amp; Council SLA Tracker</span>
-            <select id="review-filter-select" class="input-field" style="width:185px;">
-              <option value="ALL">Filter: All NZ Hazards</option>
-              <option value="SH">Waka Kotahi State Highways</option>
-              <option value="LOCAL">67 Local Councils Only</option>
-              <option value="RIM">Rim Benders Only</option>
+            <span class="card-title">Logged Hazards &amp; Council SLA</span>
+            <select id="review-filter-select" class="input-field" style="width:190px;">
+              <option value="ALL">All Logged Hazards</option>
+              <option value="SH">State Highways (NZTA)</option>
+              <option value="LOCAL">Local Councils</option>
+              <option value="RIM">Severe Only</option>
               <option value="UNREPORTED">Unreported Only</option>
             </select>
           </div>
-
           <div id="review-nz-map" class="secondary-leaflet-map" aria-label="New Zealand Hazard Review Map"></div>
-
           <div class="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th style="width:11%;cursor:pointer;" data-sort="id" title="Sort by Hazard ID">ID</th>
-                  <th style="width:12%;cursor:pointer;" data-sort="severity" title="Sort by Severity">Severity</th>
-                  <th style="width:20%;cursor:pointer;" data-sort="roadName" title="Sort by Corridor">Road / SH</th>
-                  <th style="width:18%;cursor:pointer;" data-sort="laneSide" title="Sort by Lane">NZ Left Lane</th>
-                  <th style="width:13%;cursor:pointer;" data-sort="rammRef" title="Sort by RAMM">RAMM</th>
-                  <th style="width:14%;cursor:pointer;" data-sort="authorityName" title="Sort by Authority">Authority</th>
-                  <th style="width:12%;cursor:pointer;" data-sort="status" title="Sort by Status">SLA Status</th>
-                  <th style="width:14%;">Action</th>
+                  <th data-sort="id">ID</th>
+                  <th data-sort="severity">Severity</th>
+                  <th data-sort="roadName">Road / SH</th>
+                  <th data-sort="laneSide">Lane</th>
+                  <th data-sort="rammRef">RAMM</th>
+                  <th data-sort="authorityName">Authority</th>
+                  <th data-sort="status">Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="review-table-body"></tbody>
@@ -596,168 +400,156 @@
 
         <div id="review-card-entry" class="panel-card mobile-subcard-hidden" data-subview-card="review">
           <div class="card-header">
-            <span class="card-title">Camera Evidence &amp; Manual Entry</span>
+            <span class="card-title">Photo Evidence &amp; Manual Entry</span>
             <div class="control-row">
-              <button id="btn-camera-review" class="btn btn-outline sh-btn-sm" title="Capture Before-Repair Pothole Photo"><span data-lucide="camera" data-icon-class="rr-icon-sm"></span>Before</button>
-              <button id="btn-camera-after" class="btn btn-success sh-btn-sm" title="Capture Post-Repair After Photo"><span data-lucide="check-circle" data-icon-class="rr-icon-sm"></span>After</button>
+              <button id="btn-camera-review" class="btn btn-outline sh-btn-sm">Before</button>
+              <button id="btn-camera-after" class="btn btn-success sh-btn-sm">After</button>
             </div>
           </div>
 
-          <div id="review-photo-box" style="display:none;align-items:center;gap:10px;background:var(--background);padding:8px;border-radius:var(--radius);border:1px solid var(--border);">
+          <div id="review-photo-box" style="display:none;align-items:center;gap:10px;background:#10131b;padding:10px;border-radius:10px;border:1px solid #2e3340;">
             <div style="display:flex;align-items:center;gap:6px;">
-              <img id="review-photo-preview" src="" alt="Before Repair Evidence" style="width:76px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--border);" />
-              <div style="font-size:11px;color:var(--muted-foreground);">
-                Before<br>Defect
-              </div>
+              <img id="review-photo-preview" src="" alt="Before Repair" style="width:76px;height:56px;object-fit:cover;border-radius:6px;" />
+              <div style="font-size:12px;color:#9ca3b3;">Before</div>
             </div>
-            <div id="review-after-photo-wrap" style="display:none;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--border);">
-              <img id="review-after-photo-preview" src="" alt="After Repair Verification" style="width:76px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--status-success-border);" />
-              <div style="font-size:11px;color:#6ee7b7;">
-                After<br>Repaired
-              </div>
+            <div id="review-after-photo-wrap" style="display:none;align-items:center;gap:6px;padding-left:10px;border-left:1px solid #2e3340;">
+              <img id="review-after-photo-preview" src="" alt="After Repair" style="width:76px;height:56px;object-fit:cover;border-radius:6px;" />
+              <div style="font-size:12px;color:#4edea3;">After</div>
             </div>
           </div>
 
           <div class="nz-lane-diagram">
-            <span class="hud-metric-label">Photo Reference Scale Estimator</span>
+            <span class="hud-metric-label">Photo Scale Estimator</span>
             <div class="control-row">
               <select id="scale-ref-type" class="input-field">
-                <option value="100">NZ White Edge Line Width (100 mm)</option>
-                <option value="26.5">NZ $2 Coin Diameter (26.5 mm)</option>
-                <option value="300">Size 10 Work Boot Length (300 mm)</option>
-                <option value="215">215mm Car Tyre Tread Width</option>
+                <option value="100">NZ Edge Line (100 mm)</option>
+                <option value="26.5">NZ $2 Coin (26.5 mm)</option>
+                <option value="300">Work Boot (300 mm)</option>
+                <option value="215">Car Tyre Width (215 mm)</option>
               </select>
-              <input id="scale-multiplier" type="number" step="0.5" placeholder="6.0" class="input-field" style="width:88px;" title="Crater width as multiple of reference object" />
+              <input id="scale-multiplier" type="number" step="0.5" placeholder="6.0" class="input-field" style="width:88px;" />
               <button id="btn-calc-scale" class="btn btn-outline">Estimate</button>
             </div>
           </div>
 
           <div class="telemetry-grid">
             <div>
-              <label class="hud-metric-label">Road Name or State Highway</label>
+              <label class="hud-metric-label">Road Name / SH</label>
               <input id="man-road" class="input-field" placeholder="e.g. SH82 Waimate or Daniels Rd" />
             </div>
             <div>
-              <label class="hud-metric-label">Travel Heading (0°–360°)</label>
+              <label class="hud-metric-label">Heading (0°–360°)</label>
               <input id="man-heading" type="number" class="input-field" placeholder="0" />
             </div>
             <div>
-              <label class="hud-metric-label">Latitude (Click Map or Type)</label>
+              <label class="hud-metric-label">Latitude</label>
               <input id="man-lat" type="number" step="0.0001" class="input-field" placeholder="-43.4782" />
             </div>
             <div>
-              <label class="hud-metric-label">Longitude (Click Map or Type)</label>
+              <label class="hud-metric-label">Longitude</label>
               <input id="man-lon" type="number" step="0.0001" class="input-field" placeholder="172.6175" />
             </div>
             <div>
               <label class="hud-metric-label">Severity</label>
               <select id="man-severity" class="input-field">
-                <option value="Rim Bender">Rim Bender (Critical)</option>
+                <option value="Rim Bender">Severe (Rim Bender)</option>
                 <option value="Bump">Bump (Moderate)</option>
-                <option value="Ding">Ding (Minor Seal Defect)</option>
+                <option value="Ding">Minor (Yellow)</option>
               </select>
             </div>
             <div>
-              <label class="hud-metric-label">Hazard Category</label>
+              <label class="hud-metric-label">Category</label>
               <select id="man-type" class="input-field">
                 <option value="Pothole">Pothole Crater</option>
-                <option value="Slip / Washout / Dropout">Slip / Washout / Dropout</option>
-                <option value="Cycleway / Shoulder">Cycleway / Shoulder Hazard</option>
-                <option value="One-Lane Bridge Defect">One-Lane Bridge / Cattle Stop</option>
+                <option value="Slip / Washout / Dropout">Slip / Washout</option>
+                <option value="Cycleway / Shoulder">Shoulder Hazard</option>
+                <option value="One-Lane Bridge Defect">Bridge Deck</option>
               </select>
             </div>
             <div>
-              <label class="hud-metric-label">Estimated Diameter (cm)</label>
+              <label class="hud-metric-label">Diameter (cm)</label>
               <input id="man-diam" type="number" class="input-field" placeholder="50" />
             </div>
             <div>
-              <label class="hud-metric-label">Estimated Depth (cm)</label>
+              <label class="hud-metric-label">Depth (cm)</label>
               <input id="man-depth" type="number" class="input-field" placeholder="10" />
             </div>
           </div>
 
           <div>
-            <label class="hud-metric-label">Defect Description &amp; Landmark Notes</label>
-            <input id="man-notes" class="input-field" placeholder="Describe lane position, landmarks, or water hazard..." />
+            <label class="hud-metric-label">Landmark Notes</label>
+            <input id="man-notes" class="input-field" placeholder="Lane position, landmark, or water hazard..." />
           </div>
 
-          <button id="btn-manual-save" class="btn btn-primary" style="height:40px;">
-            Save Hazard &amp; Resolve NZ Council / RAMM
+          <button id="btn-manual-save" class="btn btn-primary" style="min-height:46px;font-size:15px;">
+            Save Hazard &amp; Resolve Council / NZTA
           </button>
         </div>
       </section>
 
       <!-- ====================================================================
-           VIEW 3: ROUTE (Trip Corridor Scanner & Dashcam .SRT Exporter)
+           VIEW 3: ROUTE (Trip Planner -> Drive Mode)
            ==================================================================== -->
-      <section id="view-planner" class="view-panel" aria-label="Trip Corridor Scanner">
+      <section id="view-planner" class="view-panel" aria-label="Trip Planner">
         <div class="panel-card">
           <div class="card-header">
-            <span class="card-title">NZ TRIP CORRIDOR SCANNER</span>
+            <span class="card-title">NZ Route Planner</span>
           </div>
-
           <div>
-            <label class="hud-metric-label">ORIGIN TOWN / CITY (GAZETTEER)</label>
+            <label class="hud-metric-label">Origin</label>
             <select id="trip-origin-select" class="input-field"></select>
           </div>
-
           <div>
-            <label class="hud-metric-label">DESTINATION TOWN / CITY (GAZETTEER)</label>
+            <label class="hud-metric-label">Destination</label>
             <select id="trip-dest-select" class="input-field"></select>
           </div>
-
           <div class="control-row" style="flex-wrap:wrap;gap:8px;">
-            <button id="btn-start-journey-drive" class="btn btn-primary" style="flex:1;min-height:44px;">
-              <span data-lucide="navigation"></span><span>Start Journey in Drive Mode</span>
+            <button id="btn-start-journey-drive" class="btn btn-primary" style="flex:1;min-height:46px;font-size:15px;">
+              <span data-lucide="navigation"></span><span>Start in Drive Mode</span>
             </button>
-            <button id="btn-scan-corridor" class="btn btn-outline" style="min-height:44px;">
-              <span data-lucide="route"></span><span>Preview Route</span>
+            <button id="btn-scan-corridor" class="btn btn-outline" style="min-height:46px;">
+              <span>Preview Route</span>
             </button>
           </div>
-
           <div class="telemetry-grid">
             <div class="hud-metric-box">
-              <span class="hud-metric-label">Corridor Vector</span>
-              <span id="trip-summary-dist" class="hud-metric-value" style="font-size:15px;">—</span>
+              <span class="hud-metric-label">Distance</span>
+              <span id="trip-summary-dist" class="hud-metric-value" style="font-size:16px;">—</span>
             </div>
             <div class="hud-metric-box">
-              <span class="hud-metric-label">Total Hazards</span>
-              <span id="trip-summary-total" class="hud-metric-value" style="font-size:15px;">0 Hazards</span>
+              <span class="hud-metric-label">Logged Hazards</span>
+              <span id="trip-summary-total" class="hud-metric-value" style="font-size:16px;">0</span>
             </div>
             <div class="hud-metric-box">
-              <span class="hud-metric-label">Critical Craters</span>
-              <span id="trip-summary-rim" class="hud-metric-value" style="font-size:15px;">0 Rim Benders</span>
+              <span class="hud-metric-label">Severe</span>
+              <span id="trip-summary-rim" class="hud-metric-value" style="font-size:16px;">0</span>
             </div>
             <div class="hud-metric-box">
-              <span class="hud-metric-label">Slips / Washouts</span>
-              <span id="trip-summary-slips" class="hud-metric-value" style="font-size:15px;">0 Slips</span>
+              <span class="hud-metric-label">Slips</span>
+              <span id="trip-summary-slips" class="hud-metric-value" style="font-size:16px;">0</span>
             </div>
           </div>
-
-          <div class="nz-lane-diagram">
-            <span class="hud-metric-label">Dashcam Clip Subtitle Overlay (.SRT)</span>
-            <button id="btn-export-srt" class="btn btn-outline"><span data-lucide="download" data-icon-class="rr-icon-sm"></span><span>Export Dashcam .SRT</span></button>
-          </div>
+          <button id="btn-export-srt" class="btn btn-outline" style="min-height:42px;">
+            <span data-lucide="download" data-icon-class="rr-icon-sm"></span><span>Export Dashcam .SRT</span>
+          </button>
         </div>
 
         <div class="panel-card">
           <div class="card-header">
-            <span class="card-title">TRIP ROUTE CORRIDOR MAP &amp; HAZARD LIST</span>
+            <span class="card-title">Corridor Route Map</span>
           </div>
-
-          <div id="planner-nz-map" class="secondary-leaflet-map" aria-label="New Zealand Trip Corridor Map"></div>
-
+          <div id="planner-nz-map" class="secondary-leaflet-map" aria-label="Route Corridor Map"></div>
           <div class="table-scroll">
             <table>
               <thead>
                 <tr>
-                  <th style="width:13%;">ID</th>
-                  <th style="width:14%;">SEVERITY</th>
-                  <th style="width:16%;">CATEGORY</th>
-                  <th style="width:23%;">CORRIDOR</th>
-                  <th style="width:16%;">NZ LANE SIDE</th>
-                  <th style="width:10%;">RAMM</th>
-                  <th style="width:8%;">WEATHER</th>
+                  <th>ID</th>
+                  <th>Severity</th>
+                  <th>Category</th>
+                  <th>Road</th>
+                  <th>Lane</th>
+                  <th>RAMM</th>
+                  <th>Wet</th>
                 </tr>
               </thead>
               <tbody id="trip-corridor-tbody"></tbody>
@@ -767,10 +559,9 @@
       </section>
 
       <!-- ====================================================================
-           VIEW 4: REPORT (Council/NZTA Email, Claim, OIA, Share & Export Menu)
+           VIEW 4: REPORT (Council & NZTA Dossiers)
            ==================================================================== -->
-      <section id="view-council" class="view-panel" aria-label="NZ Council and NZTA Export Suite">
-        <!-- Mobile 100dvh Sub-Tab Switcher (<1200px) -->
+      <section id="view-council" class="view-panel" aria-label="Council &amp; NZTA Reports">
         <div class="mobile-subtabs" role="tablist">
           <button type="button" class="mobile-subtab-btn active" data-subview-group="council" data-subview-target="council-card-doc">Dossier</button>
           <button type="button" class="mobile-subtab-btn" data-subview-group="council" data-subview-target="council-card-qr">QR Share</button>
@@ -779,7 +570,7 @@
 
         <div id="council-card-doc" class="panel-card" data-subview-card="council">
           <div class="card-header" style="flex-wrap:wrap;">
-            <span class="card-title">Council, NZTA, Claim &amp; OIA Dossiers</span>
+            <span class="card-title">Council &amp; Waka Kotahi Reports</span>
             <div class="segmented-control">
               <button class="btn sh-btn-sm btn-doc-mode active" data-mode="email">Email</button>
               <button class="btn sh-btn-sm btn-doc-mode" data-mode="claim">Claim</button>
@@ -790,10 +581,10 @@
 
           <pre id="council-export-preview" class="export-preview"></pre>
 
-          <div class="control-row" style="justify-content:space-between;flex-wrap:wrap;">
-            <div class="control-row">
-              <button id="btn-native-share" class="btn btn-outline"><span data-lucide="copy" data-icon-class="rr-icon-sm"></span><span>Share / Copy</span></button>
-              <button id="btn-send-mailto" class="btn btn-primary"><span data-lucide="mail" data-icon-class="rr-icon-sm"></span><span>Email Council</span></button>
+          <div class="control-row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div class="control-row" style="gap:8px;">
+              <button id="btn-native-share" class="btn btn-outline">Copy / Share</button>
+              <button id="btn-send-mailto" class="btn btn-primary">Email Council</button>
             </div>
             <details class="export-dropdown">
               <summary class="btn btn-secondary">Export Data</summary>
@@ -810,15 +601,14 @@
           </div>
         </div>
 
-        <!-- Dedicated Offline QR Code Share Card -->
         <div id="council-card-qr" class="panel-card qr-share-card mobile-subcard-hidden" data-subview-card="council">
           <div class="card-header" style="flex-wrap:wrap;">
-            <span class="card-title">Share Rim-Reaper NZ (Offline QR)</span>
+            <span class="card-title">Share via Offline QR</span>
             <div class="segmented-control" id="qr-target-tabs">
               <button class="btn sh-btn-sm btn-qr-target active" data-target="pwa">Web App</button>
               <button class="btn sh-btn-sm btn-qr-target" data-target="remote">Co-Pilot</button>
               <button class="btn sh-btn-sm btn-qr-target" data-target="p2p">P2P Hazard</button>
-              <button class="btn sh-btn-sm btn-qr-target" data-target="lan">Local WiFi</button>
+              <button class="btn sh-btn-sm btn-qr-target" data-target="lan">WiFi</button>
               <button class="btn sh-btn-sm btn-qr-target" data-target="landing">Home</button>
             </div>
           </div>
@@ -840,13 +630,13 @@
             <table>
               <thead>
                 <tr>
-                  <th style="width:8%;">Rank</th>
-                  <th style="width:30%;">Authority</th>
-                  <th style="width:22%;">Contractor</th>
-                  <th style="width:10%;">Open</th>
-                  <th style="width:10%;">Crit</th>
-                  <th style="width:10%;">Fixed</th>
-                  <th style="width:10%;">SLA</th>
+                  <th>Rank</th>
+                  <th>Authority</th>
+                  <th>Contractor</th>
+                  <th>Open</th>
+                  <th>Crit</th>
+                  <th>Fixed</th>
+                  <th>SLA</th>
                 </tr>
               </thead>
               <tbody id="league-table-body"></tbody>
@@ -855,37 +645,117 @@
         </div>
       </section>
     </main>
-
-    <!-- FOOTER STATUS & KEYBOARD NAVIGATION BAR -->
-    <footer class="footer-bar">
-      <div id="footer-status-msg" class="nowrap">
-        Ready · Offline PWA · 67 NZ Councils + Waka Kotahi NZTA RAMM · Real Sensors Only
-      </div>
-      <div class="kbd-hint">
-        <span><kbd>←</kbd><kbd>→</kbd> View</span>
-        <span><kbd>↑</kbd> Drive</span>
-        <span><kbd>↓</kbd> Corridor</span>
-        <span><kbd>Space</kbd> Pause</span>
-        <span><kbd>1</kbd>-<kbd>9</kbd> Timer</span>
-        <span><kbd>0</kbd> Freeze</span>
-        <span><kbd>A</kbd> <a rel="noopener noreferrer" href="./admin.html" target="_blank" style="color:var(--foreground);text-decoration:none;">Ops Admin</a></span>
-        <span><kbd>R</kbd> <a rel="noopener noreferrer" href="./remote.html" target="_blank" style="color:var(--foreground);text-decoration:none;">Co-Pilot</a></span>
-        <span style="display:inline-flex;align-items:center;gap:5px;">
-          <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" style="display:inline-flex;align-items:center;gap:5px;color:var(--foreground);text-decoration:none;font-weight:500;">
-            <img src="./codebynikko-logo.jpg" alt="codebynikko" style="width:16px;height:16px;border-radius:4px;object-fit:cover;border:1px solid var(--border);" />
-            codebynikko
-          </a>
-        </span>
-      </div>
-    </footer>
   </div>
 
-  <!-- Quick QR Share Modal -->
+  <!-- Solid Local Weather & Road Grip Modal -->
+  <div id="weather-status-modal" class="qr-modal" role="dialog" aria-label="Local Weather Status">
+    <div id="weather-modal-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel" style="max-width:460px;">
+      <div class="card-header">
+        <span class="card-title" style="font-size:18px;">Local Weather &amp; Road Surface</span>
+        <button id="btn-close-weather-modal" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
+      </div>
+      <div id="weather-modal-body">
+        <p class="sh-card-description">Checking live local weather from Open-Meteo...</p>
+      </div>
+      <div class="control-row" style="margin-top:14px;">
+        <button id="btn-refresh-weather" type="button" class="btn btn-primary" style="flex:1;min-height:44px;">
+          <span data-lucide="refresh-cw" data-icon-class="rr-icon-sm"></span><span>Refresh Weather &amp; NZTA Feed</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Solid Live Waka Kotahi NZTA Road Alerts Modal -->
+  <div id="road-alerts-modal" class="qr-modal" role="dialog" aria-label="Live Waka Kotahi NZTA Road Alerts">
+    <div id="road-alerts-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel road-alerts-modal-panel">
+      <div class="card-header">
+        <span class="card-title" style="font-size:18px;">Live Waka Kotahi NZTA Road Alerts</span>
+        <div class="control-row">
+          <span id="road-alerts-modal-count" class="status-pill">0 Active</span>
+          <button id="btn-close-road-alerts" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
+        </div>
+      </div>
+      <div id="road-alerts-list" class="road-alerts-list"></div>
+    </div>
+  </div>
+
+  <!-- Solid "Where to next?" Destination Picker Modal -->
+  <div id="dest-picker-modal" class="qr-modal" role="dialog" aria-label="Where to next?">
+    <div id="dest-modal-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel dest-picker-panel">
+      <div class="card-header">
+        <span class="card-title" style="font-size:18px;">Where to next?</span>
+        <button id="btn-close-dest-modal" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
+      </div>
+      <p class="sh-card-description" style="font-size:14px;">
+        Pick your destination to lock onto your highway corridor and announce logged potholes &amp; live NZTA alerts along the way.
+      </p>
+
+      <div class="dest-quick-grid" id="dest-quick-chips">
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Waimate Town">Waimate Town</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="1 Daniels Road">1 Daniels Rd, Chch</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Waihao Downs">SH82 Waihao Downs</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Studholme Junction">Studholme SH1/SH82</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Timaru">Timaru</button>
+        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Oamaru">Oamaru</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label class="hud-metric-label">Or choose any NZ town / Waimate waypoint</label>
+        <select id="dest-modal-select" class="input-field"></select>
+      </div>
+
+      <div class="control-row" style="gap:10px;margin-top:6px;">
+        <button id="btn-confirm-dest" type="button" class="btn btn-primary" style="flex:1;min-height:48px;font-size:15px;">
+          <span data-lucide="navigation"></span><span>Start Route</span>
+        </button>
+        <button id="btn-free-drive-dest" type="button" class="btn btn-outline" style="min-height:48px;font-size:14.5px;">
+          Free Drive
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Solid 6-Digit PIN Passenger Co-Pilot Sync Modal -->
+  <div id="pin-pair-modal" class="qr-modal" role="dialog" aria-label="Passenger Co-Pilot 6-Digit PIN Sync">
+    <div id="pin-modal-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel" style="max-width:460px;">
+      <div class="card-header">
+        <span class="card-title" style="font-size:18px;">Kids Co-Pilot 6-Digit PIN</span>
+        <button id="btn-close-pin-modal" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
+      </div>
+
+      <div class="pair-pin-hero">
+        <div>
+          <span class="hud-metric-label">Vehicle Sync PIN</span>
+          <div id="driver-pin-display" class="pair-pin-digits">------</div>
+        </div>
+        <div class="control-row">
+          <button id="btn-regen-pin" class="btn btn-outline sh-btn-sm">New PIN</button>
+          <button id="btn-copy-pin-link" class="btn btn-primary sh-btn-sm">Copy Link</button>
+        </div>
+      </div>
+
+      <div class="nz-lane-diagram" style="align-items:center;text-align:center;">
+        <span class="hud-metric-label">Enter 6-Digit PIN on Passenger Phone</span>
+        <div id="hud-otp-container" style="width:100%;margin-top:4px;"></div>
+        <div class="control-row" style="justify-content:center;margin-top:6px;">
+          <button id="btn-verify-hud-pin" class="btn btn-primary sh-btn-sm">Link PIN</button>
+          <button id="btn-clear-hud-pin" class="btn btn-outline sh-btn-sm">Clear</button>
+          <a href="./remote.html" target="_blank" class="btn btn-secondary sh-btn-sm">Open Kids Co-Pilot</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Solid QR Share Modal -->
   <div id="qr-share-modal" class="qr-modal" role="dialog" aria-label="Share App QR Code">
     <div id="qr-modal-backdrop" class="qr-modal-backdrop"></div>
     <div class="qr-modal-panel">
       <div class="card-header">
-        <span class="card-title">Share Rim-Reaper NZ</span>
+        <span class="card-title" style="font-size:18px;">Share Rim-Reaper NZ</span>
         <button id="btn-close-qr-modal" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
       </div>
       <div class="segmented-control" id="modal-qr-tabs" style="width:100%;justify-content:center;">
@@ -906,106 +776,21 @@
     </div>
   </div>
 
-  <!-- Driver–Passenger 6-Digit PIN Pairing Modal (`pin-coded-access` Standard) -->
-  <div id="pin-pair-modal" class="qr-modal" role="dialog" aria-label="Driver-Passenger 6-Digit PIN Sync">
-    <div id="pin-modal-backdrop" class="qr-modal-backdrop"></div>
-    <div class="qr-modal-panel" style="max-width:460px;">
-      <div class="card-header">
-        <span class="card-title">Passenger Co-Pilot 6-Digit PIN Sync</span>
-        <button id="btn-close-pin-modal" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
-      </div>
-
-      <!-- 1. Driver's Active Vehicle Pairing PIN -->
-      <div class="pair-pin-hero">
-        <div>
-          <span class="hud-metric-label">Driver Vehicle PIN Code</span>
-          <div id="driver-pin-display" class="pair-pin-digits">------</div>
-        </div>
-        <div class="control-row">
-          <button id="btn-regen-pin" class="btn btn-outline sh-btn-sm" title="Generate a fresh 6-digit pairing PIN">New PIN</button>
-          <button id="btn-copy-pin-link" class="btn btn-primary sh-btn-sm" title="Copy Passenger Remote Auto-Pair Link">Copy Link</button>
-        </div>
-      </div>
-
-      <!-- 2. Passenger Enter / Verify 6-Digit PIN (`pin-coded-access` Skill Widget) -->
-      <div class="nz-lane-diagram" style="align-items:center;text-align:center;">
-        <span class="hud-metric-label">Enter 6-Digit Sync PIN to Link Devices</span>
-        <div id="hud-otp-container" style="width:100%;margin-top:4px;"></div>
-        <div class="control-row" style="justify-content:center;margin-top:4px;">
-          <button id="btn-verify-hud-pin" class="btn btn-primary sh-btn-sm">Link PIN</button>
-          <button id="btn-clear-hud-pin" class="btn btn-outline sh-btn-sm">Clear</button>
-          <a href="./remote.html" target="_blank" class="btn btn-secondary sh-btn-sm">Open Remote</a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Detected Road Alerts, Roadworks & NZ Road Signs Modal -->
-  <div id="road-alerts-modal" class="qr-modal" role="dialog" aria-label="Detected Road Alerts">
-    <div id="road-alerts-backdrop" class="qr-modal-backdrop"></div>
-    <div class="qr-modal-panel road-alerts-modal-panel">
-      <div class="card-header">
-        <span class="card-title">Detected Road Alerts &amp; Signs</span>
-        <div class="control-row">
-          <span id="road-alerts-modal-count" class="status-pill">0 Active</span>
-          <button id="btn-close-road-alerts" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
-        </div>
-      </div>
-      <div id="road-alerts-list" class="road-alerts-list"></div>
-    </div>
-  </div>
-
-  <!-- "Where to next?" Quick Destination Picker Modal -->
-  <div id="dest-picker-modal" class="qr-modal" role="dialog" aria-label="Where is your next destination?">
-    <div id="dest-modal-backdrop" class="qr-modal-backdrop"></div>
-    <div class="qr-modal-panel dest-picker-panel">
-      <div class="card-header">
-        <span class="card-title" style="font-size:17px;">Where to next, driver?</span>
-        <button id="btn-close-dest-modal" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
-      </div>
-      <p class="sh-card-description" style="font-size:13.5px;">
-        Choose your destination so Rim-Reaper locks onto your road, announces logged potholes ahead, and tags new ones along the way.
-      </p>
-
-      <div class="dest-quick-grid" id="dest-quick-chips">
-        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Waimate Town">Waimate Town</button>
-        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="1 Daniels Road">1 Daniels Rd, Chch</button>
-        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Waihao Downs">SH82 Waihao Downs</button>
-        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Studholme Junction">Studholme SH1/SH82</button>
-        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Timaru">Timaru</button>
-        <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Oamaru">Oamaru</button>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:6px;">
-        <label class="hud-metric-label">Or pick any NZ town / Waimate waypoint</label>
-        <select id="dest-modal-select" class="input-field"></select>
-      </div>
-
-      <div class="control-row" style="gap:10px;margin-top:4px;">
-        <button id="btn-confirm-dest" type="button" class="btn btn-primary" style="flex:1;min-height:46px;font-size:15px;">
-          <span data-lucide="navigation"></span><span>Start Route</span>
-        </button>
-        <button id="btn-free-drive-dest" type="button" class="btn btn-outline" style="min-height:46px;font-size:14px;">
-          Free Drive
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <script src="./js/icons.js?v=3.2.0"></script>
-  <script src="./js/leaflet.min.js?v=3.2.0"></script>
-  <script src="./js/qrcode.min.js?v=3.2.0"></script>
-  <script src="./js/nz-councils.js?v=3.2.0"></script>
-  <script src="./js/road-routes.js?v=3.2.0"></script>
-  <script src="./js/db.js?v=3.2.0"></script>
-  <script src="./js/pin-sync.js?v=3.2.0"></script>
-  <script src="./js/audio-radar.js?v=3.2.0"></script>
-  <script src="./js/geo-lane.js?v=3.2.0"></script>
-  <script src="./js/ui-core.js?v=3.2.0"></script>
-  <script src="./js/maps.js?v=3.2.0"></script>
-  <script src="./js/drive.js?v=3.2.0"></script>
-  <script src="./js/log.js?v=3.2.0"></script>
-  <script src="./js/report.js?v=3.2.0"></script>
-  <script src="./js/app.js?v=3.2.0"></script>
+  <script src="./js/icons.js?v=3.3.0"></script>
+  <script src="./js/leaflet.min.js?v=3.3.0"></script>
+  <script src="./js/qrcode.min.js?v=3.3.0"></script>
+  <script src="./js/nz-councils.js?v=3.3.0"></script>
+  <script src="./js/road-routes.js?v=3.3.0"></script>
+  <script src="./js/db.js?v=3.3.0"></script>
+  <script src="./js/pin-sync.js?v=3.3.0"></script>
+  <script src="./js/audio-radar.js?v=3.3.0"></script>
+  <script src="./js/geo-lane.js?v=3.3.0"></script>
+  <script src="./js/ui-core.js?v=3.3.0"></script>
+  <script src="./js/maps.js?v=3.3.0"></script>
+  <script src="./js/live-feeds.js?v=3.3.0"></script>
+  <script src="./js/drive.js?v=3.3.0"></script>
+  <script src="./js/log.js?v=3.3.0"></script>
+  <script src="./js/report.js?v=3.3.0"></script>
+  <script src="./js/app.js?v=3.3.0"></script>
 </body>
 </html>

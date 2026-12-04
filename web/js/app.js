@@ -236,6 +236,28 @@ window.RimReaperApp = (function () {
         window.RimReaperDrive.openDestinationModal(false);
       }
     });
+    // Live Local Weather Status Modal Wiring
+    bind('btn-weather-status', 'click', () => {
+      if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.openWeatherModal) {
+        window.RimReaperLiveFeeds.openWeatherModal();
+      }
+    });
+    bind('btn-close-weather-modal', 'click', () => {
+      if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.closeWeatherModal) {
+        window.RimReaperLiveFeeds.closeWeatherModal();
+      }
+    });
+    bind('weather-modal-backdrop', 'click', () => {
+      if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.closeWeatherModal) {
+        window.RimReaperLiveFeeds.closeWeatherModal();
+      }
+    });
+    bind('btn-refresh-weather', 'click', () => {
+      if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.runBootCheck) {
+        showToast('Refreshing live weather & Waka Kotahi NZTA alerts...');
+        window.RimReaperLiveFeeds.runBootCheck(false);
+      }
+    });
     bind('btn-close-dest-modal', 'click', () => {
       if (window.RimReaperDrive && window.RimReaperDrive.closeDestinationModal) {
         window.RimReaperDrive.closeDestinationModal();
