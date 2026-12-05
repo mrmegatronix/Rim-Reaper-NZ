@@ -185,6 +185,20 @@
       animation: wheelSpin 3s linear infinite;
       mix-blend-mode: screen;
     }
+    @keyframes sparkFlicker {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+    .hero-sparks-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      z-index: 3;
+      pointer-events: none;
+      animation: sparkFlicker 1.4s ease-in-out infinite;
+    }
     .hero-scythe-overlay {
       position: absolute;
       inset: 0;
@@ -550,10 +564,11 @@
           <div class="hero-logo-ring" style="top:50%;width:82%;height:82%;margin-left:-41%;margin-top:-41%;"></div>
           <div class="hero-logo-ring ring-2" style="top:50%;width:82%;height:82%;margin-left:-41%;margin-top:-41%;"></div>
           <div class="hero-wheel-anchor">
-            <img src="./web/assets/logo-c-wheel.png?v=3.3.1" alt="Rim-Reaper NZ Spinning Damaged Wheel" class="hero-wheel-spin" />
+            <img src="./web/assets/logo-c-wheel.png?v=3.3.2" alt="Rim-Reaper NZ Spinning Damaged Wheel" class="hero-wheel-spin" />
           </div>
           <div class="hero-radar-sweep" aria-hidden="true"></div>
-          <img src="./web/assets/logo-c-scythe.png?v=3.3.1" alt="Rim-Reaper NZ Chrome and Crimson Scythe" class="hero-scythe-overlay" />
+          <img src="./web/assets/logo-c-sparks.png?v=3.3.2" alt="" aria-hidden="true" class="hero-sparks-overlay" />
+          <img src="./web/assets/logo-c-scythe.png?v=3.3.2" alt="Rim-Reaper NZ Chrome and Crimson Scythe" class="hero-scythe-overlay" />
           <span class="hero-spin-hint">TAP TO REV</span>
         </div>
 
