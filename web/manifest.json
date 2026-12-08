@@ -8,26 +8,26 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "fullscreen"],
   "orientation": "portrait-primary",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#10131b",
+  "theme_color": "#10131b",
   "categories": ["navigation", "travel", "utilities"],
   "icons": [
     {
-      "src": "./logo.jpg",
+      "src": "./assets/logo-512.png?v=3.3.3",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./logo.jpg",
+      "src": "./assets/logo-512.png?v=3.3.3",
       "sizes": "512x512",
-      "type": "image/jpeg",
+      "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%2309090b'/%3E%3Ccircle cx='96' cy='96' r='74' fill='none' stroke='%23ef4444' stroke-width='6' stroke-dasharray='18 8'/%3E%3Ccircle cx='96' cy='96' r='46' fill='none' stroke='%23f59e0b' stroke-width='4'/%3E%3Cpath d='M96 22 L96 96 L154 58' stroke='%2310b981' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='122' cy='68' r='10' fill='%23ef4444'/%3E%3Ctext x='96' y='172' text-anchor='middle' fill='%23fafafa' font-family='sans-serif' font-weight='bold' font-size='18'%3ERIM-REAPER%3C/text%3E%3C/svg%3E",
+      "src": "./assets/logo-192.png?v=3.3.3",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ],

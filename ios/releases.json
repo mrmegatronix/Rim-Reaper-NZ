@@ -1,9 +1,9 @@
 {
   "appName": "Rim-Reaper-NZ",
   "bundleId": "nz.rimreaper.radar",
-  "version": "3.3.0",
+  "version": "3.3.3",
   "channel": "TestFlight & Safari PWA",
-  "updatedAt": "2026-12-04",
+  "updatedAt": "2026-12-08",
   "minIos": "iOS 15.0+",
   "testFlightUrl": "",
   "ipaDownloadUrl": "",
