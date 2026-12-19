@@ -570,8 +570,12 @@ window.RimReaperApp = (function () {
       e.target.value = '';
     });
 
-    // QR Code Share Suite & Modal Controls
-    bind('btn-open-share', 'click', () => window.RimReaperReport.openShareModal('pwa'));
+    // QR Code Share Suite & Modal Controls (1-Tap Top Bar + Settings + Report Tab)
+    bind('btn-top-share', 'click', () => window.RimReaperReport.openShareModal('pwa'));
+    bind('btn-open-share', 'click', () => {
+      toggleSettingsSheet(false);
+      window.RimReaperReport.openShareModal('pwa');
+    });
     bind('btn-close-qr-modal', 'click', () => window.RimReaperReport.closeShareModal());
     bind('qr-modal-backdrop', 'click', () => window.RimReaperReport.closeShareModal());
 
@@ -629,15 +633,25 @@ window.RimReaperApp = (function () {
         hudOtpController.setSuccess(`Verified • Active Vehicle PIN ${initialPin.slice(0, 3)}-${initialPin.slice(3)}`);
       }
 
+      const renderPinPairQr = () => {
+        const box = el('pin-pair-qr-box');
+        if (box && window.RimReaperReport && window.RimReaperReport.generateQrCode) {
+          const pairUrl = window.RimReaperPinSync.getPairRemoteUrl();
+          window.RimReaperReport.generateQrCode(pairUrl, box);
+        }
+      };
+
       window.RimReaperPinSync.onStatusChange((info) => {
         if (el('driver-pin-display')) el('driver-pin-display').textContent = info.formattedPin;
         if (el('top-pair-label')) el('top-pair-label').textContent = `PIN ${info.pin || '------'}`;
         if (el('btn-open-pair')) {
           el('btn-open-pair').classList.toggle('paired-active', Boolean(info.isPaired));
         }
+        renderPinPairQr();
       });
 
       bind('btn-open-pair', 'click', () => {
+        renderPinPairQr();
         if (el('pin-pair-modal')) el('pin-pair-modal').classList.add('open');
       });
       bind('btn-close-pin-modal', 'click', () => {

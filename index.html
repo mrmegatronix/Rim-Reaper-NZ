@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#09090b" />
   <meta name="description" content="Rim-Reaper NZ — Aotearoa Left-Lane Road Hazard Radar, 3D Lanes Driving HUD, and Automated Council & Waka Kotahi NZTA RAMM Reporting Suite." />
   <title>Rim-Reaper NZ — Aotearoa Road Hazard Intelligence &amp; Council Reporting</title>
-  <link rel="icon" type="image/jpeg" href="./web/logo.jpg?v=3.3.3" />
-  <link rel="apple-touch-icon" href="./web/logo.jpg?v=3.3.3" />
+  <link rel="icon" type="image/jpeg" href="./web/logo.jpg?v=3.3.4" />
+  <link rel="apple-touch-icon" href="./web/logo.jpg?v=3.3.4" />
   <link rel="stylesheet" href="./web/css/shadcn-zinc.css?v=3.0.0" />
   <style>
     html, body {
@@ -454,6 +454,52 @@
       color: var(--muted-foreground);
       line-height: 1.55;
     }
+    .qr-share-grid {
+      display: grid;
+      grid-template-columns: repeat(1, 1fr);
+      gap: 16px;
+    }
+    @media (min-width: 600px) {
+      .qr-share-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 980px) {
+      .qr-share-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .qr-share-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      padding: 20px 16px;
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border);
+      background: #14171f;
+    }
+    .qr-share-frame {
+      width: 176px;
+      height: 176px;
+      padding: 10px;
+      border-radius: 14px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .qr-share-frame svg,
+    .qr-share-frame img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .qr-share-url {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted-foreground);
+      word-break: break-all;
+      line-height: 1.4;
+    }
     .studio-banner {
       display: flex;
       flex-direction: column;
@@ -520,12 +566,13 @@
   <header class="site-header">
     <div class="container site-header-inner">
       <a href="./index.html" class="brand-link">
-        <img src="./web/logo.jpg?v=3.3.3" alt="Rim-Reaper NZ Logo" />
+        <img src="./web/logo.jpg?v=3.3.4" alt="Rim-Reaper NZ Logo" />
         <span>Rim-Reaper NZ</span>
       </a>
 
       <nav class="header-nav" aria-label="Primary Navigation">
         <a href="#releases">Releases</a>
+        <a href="#share-qr">Share QR</a>
         <a href="#capabilities">Capabilities</a>
         <a href="./web/admin.html">Ops Admin</a>
         <a href="./web/remote.html">Co-Pilot</a>
@@ -550,21 +597,21 @@
           <div class="hero-logo-ring" style="top:50%;width:82%;height:82%;margin-left:-41%;margin-top:-41%;"></div>
           <div class="hero-logo-ring ring-2" style="top:50%;width:82%;height:82%;margin-left:-41%;margin-top:-41%;"></div>
           <div class="hero-wheel-anchor">
-            <img src="./web/assets/logo-c-wheel.png?v=3.3.3" alt="Rim-Reaper NZ Spinning Cracked Wheel" class="hero-wheel-spin" />
+            <img src="./web/assets/logo-c-wheel.png?v=3.3.4" alt="Rim-Reaper NZ Spinning Cracked Wheel" class="hero-wheel-spin" />
           </div>
           <div class="hero-radar-sweep" aria-hidden="true"></div>
-          <img src="./web/assets/logo-c-scythe.png?v=3.3.3" alt="Rim-Reaper NZ Chrome and Crimson Scythe" class="hero-scythe-overlay" />
+          <img src="./web/assets/logo-c-scythe.png?v=3.3.4" alt="Rim-Reaper NZ Chrome and Crimson Scythe" class="hero-scythe-overlay" />
           <span class="hero-spin-hint">TAP TO REV</span>
         </div>
 
         <a href="./web/codebynikko.html" class="codebynikko-hero-pill anim-up-1">
-          <img src="./web/codebynikko-logo.jpg?v=3.3.3" alt="codebynikko Studio Logo" />
+          <img src="./web/codebynikko-logo.jpg?v=3.3.4" alt="codebynikko Studio Logo" />
           <span>Built by <strong>codebynikko</strong> · Aotearoa NZ</span>
         </a>
 
         <span class="sh-badge sh-badge-success anim-up-1">
           <span data-lucide="shield-check" data-icon-class="rr-icon-sm"></span>
-          <span>v3.3.3 · CarPlay Cockpit · Live NZTA Alerts · Local Weather Boot Check</span>
+          <span>v3.3.4 · CarPlay Cockpit · Live NZTA Alerts · Local Weather Boot Check</span>
         </span>
         <h1 class="hero-title anim-up-2">Rim-Reaper NZ</h1>
         <p class="hero-desc anim-up-2">
@@ -728,6 +775,57 @@
       </div>
     </section>
 
+    <section id="share-qr" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Scan QR Code to Share &amp; Install</h2>
+          <p class="section-sub">Point any phone camera at a code below to open the Web App, download the Android APK, install on iPhone, or pair Kids Co-Pilot Mode.</p>
+        </div>
+
+        <div class="qr-share-grid">
+          <div class="qr-share-tile">
+            <span class="sh-badge sh-badge-success">Web App</span>
+            <div class="qr-share-frame" data-qr-url="https://mrmegatronix.github.io/Rim-Reaper-NZ/web/"></div>
+            <div class="sh-card-title" style="font-size:15px;">Rim-Reaper Web App</div>
+            <div class="qr-share-url">mrmegatronix.github.io/Rim-Reaper-NZ/web/</div>
+            <button type="button" class="sh-btn sh-btn-outline sh-btn-sm btn-copy-landing-qr" data-copy-url="https://mrmegatronix.github.io/Rim-Reaper-NZ/web/" style="width:100%;">
+              <span data-lucide="copy" data-icon-class="rr-icon-sm"></span><span>Copy Link</span>
+            </button>
+          </div>
+
+          <div class="qr-share-tile">
+            <span class="sh-badge sh-badge-info">Android APK</span>
+            <div class="qr-share-frame" data-qr-url="https://mrmegatronix.github.io/Rim-Reaper-NZ/apk/"></div>
+            <div class="sh-card-title" style="font-size:15px;">Android APK Download</div>
+            <div class="qr-share-url">mrmegatronix.github.io/Rim-Reaper-NZ/apk/</div>
+            <button type="button" class="sh-btn sh-btn-outline sh-btn-sm btn-copy-landing-qr" data-copy-url="https://mrmegatronix.github.io/Rim-Reaper-NZ/apk/" style="width:100%;">
+              <span data-lucide="copy" data-icon-class="rr-icon-sm"></span><span>Copy Link</span>
+            </button>
+          </div>
+
+          <div class="qr-share-tile">
+            <span class="sh-badge">iOS &amp; Safari</span>
+            <div class="qr-share-frame" data-qr-url="https://mrmegatronix.github.io/Rim-Reaper-NZ/ios/"></div>
+            <div class="sh-card-title" style="font-size:15px;">iPhone / iPad Portal</div>
+            <div class="qr-share-url">mrmegatronix.github.io/Rim-Reaper-NZ/ios/</div>
+            <button type="button" class="sh-btn sh-btn-outline sh-btn-sm btn-copy-landing-qr" data-copy-url="https://mrmegatronix.github.io/Rim-Reaper-NZ/ios/" style="width:100%;">
+              <span data-lucide="copy" data-icon-class="rr-icon-sm"></span><span>Copy Link</span>
+            </button>
+          </div>
+
+          <div class="qr-share-tile">
+            <span class="sh-badge sh-badge-success">Co-Pilot Mode</span>
+            <div class="qr-share-frame" data-qr-url="https://mrmegatronix.github.io/Rim-Reaper-NZ/web/remote.html"></div>
+            <div class="sh-card-title" style="font-size:15px;">Kids Co-Pilot Remote</div>
+            <div class="qr-share-url">mrmegatronix.github.io/Rim-Reaper-NZ/web/remote.html</div>
+            <button type="button" class="sh-btn sh-btn-outline sh-btn-sm btn-copy-landing-qr" data-copy-url="https://mrmegatronix.github.io/Rim-Reaper-NZ/web/remote.html" style="width:100%;">
+              <span data-lucide="copy" data-icon-class="rr-icon-sm"></span><span>Copy Link</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="capabilities" class="section">
       <div class="container">
         <div class="section-head">
@@ -768,7 +866,7 @@
       <div class="container">
         <div class="studio-banner">
           <div class="studio-left">
-            <img src="./web/codebynikko-logo.jpg?v=3.3.3" alt="codebynikko Official Studio Logo" />
+            <img src="./web/codebynikko-logo.jpg?v=3.3.4" alt="codebynikko Official Studio Logo" />
             <div style="display:flex;flex-direction:column;gap:6px;max-width:520px;">
               <span class="sh-badge sh-badge-success" style="width:fit-content;">Aotearoa Engineering Studio</span>
               <div class="sh-card-title" style="font-size:24px;letter-spacing:-0.03em;">Engineered by codebynikko</div>
@@ -800,9 +898,39 @@
     </div>
   </footer>
 
-  <script src="./web/js/icons.js?v=3.0.0"></script>
+  <script src="./web/js/icons.js?v=3.3.4"></script>
+  <script src="./web/js/qrcode.min.js?v=3.3.4"></script>
   <script>
     (function () {
+      // Render all offline SVG QR codes on the landing page
+      document.querySelectorAll('.qr-share-frame[data-qr-url]').forEach((box) => {
+        const url = box.getAttribute('data-qr-url');
+        if (!url) return;
+        try {
+          if (typeof window.qrcode !== 'undefined') {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(url);
+            qr.make();
+            box.innerHTML = qr.createSvgTag({ scalable: true, margin: 1 });
+            return;
+          }
+        } catch (_) {}
+        box.innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(url) + '" alt="QR Code" />';
+      });
+
+      document.querySelectorAll('.btn-copy-landing-qr').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const url = btn.getAttribute('data-copy-url');
+          if (url && navigator.clipboard) {
+            navigator.clipboard.writeText(url).catch(() => {});
+          }
+          const lbl = btn.querySelector('span:last-child');
+          if (lbl) {
+            lbl.textContent = 'Copied!';
+            setTimeout(() => { lbl.textContent = 'Copy Link'; }, 1600);
+          }
+        });
+      });
       // Unregister legacy root Service Worker so / always serves the landing page cleanly
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then((regs) => {

@@ -335,6 +335,8 @@ window.RimReaperReport = (function () {
 
   const SHARE_TARGETS = {
     pwa: 'https://mrmegatronix.github.io/Rim-Reaper-NZ/web/',
+    apk: 'https://mrmegatronix.github.io/Rim-Reaper-NZ/apk/',
+    ios: 'https://mrmegatronix.github.io/Rim-Reaper-NZ/ios/',
     remote: 'https://mrmegatronix.github.io/Rim-Reaper-NZ/web/remote.html',
     lan:
       window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
@@ -455,6 +457,7 @@ window.RimReaperReport = (function () {
     exportEml,
     exportLeagueSummary,
     renderShareQr,
+    generateQrCode,
     copyShareLink,
     shareAppLink,
     openShareModal,

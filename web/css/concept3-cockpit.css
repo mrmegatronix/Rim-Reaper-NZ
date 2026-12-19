@@ -937,6 +937,52 @@ body {
   }
 }
 
+/* Solid Crisp QR Code Containers (Overrides legacy invalid hsl(var(--muted))) */
+.qr-box-container {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  padding: 16px !important;
+  background: #1c1f28 !important;
+  border-radius: 14px !important;
+  border: 1px solid #2e3340 !important;
+}
+
+.qr-code-display {
+  width: 220px !important;
+  height: 220px !important;
+  background: #ffffff !important;
+  padding: 12px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.qr-code-display svg,
+.qr-code-display img {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+
+.qr-link-readout {
+  width: 100% !important;
+  max-width: 340px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 12px !important;
+  padding: 8px 10px !important;
+  background: #10131b !important;
+  border: 1px solid #353a47 !important;
+  border-radius: 10px !important;
+  color: #eef0f6 !important;
+  text-align: center !important;
+  word-break: break-all !important;
+}
+
 /* Hide legacy slideshow/desktop-bloat elements completely */
 .band-matrix,
 .footer-bar,
