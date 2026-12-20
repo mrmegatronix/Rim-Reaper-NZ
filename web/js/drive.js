@@ -267,9 +267,7 @@ window.RimReaperDrive = (function () {
 
     const currentT = window.GeoLaneEngine.getState();
     if (!currentT.journeyDestination) {
-      setBannerState('Where is your next destination?', 100);
-      openDestinationModal(true);
-      await say('Where is your next destination, driver?', 'bing', 2500);
+      setBannerState('Cockpit ready · Tap "Where to next?" to set route', 100);
     }
 
     setTimeout(() => {
@@ -370,8 +368,6 @@ window.RimReaperDrive = (function () {
 
     setTimeout(() => {
       if (window.RimReaperMaps) window.RimReaperMaps.focusDeviceLocationOnMap(false, true);
-      const t = window.GeoLaneEngine.getState();
-      showToast(`3D / Lanes active: ${t.placeLabel || t.roadName}`);
       runPostBootStartupSequence();
     }, 180);
   }
@@ -402,7 +398,7 @@ window.RimReaperDrive = (function () {
 
     const updateCountdownUI = () => {
       if (el('splash-countdown-text')) {
-        el('splash-countdown-text').textContent = `Opening 3D / Lanes Cockpit in ${remainingSec}s...`;
+        el('splash-countdown-text').textContent = `Opening CarPlay Cockpit in ${remainingSec}s...`;
       }
       if (el('splash-progress-fill')) {
         const pct = Math.min(100, Math.round(((totalSec - remainingSec) / totalSec) * 100));
@@ -988,7 +984,8 @@ window.RimReaperDrive = (function () {
         return;
       }
       const splitWrap = el('radar-display-split');
-      if (splitWrap && splitWrap.classList.contains('mode-map-only')) {
+      if (splitWrap && (splitWrap.classList.contains('mode-carplay-clean') || splitWrap.classList.contains('mode-map-only'))) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
         requestAnimationFrame(frame);
         return;
       }

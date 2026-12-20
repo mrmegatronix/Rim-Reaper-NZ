@@ -470,7 +470,93 @@ body {
   height: 100% !important;
   border: none !important;
   border-radius: 0 !important;
-  background: var(--c3-map-bg) !important;
+  background: #0d1018 !important;
+  overflow: hidden !important;
+}
+
+/* Concept 3 Clean Flat Full-Bleed CarPlay Map (Heading-Up, Zero 3D Void Corners, Zero Legacy Green Cone) */
+#radar-display-split.mode-carplay-clean .radar-3d-stage {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  perspective: none !important;
+  transform: none !important;
+  overflow: hidden !important;
+  background: #0d1018 !important;
+}
+
+#radar-display-split.mode-carplay-clean #radar-live-map {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 150vmax !important;
+  height: 150vmax !important;
+  margin-left: -75vmax !important;
+  margin-top: -75vmax !important;
+  transform: rotate(calc(var(--vehicle-heading, 0) * -1deg)) !important;
+  transform-origin: center center !important;
+  transition: transform 0.35s linear !important;
+  background: #0d1018 !important;
+}
+
+#radar-display-split.mode-carplay-clean .radar-canvas-pane {
+  display: none !important;
+}
+
+/* Concept 3 CarPlay Clean Dark Map (Native Server-Styled — Zero CSS Inversion Needed) */
+.tile-mode-carplay-clean .leaflet-tile-pane {
+  filter: none !important;
+}
+
+/* Concept 3 Emerald Navigation Puck & Circular Road Hazard Pins */
+.c3-nav-puck {
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 0 12px rgba(78, 222, 163, 0.55));
+}
+
+.c3-hazard-pin {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+}
+
+.c3-hazard-pin.c3-pin-severe {
+  background: #dc2626;
+  color: #ffffff;
+  border: 3px solid #fecaca;
+}
+
+.c3-hazard-pin.c3-pin-bump {
+  background: #f59e0b;
+  color: #1c1100;
+  border: 3px solid #fde68a;
+  font-size: 14px;
+}
+
+.c3-hazard-pin.c3-pin-minor {
+  background: #facc15;
+  color: #1c1100;
+  border: 3px solid #fef08a;
+  font-size: 13px;
+}
+
+.c3-hazard-pin.c3-pin-fixed {
+  background: #10b981;
+  color: #052e16;
+  border: 3px solid #a7f3d0;
 }
 
 /* Only 2 clean solid map controls in top-right corner — ZERO overlap */

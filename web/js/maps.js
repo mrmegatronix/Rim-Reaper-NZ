@@ -23,21 +23,35 @@ window.RimReaperMaps = (function () {
   let plannerRouteLayer = null;
 
   const VIEW_MODES = [
-    { cls: 'mode-3d-cockpit', label: '3D / Lanes', icon: 'navigation' },
-    { cls: 'split-map-radar', label: 'Dual Lanes', icon: 'layers' },
-    { cls: 'mode-map-only', label: '2D Map', icon: 'compass' }
+    { cls: 'mode-carplay-clean', label: 'CarPlay Map', icon: 'navigation' },
+    { cls: 'mode-map-only', label: 'North-Up 2D', icon: 'compass' },
+    { cls: 'mode-3d-cockpit', label: '3D / Lanes', icon: 'layers' }
   ];
   let viewModeIdx = 0;
 
+  const CARPLAY_APISTYLE_CLEAN =
+    's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232a3242%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%23364259%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23313b4f%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
+  const CARPLAY_APISTYLE_LABELS =
+    's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al.i%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232a3242%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%23364259%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23313b4f%2Cs.t%3A3%7Cs.e%3Al.t.f%7Cp.c%3A%238f9bb3%2Cs.t%3A3%7Cs.e%3Al.t.s%7Cp.c%3A%2310131b%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
+
   const MAP_PROVIDERS = {
-    'google-dark': {
-      label: 'Dark GPS',
-      icon: 'layers',
-      name: 'Google Maps / Waze (Dark GPS)',
-      url: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+    'carplay-clean': {
+      label: 'CarPlay Clean',
+      icon: 'navigation',
+      name: 'CarPlay Dark (Clean Roads)',
+      url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${CARPLAY_APISTYLE_CLEAN}`,
       subdomains: '0123',
       attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
-      cls: 'tile-mode-google-dark'
+      cls: 'tile-mode-carplay-clean'
+    },
+    'carplay-labels': {
+      label: 'CarPlay Streets',
+      icon: 'layers',
+      name: 'CarPlay Dark + Street Names',
+      url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${CARPLAY_APISTYLE_LABELS}`,
+      subdomains: '0123',
+      attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
+      cls: 'tile-mode-carplay-clean'
     },
     'google-day': {
       label: 'Daylight Map',
@@ -77,9 +91,10 @@ window.RimReaperMaps = (function () {
     }
   };
   MAP_PROVIDERS['google-hybrid'] = MAP_PROVIDERS['google-satellite'];
+  MAP_PROVIDERS['google-dark'] = MAP_PROVIDERS['carplay-labels'];
 
-  const PROVIDER_KEYS = ['google-dark', 'google-day', 'google-satellite', 'osm-dark', 'osm-day'];
-  let currentProviderKey = 'google-dark';
+  const PROVIDER_KEYS = ['carplay-clean', 'carplay-labels', 'google-day', 'google-satellite', 'osm-dark', 'osm-day'];
+  let currentProviderKey = 'carplay-clean';
   let radarTileLayer = null;
   let reviewTileLayer = null;
   let plannerTileLayer = null;
@@ -87,7 +102,7 @@ window.RimReaperMaps = (function () {
 
   function setMapProvider(key) {
     if (key === 'google-hybrid') key = 'google-satellite';
-    if (!MAP_PROVIDERS[key]) key = 'google-dark';
+    if (!MAP_PROVIDERS[key]) key = 'carplay-clean';
     currentProviderKey = key;
     const provider = MAP_PROVIDERS[key];
     const tileOpts = { maxZoom: 20, subdomains: provider.subdomains, attribution: provider.attrib };
@@ -316,7 +331,7 @@ window.RimReaperMaps = (function () {
       el('btn-cycle-view').title = `View Mode: ${next.label}`;
     }
     const mapEl = el('radar-live-map');
-    if (mapEl && next.cls !== 'mode-3d-cockpit') {
+    if (mapEl && next.cls !== 'mode-3d-cockpit' && next.cls !== 'mode-carplay-clean') {
       mapEl.style.setProperty('--vehicle-heading', '0');
     }
     if (radarMap) {
@@ -340,15 +355,15 @@ window.RimReaperMaps = (function () {
       const isRim = h.severity === 'Rim Bender';
       const isBump = h.severity === 'Bump';
       const isFixed = h.status === 'Fixed';
-      const glyph = isFixed ? '✅' : isRim ? '💥' : isBump ? '⚠️' : '⛰️';
-      const colorCls = isFixed ? 'status-fixed' : isRim ? 'severity-rim' : isBump ? 'severity-bump' : 'severity-slip';
+      const glyph = isFixed ? '✓' : isRim ? '!' : '▲';
+      const colorCls = isFixed ? 'c3-pin-fixed' : isRim ? 'c3-pin-severe' : isBump ? 'c3-pin-bump' : 'c3-pin-minor';
 
       const hazardIcon = window.L.divIcon({
         className: 'gps-hazard-pin-wrap',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        popupAnchor: [0, -14],
-        html: `<div class="gps-hazard-pin ${colorCls}"><span class="hazard-emoji">${glyph}</span></div>`
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -16],
+        html: `<div class="c3-hazard-pin ${colorCls}"><span>${glyph}</span></div>`
       });
 
       const photoHtml = isSafeDataImage(h.photoDataUrl)
@@ -403,16 +418,31 @@ window.RimReaperMaps = (function () {
     const t = window.GeoLaneEngine.getState();
     const juris = window.NZ_DATA.resolveJurisdiction(t.lat, t.lon, t.roadName);
     const splitWrap = el('radar-display-split');
+    const isCarplayClean = splitWrap && splitWrap.classList.contains('mode-carplay-clean');
     const is3dCockpit = splitWrap && splitWrap.classList.contains('mode-3d-cockpit');
+    const isHeadingUp = isCarplayClean || is3dCockpit;
 
-    let centerLat = t.lat;
-    let centerLon = t.lon;
     const rad = (t.heading * Math.PI) / 180;
+    const cosLat = Math.max(0.15, Math.cos((t.lat * Math.PI) / 180));
+    const targetZoom = isCarplayClean ? 17.2 : is3dCockpit ? 18.2 : 17.0;
 
-    if (is3dCockpit) {
-      // Offset target 35m ahead for zoomed-in 3D cockpit perspective
-      centerLat = t.lat + (35 * Math.cos(rad)) / 111320;
-      centerLon = t.lon + (35 * Math.sin(rad)) / (111320 * Math.cos((t.lat * Math.PI) / 180));
+    // Offset vehicle puck 2.2m to the NZ left-hand lane (perpendicular left of heading)
+    const leftRad = rad - Math.PI / 2;
+    const laneOffsetM = 2.2;
+    const puckLat = t.lat + (laneOffsetM * Math.cos(leftRad)) / 111320;
+    const puckLon = t.lon + (laneOffsetM * Math.sin(leftRad)) / (111320 * cosLat);
+
+    let centerLat = puckLat;
+    let centerLon = puckLon;
+
+    if (isHeadingUp) {
+      // Position vehicle puck cleanly in the lower look-ahead zone (~78% down the visible map)
+      const mapZone = document.querySelector('.c3-map-zone');
+      const visibleH = mapZone ? Math.max(240, mapZone.getBoundingClientRect().height) : 440;
+      const metersPerPx = (156543.03392 * cosLat) / Math.pow(2, targetZoom);
+      const lookAheadM = isCarplayClean ? Math.round(visibleH * 0.28 * metersPerPx) : 45;
+      centerLat = puckLat + (lookAheadM * Math.cos(rad)) / 111320;
+      centerLon = puckLon + (lookAheadM * Math.sin(rad)) / (111320 * cosLat);
       const mapEl = el('radar-live-map');
       if (mapEl) {
         mapEl.style.setProperty('--vehicle-heading', `${Math.round(t.heading)}`);
@@ -424,7 +454,6 @@ window.RimReaperMaps = (function () {
       }
     }
 
-    const targetZoom = is3dCockpit ? 18.5 : 17.5;
     const movedDistM =
       lastMapCenterLat === null
         ? Infinity
@@ -432,7 +461,7 @@ window.RimReaperMaps = (function () {
     const headingDelta =
       lastMapHeading === null ? Infinity : Math.abs((((t.heading - lastMapHeading) + 540) % 360) - 180);
 
-    if (forceMarkers || movedDistM >= 2.2 || headingDelta >= 3) {
+    if (forceMarkers || movedDistM >= 2.0 || headingDelta >= 2) {
       const smoothAnimate = movedDistM < 180 && lastMapCenterLat !== null;
       radarMap.setView([centerLat, centerLon], targetZoom, {
         animate: smoothAnimate,
@@ -445,79 +474,83 @@ window.RimReaperMaps = (function () {
 
     radarConeLayer.clearLayers();
 
-    // Draw actual road-following corridor polyline when active, else short ahead indicator along road heading
+    // Concept 3 glowing emerald-to-cyan forward road corridor ribbon
     if (Array.isArray(t.activeRoutePath) && t.activeRoutePath.length >= 2) {
       window.L.polyline(t.activeRoutePath, {
-        color: '#00d4ff',
-        weight: 8,
-        opacity: 0.32,
+        color: '#4cd7f6',
+        weight: 14,
+        opacity: 0.26,
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(radarConeLayer);
 
       window.L.polyline(t.activeRoutePath, {
-        color: '#00f58c',
-        weight: 3.5,
-        dashArray: '10, 8',
+        color: '#4edea3',
+        weight: 6.5,
+        opacity: 0.96,
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(radarConeLayer);
     } else {
-      const endLat = t.lat + (120 * Math.cos(rad)) / 111320;
-      const endLon = t.lon + (120 * Math.sin(rad)) / (111320 * Math.cos((t.lat * Math.PI) / 180));
-      window.L.polyline(
-        [
-          [t.lat, t.lon],
-          [endLat, endLon]
-        ],
-        { color: '#00d4ff', weight: 7, opacity: 0.3, lineCap: 'round' }
-      ).addTo(radarConeLayer);
-      window.L.polyline(
-        [
-          [t.lat, t.lon],
-          [endLat, endLon]
-        ],
-        { color: '#00f58c', weight: 3, dashArray: '8, 8', lineCap: 'round' }
-      ).addTo(radarConeLayer);
+      const aheadPts = [];
+      for (let step = 0; step <= 6; step++) {
+        const d = step * 45;
+        aheadPts.push([
+          puckLat + (d * Math.cos(rad)) / 111320,
+          puckLon + (d * Math.sin(rad)) / (111320 * cosLat)
+        ]);
+      }
+      window.L.polyline(aheadPts, {
+        color: '#4cd7f6',
+        weight: 14,
+        opacity: 0.24,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(radarConeLayer);
+      window.L.polyline(aheadPts, {
+        color: '#4edea3',
+        weight: 6,
+        opacity: 0.92,
+        lineCap: 'round',
+        lineJoin: 'round'
+      }).addTo(radarConeLayer);
     }
 
-    // GPS Navigation Arrow Puck
+    // Concept 3 Emerald Circular Navigation Puck (bold black chevron in solid #4edea3 circle)
     const puckHtml = `
-      <div class="gps-puck-inner" style="transform: rotate(${t.heading}deg);">
-        <div class="gps-beam-pulse"></div>
-        <svg class="gps-puck-svg" viewBox="0 0 44 44" width="44" height="44">
-          <circle cx="22" cy="22" r="19" fill="rgba(0, 245, 140, 0.14)" stroke="rgba(0, 245, 140, 0.5)" stroke-width="1.5" stroke-dasharray="3,3"/>
-          <path d="M22 4 L36 38 L22 30 L8 38 Z" fill="#00f58c" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
-          <circle cx="22" cy="25" r="3.5" fill="#031f13"/>
+      <div class="c3-nav-puck" style="transform: rotate(${t.heading}deg);">
+        <svg viewBox="0 0 46 46" width="46" height="46" aria-hidden="true">
+          <circle cx="23" cy="23" r="21" fill="rgba(78, 222, 163, 0.22)"/>
+          <circle cx="23" cy="23" r="17.5" fill="#4edea3" stroke="#10131b" stroke-width="3"/>
+          <path d="M23 11.5 L31 31.5 L23 27 L15 31.5 Z" fill="#0b0e16" stroke="#0b0e16" stroke-width="1" stroke-linejoin="round"/>
         </svg>
       </div>
     `;
 
     const gpsIcon = window.L.divIcon({
       className: 'gps-puck-wrapper',
-      iconSize: [44, 44],
-      iconAnchor: [22, 22],
-      popupAnchor: [0, -22],
+      iconSize: [46, 46],
+      iconAnchor: [23, 23],
+      popupAnchor: [0, -23],
       html: puckHtml
     });
 
-    const popupHtml = `<div style="font-family:monospace;font-size:11.5px;line-height:1.35;background:#090d14;color:#fff;padding:4px;">
-      <b style="color:#00f58c;">📍 GPS NAVIGATION LOCKED</b><br>
+    const popupHtml = `<div style="font-family:Inter,sans-serif;font-size:12.5px;line-height:1.4;background:#14171f;color:#f4f6fb;padding:6px;">
+      <b style="color:#4edea3;">GPS Active · Left Lane</b><br>
       <b>${escapeHtml(t.placeLabel || t.roadName)}</b><br>
-      Heading: ${Math.round(t.heading)}° (${escapeHtml(t.cardinal)}) • Speed: ${Math.round(t.speedKmh)} km/h<br>
-      Coords: ${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}<br>
-      Authority: ${escapeHtml(juris.council.name)}
+      ${Math.round(t.heading)}° (${escapeHtml(t.cardinal)}) · ${Math.round(t.speedKmh)} km/h<br>
+      ${escapeHtml(juris.council.name)}
     </div>`;
 
     if (!radarVehicleMarker) {
-      radarVehicleMarker = window.L.marker([t.lat, t.lon], {
+      radarVehicleMarker = window.L.marker([puckLat, puckLon], {
         icon: gpsIcon,
         zIndexOffset: 1000
       })
         .addTo(radarMap)
         .bindPopup(popupHtml, { autoPan: false, closeButton: false });
     } else {
-      radarVehicleMarker.setLatLng([t.lat, t.lon]);
+      radarVehicleMarker.setLatLng([puckLat, puckLon]);
       radarVehicleMarker.setIcon(gpsIcon);
       radarVehicleMarker.setPopupContent(popupHtml);
     }
@@ -532,7 +565,7 @@ window.RimReaperMaps = (function () {
       viewModeIdx = 0;
       splitWrap.className = `radar-scope-wrapper ${VIEW_MODES[0].cls}`;
       if (el('btn-cycle-view')) {
-        el('btn-cycle-view').innerHTML = window.RRIcon ? window.RRIcon(VIEW_MODES[0].icon || 'navigation') : '3D';
+        el('btn-cycle-view').innerHTML = window.RRIcon ? window.RRIcon(VIEW_MODES[0].icon || 'navigation') : 'Map';
       }
     }
     if (window.RimReaperDrive) {
@@ -540,7 +573,9 @@ window.RimReaperMaps = (function () {
     }
     if (radarMap) {
       radarMap.invalidateSize();
-      radarMap.setView([t.lat, t.lon], 18.5, { animate: true });
+      lastMapCenterLat = null;
+      lastMapCenterLon = null;
+      updateRadarMap(true);
       if (openPopup && radarVehicleMarker) {
         radarVehicleMarker.openPopup();
       }
@@ -706,10 +741,10 @@ window.RimReaperMaps = (function () {
       const isHigh = ev.severity === 'high';
       const icon = window.L.divIcon({
         className: 'gps-hazard-pin-wrap',
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        popupAnchor: [0, -14],
-        html: `<div class="gps-hazard-pin ${isHigh ? 'severity-rim' : 'severity-bump'}" style="border-color:${isHigh ? '#ef4444' : '#f59e0b'};background:${isHigh ? '#991b1b' : '#b45309'};color:#fff;font-size:11px;font-weight:800;">!</div>`
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -16],
+        html: `<div class="c3-hazard-pin ${isHigh ? 'c3-pin-severe' : 'c3-pin-bump'}"><span>${isHigh ? '!' : '▲'}</span></div>`
       });
       const distStr = ev.distKm < 1 ? `${Math.round(ev.distKm * 1000)}m` : `${ev.distKm.toFixed(1)} km`;
       const commentSnippet = ev.comments ? `<br><span style="color:#d4d4d8;">${escapeHtml(ev.comments.slice(0, 160))}</span>` : '';
