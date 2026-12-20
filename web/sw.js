@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rim-reaper-nz-web-v3.3.4';
+const CACHE_NAME = 'rim-reaper-nz-web-v3.3.5';
 const TILE_CACHE_NAME = 'rim-reaper-nz-tiles-v1';
 
 const CORE_ASSETS = [

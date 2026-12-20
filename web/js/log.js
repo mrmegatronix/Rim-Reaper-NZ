@@ -194,7 +194,7 @@ window.RimReaperLog = (function () {
       el('trip-summary-total').textContent = `${report.corridorHazards.length} Hazards${clusterTag}`;
     }
     if (el('trip-summary-rim')) el('trip-summary-rim').textContent = `${report.rimBenders} Rim Benders`;
-    if (el('trip-summary-slips')) el('trip-summary-slips').textContent = `${report.slips} Slips / Dropouts`;
+    if (el('trip-summary-slips')) el('trip-summary-slips').textContent = `${report.slips} Slips`;
 
     const tbody = el('trip-corridor-tbody');
     if (tbody) {

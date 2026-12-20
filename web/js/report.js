@@ -28,7 +28,7 @@ window.RimReaperReport = (function () {
     if (!h) {
       box.textContent = [
         'NO RECORDED HAZARDS IN LOCAL DATABASE',
-        '--------------------------------------------------------------------------------',
+        '------------------------------------',
         'Rim-Reaper-NZ runs on live hardware sensors with zero mock data by default.',
         '',
         'To generate a Council / Waka Kotahi NZTA email, tyre/rim claim dossier,',

@@ -681,7 +681,14 @@ window.RimReaperMaps = (function () {
     });
 
     try {
+      plannerMap.invalidateSize();
       plannerMap.fitBounds(routeLine.getBounds().pad(0.25));
+      setTimeout(() => {
+        try {
+          plannerMap.invalidateSize();
+          plannerMap.fitBounds(routeLine.getBounds().pad(0.22));
+        } catch (e) {}
+      }, 150);
     } catch (e) {}
   }
 

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#09090b" />
   <title>Rim-Reaper-NZ — Junior Co-Pilot Mission Remote</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.3.3" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.2.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.2.0" />
+  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.3.5" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.3.5" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.3.5" />
   <style>
     .copilot-game-stage {
       display: flex;
@@ -174,8 +174,10 @@
     .kid-photo-btn {
       min-height: 50px;
       border-radius: 14px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
+      padding: 0 12px;
+      min-width: 0;
     }
     .mission-feed {
       display: flex;
@@ -279,7 +281,7 @@
           <!-- Camera Spotter Bonus -->
           <div class="kid-bonus-row">
             <button id="rem-btn-photo" type="button" class="btn btn-primary kid-photo-btn">
-              <span data-lucide="camera"></span><span>Snap Pothole Photo (+100 PTS Bonus)</span>
+              <span data-lucide="camera"></span><span>Snap Photo (+100 PTS)</span>
             </button>
             <button id="rem-btn-ping-dad" type="button" class="btn btn-outline kid-photo-btn" title="Send Friendly Radar Ping to Dad">
               <span data-lucide="radio"></span><span>Ping</span>
