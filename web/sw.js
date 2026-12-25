@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rim-reaper-nz-web-v3.8.1';
+const CACHE_NAME = 'rim-reaper-nz-web-v3.8.2';
 const TILE_CACHE_NAME = 'rim-reaper-nz-tiles-v1';
 
 const CORE_ASSETS = [
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './admin.html',
   './remote.html',
   './sniper.html',
+  './guide.html',
   './codebynikko.html',
   './logo.jpg',
   './codebynikko-logo.jpg',

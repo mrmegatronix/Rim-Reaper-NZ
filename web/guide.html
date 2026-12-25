@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en-NZ" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>Rim-Reaper NZ — Official User Guide</title>
+  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.8.2" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.8.2" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #07080b;
+      --elevated: #0e1017;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --red: #ef4444;
+      --emerald: #34d399;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: #000000; color: var(--text); }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(800px 380px at 50% -10%, rgba(239, 68, 68, 0.12), transparent 65%),
+        #000000;
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.6;
+    }
+
+    @keyframes colonBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.12; } }
+    .blink-colon { animation: colonBlink 1s steps(1, end) infinite; color: var(--emerald); padding: 0 1px; }
+
+    .ug-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ug-header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 18px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ug-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 14.5px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    .ug-brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      object-fit: contain;
+    }
+
+    .ug-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ug-clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ug-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      border: 1px solid var(--border-strong);
+      background: var(--elevated);
+      color: #ffffff;
+    }
+
+    .ug-btn-primary {
+      background: var(--red);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .ug-layout {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .ug-toc {
+      position: sticky;
+      top: 76px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ug-toc-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--emerald);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .ug-toc a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .ug-toc a:hover {
+      background: var(--elevated);
+      color: #ffffff;
+    }
+
+    .ug-main {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .ug-hero {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ug-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--emerald);
+      text-transform: uppercase;
+    }
+
+    .ug-hero h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 36px);
+      font-weight: 900;
+      letter-spacing: -0.025em;
+    }
+
+    .ug-hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .ug-search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: #000000;
+      border: 1px solid var(--border-strong);
+      margin-top: 4px;
+    }
+
+    .ug-search-bar input {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+
+    .ug-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      scroll-margin-top: 76px;
+    }
+
+    .ug-card h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ug-step-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.42);
+      color: #fca5a5;
+      flex-shrink: 0;
+    }
+
+    .ug-card h3 {
+      margin: 16px 0 6px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    .ug-card p, .ug-card li {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .ug-card ul, .ug-card ol {
+      margin: 6px 0 10px;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ug-card strong { color: #ffffff; }
+
+    .ug-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 12px 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--elevated);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    td { color: var(--muted); }
+    tr:last-child td { border-bottom: none; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .tier-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tier-yellow { background: rgba(250, 204, 21, 0.16); border: 1px solid #facc15; color: #fde047; }
+    .tier-orange { background: rgba(249, 115, 22, 0.18); border: 1px solid #f97316; color: #fdba74; }
+    .tier-red { background: rgba(239, 68, 68, 0.20); border: 1px solid #ef4444; color: #fca5a5; }
+    .tier-emerald { background: rgba(52, 211, 153, 0.14); border: 1px solid #34d399; color: #6ee7b7; }
+
+    .ug-footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 18px 34px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .ug-footer a {
+      color: var(--emerald);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    @media (max-width: 860px) {
+      .ug-layout { grid-template-columns: 1fr; padding-top: 18px; }
+      .ug-toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; padding: 12px; }
+      .ug-toc-title { width: 100%; }
+      .ug-toc a { font-size: 12.5px; padding: 5px 8px; background: var(--elevated); }
+    }
+  </style>
+</head>
+<body>
+  <header class="ug-header">
+    <div class="ug-header-inner">
+      <a href="../index.html" class="ug-brand">
+        <img src="./assets/logo-emblem-transparent.png?v=3.8.2" alt="Rim-Reaper NZ" />
+        <span>USER GUIDE</span>
+      </a>
+      <div class="ug-header-right">
+        <div id="guide-clock" class="ug-clock" aria-label="Live NZ Clock">00<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+        <a href="./index.html" class="ug-btn ug-btn-primary">Open Cockpit</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="ug-layout">
+    <nav class="ug-toc" aria-label="Guide Sections">
+      <div class="ug-toc-title">Contents</div>
+      <a href="#quick-start">1. Quick Start &amp; Boot</a>
+      <a href="#cockpit">2. Driver Cockpit HUD</a>
+      <a href="#alerts">3. Proximity &amp; Edge Alerts</a>
+      <a href="#copilot">4. Co-Pilot Console</a>
+      <a href="#sniper">5. Sniper Mode</a>
+      <a href="#walk-test">6. Walk Test Mode</a>
+      <a href="#merge-report">7. Arrival Merge &amp; Reports</a>
+      <a href="#cast-offline">8. Cast, Offline &amp; Privacy</a>
+    </nav>
+
+    <main class="ug-main">
+      <section class="ug-hero">
+        <span class="ug-kicker">Rim-Reaper NZ · v3.8.2 Documentation</span>
+        <h1>Official User Guide</h1>
+        <p>Complete reference for the OLED Black Driver Cockpit, hardware radar boot, speed-relative proximity screen-edge alerts, Co-Pilot 6-digit PIN console, Sniper Mode, Walk Test, and Cast Cockpit.</p>
+        <div class="ug-search-bar">
+          <span data-lucide="search" data-icon-class="rr-icon-sm" style="color:#34d399;display:inline-flex;"></span>
+          <input id="guide-filter-input" type="text" placeholder="Filter guide topics (e.g. sniper, walk test, pin, cast, offline)..." autocomplete="off" />
+        </div>
+      </section>
+
+      <article id="quick-start" class="ug-card" data-guide-section>
+        <h2><span class="ug-step-num">01</span> Quick Start &amp; Hardware Radar Boot</h2>
+        <ul>
+          <li><strong>Web App (PWA):</strong> Launch <a href="./index.html" style="color:#34d399;">Driver Cockpit</a> and tap <strong>Install</strong> in Chrome/Edge or <strong>Share → Add to Home Screen</strong> in iOS Safari.</li>
+          <li><strong>Android APK:</strong> Download and sideload from the <a href="../apk/" style="color:#34d399;">Android APK Portal</a> (includes SHA-256 verification and native offline TTS).</li>
+          <li><strong>Hardware Radar POST:</strong> On boot, Rim-Reaper NZ sweeps <strong>X-Band (10.525 GHz)</strong>, <strong>K-Band (24.150 GHz)</strong>, <strong>Ka-Band (34.700 GHz)</strong>, and <strong>Laser (904 nm)</strong> while downloading weather and Waka Kotahi NZTA feeds silently in the background. Tap <strong>ENTER COCKPIT</strong> to skip immediately.</li>
+          <li><strong>Home Address:</strong> On first run, speak or type your Home address, use current GPS, or tap <strong>Skip</strong>. Editable anytime in Settings.</li>
+        </ul>
+      </article>
+
+      <article id="cockpit" class="ug-card" data-guide-section>
+        <h2><span class="ug-step-num">02</span> Driver Cockpit (True OLED Black HUD)</h2>
+        <h3>Top Instrument &amp; Audio Bar</h3>
+        <ul>
+          <li><strong>Clock &amp; Audio Toggles:</strong> Live blinking-colon NZ clock plus dedicated 1-tap switches for <strong>Sound</strong> (sonar pings &amp; chimes), <strong>Voice</strong> (spoken alerts), and <strong>Alerts</strong> (speed &amp; road alerts).</li>
+          <li><strong>Speed, Zone &amp; Street Strip:</strong> Current GPS speed, NZ speed zone disc, live radar status pill, compass heading, compact weather chip, and current road/street name (tap street to recenter GPS).</li>
+          <li><strong>Type-to-Search Destination:</strong> Tap directly into <strong>Where to?</strong> and type any NZ street address or town for instant autocomplete, tap the <strong>Mic</strong> icon to speak, press <strong>GO</strong> to start road-locked OSRM turn-by-turn routing, or tap the <strong>Pin</strong> icon for saved destinations and <strong>End Journey</strong>.</li>
+          <li><strong>Waka Kotahi NZTA Ticker:</strong> Single-line live highway traffic alert bar at the top; tap to inspect full details.</li>
+        </ul>
+        <h3>Bottom 3-Button Pothole Dock</h3>
+        <div class="pill-row">
+          <span class="tier-pill tier-yellow">Minor — Surface Ding</span>
+          <span class="tier-pill tier-orange">Bump — Moderate Jolt</span>
+          <span class="tier-pill tier-red">Severe — Rim Bender</span>
+        </div>
+        <p>Tap once while driving to save backtracked left-lane coordinates locally. Camera buttons are intentionally excluded from Drive Mode for safety.</p>
+        <h3>Driving Focus &amp; Safety</h3>
+        <ul>
+          <li><strong>Auto-Hide Toolbars:</strong> Automatically hides top nav and search bars once driving or a route starts.</li>
+          <li><strong>Passenger Safety Gate:</strong> Opening Settings or non-Drive tabs while moving prompts passenger confirmation.</li>
+          <li><strong>OLED Standby:</strong> Enable in <strong>Settings → Standby Power Saver</strong>; auto-wakes on tap or any alert.</li>
+        </ul>
+      </article>
+
+      <article id="alerts" class="ug-card" data-guide-section>
+        <h2><span class="ug-step-num">03</span> Speed-Relative Proximity &amp; Screen-Edge Alerts</h2>
+        <p>Proximity detection range, sonar ping cadence, and circular radar sweep scale automatically with your travel speed:</p>
+        <div class="ug-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mode</th>
+                <th>Speed</th>
+                <th>Sonar Sweep</th>
+                <th>Proximity Edge</th>
+                <th>Impact Zone</th>
+                <th>Coverage</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Walk Mode</strong></td>
+                <td>&lt; 15 km/h</td>
+                <td>45 m</td>
+                <td>60 m</td>
+                <td>12 m</td>
+                <td>360° Omnidirectional</td>
+              </tr>
+              <tr>
+                <td><strong>Urban Drive</strong></td>
+                <td>15 – 64 km/h</td>
+                <td>100 – 210 m</td>
+                <td>140 – 295 m</td>
+                <td>45 m</td>
+                <td>Forward Lane</td>
+              </tr>
+              <tr>
+                <td><strong>Highway Drive</strong></td>
+                <td>&gt;= 65 km/h</td>
+                <td>210 – 380 m</td>
+                <td>295 – 530 m</td>
+                <td>90 m</td>
+                <td>Forward Lane</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>3-Tier Proximity Screen-Edge Alerts</h3>
+        <div class="pill-row">
+          <span class="tier-pill tier-yellow">YELLOW · Warning (&gt;62% range)</span>
+          <span class="tier-pill tier-orange">ORANGE · Approaching (30–62%)</span>
+          <span class="tier-pill tier-red">RED · Imminent (&lt;=30% / Impact)</span>
+        </div>
+        <h3>3-Tier Overspeed Screen-Edge Alerts</h3>
+        <div class="pill-row">
+          <span class="tier-pill tier-yellow">+5 km/h · Yellow Edge</span>
+          <span class="tier-pill tier-orange">+10 km/h · Orange Edge</span>
+          <span class="tier-pill tier-red">+20 km/h · Red Edge</span>
+        </div>
+      </article>
+
+      <article id="copilot" class="ug-card" data-guide-section>
+        <h2><span class="ug-step-num">04</span> Co-Pilot Console (6-Digit PIN Sync)</h2>
+        <ol>
+          <li>Start a route on the Driver Cockpit; answer <strong>Yes</strong> when asked if Co-Pilots are present to hear the 6-digit PIN read aloud, or tap the <strong>Co-Pilot</strong> icon to show the QR code and PIN.</li>
+          <li>Open <a href="./remote.html" style="color:#34d399;">Co-Pilot Console</a> on the passenger phone and enter the 6-digit PIN (or scan the QR).</li>
+          <li>Use the live passenger map with <strong>2-lane perspective + circular radar overlay</strong>, early Yellow/Orange/Red screen-edge alerts ahead of the driver, Left/Right lane logging (Left/Middle/Right track), live weather, <strong>15-minute Waka Kotahi NZTA alert log</strong> (Dismiss keeps history), and visible local database log.</li>
+        </ol>
+      </article>
+
+      <article id="sniper" class="ug-card" data-guide-section>
+        <h2><span class="ug-step-num">05</span> Rim-Reaper Sniper Mode (Walk &amp; Snap)</h2>
+        <ol>
+          <li>Launch <a href="./sniper.html" style="color:#34d399;">Sniper Mode</a> from the landing page or <strong>Settings → Sniper Mode</strong> while out walking.</li>
+          <li>Tap <strong>Enable Live Camera</strong> for the crosshair reticle viewfinder, or tap <strong>Take / Pick Photo</strong> for native camera upload.</li>
+          <li>Confirm your GPS street lock at the top, tap lane/position/severity, and hit <strong>SNAP &amp; LOG POTHOLE</strong> to save compressed JPEG + GPS locally into the shared database.</li>
+        </ol>
+      </article>
+
+      <article id="walk-test" class="ug-card" data-guide-section>
+        <h2><span class="ug-step-num">06</span> Walk Test Mode (Neighbour House Testing)</h2>
+        <ol>
+          <li>Open <strong>Settings → Walk Test</strong> in the Driver Cockpit.</li>
+          <li>Type or speak a few neighbour house addresses and tap <strong>Add Neighbour House Pothole</strong>, or tap <strong>+25m Ahead</strong>, <strong>+50m Ahead</strong>, or <strong>+80m Ahead</strong>.</li>
+          <li>Close the popup and walk past the markers with your phone. Walk Mode triggers immediate 360° proximity alerts, submarine pings, circular sweep, and Yellow/Orange/Red screen-edge glows.</li>
+          <li>Tap <strong>Clear All Walk Tests</strong> when finished testing.</li>
+        </ol>
+      </article>
+
+      <article id="merge-report" class="ug-card" data-guide-section>
+        <h2><span class="ug-step-num">07</span> Arrival Merge Review &amp; Council Reporting</h2>
+        <ul>
+          <li><strong>Master Arrival Merge Prompt:</strong> Arriving within 65 m of your destination (or tapping <strong>End Journey</strong>) prompts the driver with Yes/No voice support to merge Driver, Co-Pilot, and Sniper pothole entries. Nearby duplicates (within 12 m) combine automatically while preserving photos and opening the <strong>Log</strong> view.</li>
+          <li><strong>67 NZ Councils &amp; Waka Kotahi NZTA:</strong> The <strong>Report</strong> tab automatically classifies State Highways vs local council roads and generates email drafts, CSV files, and GeoJSON exports.</li>
+        </ul>
+      </article>
+
+      <article id="cast-offline" class="ug-card" data-guide-section>
+        <h2><span class="ug-step-num">08</span> Cast Cockpit, Offline Cache &amp; Privacy</h2>
+        <ul>
+          <li><strong>Cast Cockpit:</strong> Tap the top-bar <strong>Cast</strong> icon (or <strong>Settings → Cast Screen</strong>) to cast wirelessly via Presentation API (Chromecast / Smart TV) or open a dedicated fullscreen external display window.</li>
+          <li><strong>15km Offline Map Cache:</strong> Open <strong>Settings → Map Style &amp; Offline Cache</strong> and tap <strong>Cache 15km Offline</strong> before driving into rural blackspots.</li>
+          <li><strong>100% Local-First Privacy:</strong> Potholes, photos, and Home address are stored locally on your device in IndexedDB/localStorage. Runs with zero mock data by default (optional Demo Sandbox &amp; Simulator live inside Settings).</li>
+        </ul>
+      </article>
+    </main>
+  </div>
+
+  <footer class="ug-footer">
+    Rim-Reaper NZ v3.8.2 · Engineered by <a href="https://mrmegatronix.github.io/_codebynikko/" target="_blank" rel="noopener noreferrer">codebynikko</a> · Aotearoa New Zealand
+  </footer>
+
+  <script src="./js/icons.js?v=3.8.2"></script>
+  <script>
+    (function () {
+      function tickClock() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        const node = document.getElementById('guide-clock');
+        if (node) node.innerHTML = hh + '<span class="blink-colon">:</span>' + mm + '<span class="blink-colon">:</span>' + ss;
+      }
+      setInterval(tickClock, 1000);
+      tickClock();
+
+      const input = document.getElementById('guide-filter-input');
+      const cards = Array.from(document.querySelectorAll('[data-guide-section]'));
+      if (input) {
+        input.addEventListener('input', () => {
+          const q = input.value.trim().toLowerCase();
+          cards.forEach((c) => {
+            c.style.display = !q || c.textContent.toLowerCase().includes(q) ? '' : 'none';
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
