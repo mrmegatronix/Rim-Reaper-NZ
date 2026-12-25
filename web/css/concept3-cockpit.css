@@ -2271,6 +2271,76 @@ body.driving-focus-mode .c3-map-zone:has(.nav-maneuver-bar.active-nav) .cockpit-
   min-height: 18px;
 }
 
+/* Smooth Cockpit Power-On Loading Animation After Boot Screen */
+.boot-splash-overlay {
+  transition: opacity 0.48s cubic-bezier(0.16, 1, 0.3, 1), transform 0.48s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.boot-splash-overlay.hidden-splash {
+  opacity: 0 !important;
+  transform: scale(1.035) !important;
+  pointer-events: none !important;
+}
+
+@keyframes c3SlideDownIn {
+  0% { opacity: 0; transform: translateY(-20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes c3SlideUpIn {
+  0% { opacity: 0; transform: translateY(28px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes c3MapReveal {
+  0% { opacity: 0; transform: scale(1.045); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes c3RadarScanlineSweep {
+  0% { top: -8%; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 0.95; }
+  100% { top: 106%; opacity: 0; }
+}
+
+.app-shell.cockpit-booting .top-bar {
+  animation: c3SlideDownIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both !important;
+}
+
+.app-shell.cockpit-booting .c3-top-card {
+  animation: c3SlideDownIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both !important;
+}
+
+.app-shell.cockpit-booting .c3-map-zone {
+  animation: c3MapReveal 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both !important;
+}
+
+.app-shell.cockpit-booting .c3-bottom-dock {
+  animation: c3SlideUpIn 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.22s both !important;
+}
+
+.app-shell.cockpit-booting .c3-map-fabs {
+  animation: c3SlideDownIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both !important;
+}
+
+.cockpit-boot-scanline {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: -8%;
+  height: 4px !important;
+  z-index: 30 !important;
+  pointer-events: none !important;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, #4edea3 35%, #ffffff 50%, #4edea3 65%, transparent 100%) !important;
+  box-shadow: 0 0 28px 6px rgba(78, 222, 163, 0.72), 0 -18px 34px rgba(78, 222, 163, 0.32) !important;
+}
+
+.cockpit-boot-scanline.active-sweep {
+  animation: c3RadarScanlineSweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.12s 1 forwards !important;
+}
+
 /* Hide legacy slideshow/desktop-bloat elements completely */
 .band-matrix,
 .footer-bar,

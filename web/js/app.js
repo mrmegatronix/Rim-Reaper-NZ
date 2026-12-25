@@ -816,9 +816,8 @@ window.RimReaperApp = (function () {
         }
       });
 
-      if (hudOtpController && initialPin) {
-        hudOtpController.setValue(initialPin);
-        hudOtpController.setSuccess(`Verified • Active Vehicle PIN ${initialPin.slice(0, 3)}-${initialPin.slice(3)}`);
+      if (initialPin && el('driver-pin-display')) {
+        el('driver-pin-display').textContent = `${initialPin.slice(0, 3)} - ${initialPin.slice(3)}`;
       }
 
       const renderPinPairQr = () => {
@@ -850,11 +849,8 @@ window.RimReaperApp = (function () {
       });
       bind('btn-regen-pin', 'click', () => {
         const nextPin = window.RimReaperPinSync.regenerateDriverPin();
-        if (hudOtpController) {
-          hudOtpController.setValue(nextPin);
-          hudOtpController.setSuccess(`Verified • New Vehicle PIN ${nextPin.slice(0, 3)}-${nextPin.slice(3)}`);
-        }
-        showToast(`🎲 Generated New Vehicle Pairing PIN: ${nextPin.slice(0, 3)}-${nextPin.slice(3)}`);
+        if (hudOtpController) hudOtpController.clear();
+        showToast(`New Co-Pilot PIN: ${nextPin.slice(0, 3)}-${nextPin.slice(3)}`);
       });
       bind('btn-copy-pin-link', 'click', () => {
         const pairUrl = window.RimReaperPinSync.getPairRemoteUrl();

@@ -42,6 +42,7 @@ window.RimReaperMaps = (function () {
       name: 'Dark Map + Street Names',
       url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${COCKPIT_APISTYLE_LABELS}`,
       subdomains: '0123',
+      maxNativeZoom: 19,
       attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
       cls: 'tile-mode-cockpit-clean'
     },
@@ -51,6 +52,7 @@ window.RimReaperMaps = (function () {
       name: 'Dark Map (No Labels)',
       url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${COCKPIT_APISTYLE_CLEAN}`,
       subdomains: '0123',
+      maxNativeZoom: 19,
       attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
       cls: 'tile-mode-cockpit-clean'
     },
@@ -60,6 +62,7 @@ window.RimReaperMaps = (function () {
       name: 'Google Maps (Daylight)',
       url: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
       subdomains: '0123',
+      maxNativeZoom: 19,
       attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
       cls: 'tile-mode-google-day'
     },
@@ -69,6 +72,7 @@ window.RimReaperMaps = (function () {
       name: 'Google Hybrid (Satellite + Roads)',
       url: 'https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
       subdomains: '0123',
+      maxNativeZoom: 18,
       attrib: '&copy; Google Imagery &bull; Rim-Reaper-NZ',
       cls: 'tile-mode-satellite'
     },
@@ -78,6 +82,7 @@ window.RimReaperMaps = (function () {
       name: 'OpenStreetMap (Dark GPS)',
       url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
       subdomains: 'abc',
+      maxNativeZoom: 18,
       attrib: '&copy; OpenStreetMap contributors &bull; Rim-Reaper-NZ',
       cls: 'tile-mode-osm-dark'
     },
@@ -87,6 +92,7 @@ window.RimReaperMaps = (function () {
       name: 'OpenStreetMap (Daylight)',
       url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
       subdomains: 'abc',
+      maxNativeZoom: 18,
       attrib: '&copy; OpenStreetMap contributors &bull; Rim-Reaper-NZ',
       cls: 'tile-mode-osm-day'
     }
@@ -101,6 +107,7 @@ window.RimReaperMaps = (function () {
   let plannerTileLayer = null;
   let treisOverlayEnabled = false;
   let followVehicle = true;
+  let isRadarZooming = false;
 
   function setFollowVehicle(enabled) {
     followVehicle = Boolean(enabled);
@@ -113,7 +120,15 @@ window.RimReaperMaps = (function () {
     if (!MAP_PROVIDERS[key]) key = 'dark-streets';
     currentProviderKey = key;
     const provider = MAP_PROVIDERS[key];
-    const tileOpts = { maxZoom: 20, subdomains: provider.subdomains, attribution: provider.attrib };
+    const tileOpts = {
+      minZoom: 4,
+      maxZoom: 21,
+      maxNativeZoom: provider.maxNativeZoom || 18,
+      keepBuffer: 4,
+      updateWhenZooming: false,
+      subdomains: provider.subdomains,
+      attribution: provider.attrib
+    };
 
     if (radarMap) {
       if (radarTileLayer) radarMap.removeLayer(radarTileLayer);
@@ -256,10 +271,19 @@ window.RimReaperMaps = (function () {
       const t = window.GeoLaneEngine.getState();
       radarMap = window.L.map('radar-live-map', {
         zoomControl: false,
-        attributionControl: false
-      }).setView([t.lat, t.lon], 16.5);
+        attributionControl: false,
+        minZoom: 4,
+        maxZoom: 21,
+        zoomSnap: 1
+      }).setView([t.lat, t.lon], 17);
 
       radarMap.on('dragstart', () => setFollowVehicle(false));
+      radarMap.on('zoomstart', () => {
+        isRadarZooming = true;
+      });
+      radarMap.on('zoomend', () => {
+        isRadarZooming = false;
+      });
 
       radarMarkersLayer = window.L.layerGroup().addTo(radarMap);
       radarNztaLiveLayer = window.L.layerGroup().addTo(radarMap);
@@ -448,7 +472,7 @@ window.RimReaperMaps = (function () {
 
     const rad = (t.heading * Math.PI) / 180;
     const cosLat = Math.max(0.15, Math.cos((t.lat * Math.PI) / 180));
-    const targetZoom = is3dCockpit ? 18.0 : 16.5;
+    const targetZoom = is3dCockpit ? 18 : 17;
 
     // Position vehicle puck directly on the snapped real road geometry
     const puckLat = t.lat;
@@ -473,7 +497,7 @@ window.RimReaperMaps = (function () {
     const headingDelta =
       lastMapHeading === null ? Infinity : Math.abs((((t.heading - lastMapHeading) + 540) % 360) - 180);
 
-    if (followVehicle && (forceMarkers || movedDistM >= 2.0 || (is3dCockpit && headingDelta >= 2))) {
+    if (!isRadarZooming && followVehicle && (forceMarkers || movedDistM >= 2.0 || (is3dCockpit && headingDelta >= 2))) {
       const smoothAnimate = movedDistM < 180 && lastMapCenterLat !== null;
       const keepZoom = lastMapCenterLat !== null && !forceMarkers ? radarMap.getZoom() : targetZoom;
       radarMap.setView([centerLat, centerLon], keepZoom, {
