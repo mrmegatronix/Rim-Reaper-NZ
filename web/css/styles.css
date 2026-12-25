@@ -1046,7 +1046,7 @@ h3,
 }
 
 /* ==========================================================================
-   Unified Waze / CarPlay Style Cockpit Navigation Card
+   Unified Waze / Cockpit Style Cockpit Navigation Card
    ========================================================================== */
 .unified-nav-card {
   width: 100%;
@@ -1283,7 +1283,7 @@ h3,
 }
 
 /* ==========================================================================
-   GPS Lane Guidance HUD Card (Waze / CarPlay Style)
+   GPS Lane Guidance HUD Card (Waze / Cockpit Style)
    ========================================================================== */
 .lane-guidance-card {
   width: 100%;
@@ -1614,7 +1614,7 @@ body.tile-mode-satellite .leaflet-tile-pane,
 }
 
 /* ==========================================================================
-   Zone 3: Streamlined 1-Tap Hazard Action Bar (Modern CarPlay / Uber Glass)
+   Zone 3: Streamlined 1-Tap Hazard Action Bar (Modern Cockpit / Uber Glass)
    ========================================================================== */
 .one-tap-zone {
   display: grid;

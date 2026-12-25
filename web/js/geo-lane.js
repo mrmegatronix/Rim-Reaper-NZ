@@ -19,20 +19,20 @@ window.GeoLaneEngine = (function () {
   let lastAutoBumpTime = 0;
   let chatterTimestamps = [];
 
-  // Default telemetry state — starts at 1 Daniels Road, Redwood, Christchurch
+  // Default telemetry state — positioned directly on Daniels Road, Redwood, Christchurch
   const state = {
-    lat: -43.478197,
-    lon: 172.617501,
+    lat: -43.478316,
+    lon: 172.617595,
     speedKmh: 0,
-    heading: 58,
-    cardinal: 'ENE',
+    heading: 92,
+    cardinal: 'E',
     altitudeM: 18,
     accuracyM: 3.5,
     gForceZ: 1.0,
     wheelTrack: 'Left Wheel Track (Verge Side)',
-    roadName: '1 Daniels Road, Redwood, Christchurch',
-    placeLabel: '1 Daniels Road, Redwood, Christchurch',
-    locationSource: 'Default (1 Daniels Rd)',
+    roadName: 'Daniels Road, Redwood, Christchurch',
+    placeLabel: 'Daniels Road, Redwood, Christchurch',
+    locationSource: 'Default (Daniels Rd)',
     hasRealGps: false,
     hasIpGps: false,
     speedLimitKmh: 50,
@@ -467,32 +467,100 @@ window.GeoLaneEngine = (function () {
     return { lat: bestLat, lon: bestLon, distM: bestDistM, bearing: bestBearing };
   }
 
+  const recentGpsTrack = [];
+  let matchedRoadPolyline = null;
+  let matchedRoadUpdatedAt = 0;
+
+  function applySnappedRoadName(rawRoadName) {
+    const clean = String(rawRoadName || '').trim();
+    if (!clean) return;
+    state.roadName = clean;
+    if (state.placeLabel && state.placeLabel.includes(',')) {
+      const parts = state.placeLabel.split(',').map((s) => s.trim()).filter(Boolean);
+      const areaSuffix = parts.length > 1 ? parts.slice(1).join(', ') : '';
+      state.placeLabel = areaSuffix && !clean.toLowerCase().includes(parts[1].toLowerCase()) ? `${clean}, ${areaSuffix}` : clean;
+    } else {
+      state.placeLabel = clean;
+    }
+  }
+
   async function snapGpsToRoad(lat, lon) {
     const now = Date.now();
     if (now - lastRoadSnapTime < 1400) return;
     lastRoadSnapTime = now;
+    if (state.isSimulating) return;
+
+    // 1. Prefer OSRM Map-Matching along recent GPS breadcrumb trace when moving (true real-road trajectory lock)
+    if (recentGpsTrack.length >= 2) {
+      try {
+        const pts = recentGpsTrack.slice(-5);
+        const coordStr = pts.map((p) => `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
+        const radStr = pts.map((p) => Math.max(12, Math.min(45, Math.round(p.acc || 20)))).join(';');
+        const mResp = await fetch(
+          `https://router.project-osrm.org/match/v1/driving/${coordStr}?overview=full&geometries=geojson&radiuses=${radStr}&gaps=ignore`
+        );
+        if (mResp.ok) {
+          const mData = await mResp.json();
+          if (mData && mData.code === 'Ok' && Array.isArray(mData.matchings) && mData.matchings.length > 0) {
+            const bestMatch = mData.matchings[0];
+            if (bestMatch.geometry && Array.isArray(bestMatch.geometry.coordinates) && bestMatch.geometry.coordinates.length >= 2) {
+              matchedRoadPolyline = bestMatch.geometry.coordinates.map((c) => [c[1], c[0]]);
+              matchedRoadUpdatedAt = Date.now();
+            }
+            const tps = (mData.tracepoints || []).filter(Boolean);
+            const lastTp = tps[tps.length - 1];
+            if (lastTp && lastTp.location) {
+              const [snappedLon, snappedLat] = lastTp.location;
+              const dist = window.NZ_DATA.haversineMeters(lat, lon, snappedLat, snappedLon);
+              if (dist <= 85 && !state.isSimulating) {
+                lastSnappedRoadPoint = {
+                  lat: Number(snappedLat.toFixed(6)),
+                  lon: Number(snappedLon.toFixed(6)),
+                  name: lastTp.name || '',
+                  ts: Date.now()
+                };
+                state.lat = lastSnappedRoadPoint.lat;
+                state.lon = lastSnappedRoadPoint.lon;
+                if (matchedRoadPolyline) {
+                  const seg = snapPointToPolyline(state.lat, state.lon, matchedRoadPolyline);
+                  if (seg && seg.distM <= 45 && Number.isFinite(seg.bearing)) {
+                    state.heading = Math.round(seg.bearing);
+                    state.cardinal = headingToCardinal(state.heading);
+                  }
+                }
+                if (lastSnappedRoadPoint.name) applySnappedRoadName(lastSnappedRoadPoint.name);
+                if (typeof telemetryCallback === 'function') telemetryCallback(state);
+                return;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 2. Fallback / Stationary: OSRM Nearest (prefer closest named street over unnamed driveways)
     try {
-      const resp = await fetch(`https://router.project-osrm.org/nearest/v1/driving/${lon},${lat}?number=1`);
+      const resp = await fetch(`https://router.project-osrm.org/nearest/v1/driving/${lon},${lat}?number=3`);
       if (!resp.ok) return;
       const data = await resp.json();
-      if (data && data.waypoints && data.waypoints[0] && data.waypoints[0].location) {
-        const [snappedLon, snappedLat] = data.waypoints[0].location;
-        const dist = window.NZ_DATA.haversineMeters(lat, lon, snappedLat, snappedLon);
-        if (dist <= 85 && !state.isSimulating) {
-          lastSnappedRoadPoint = {
-            lat: Number(snappedLat.toFixed(6)),
-            lon: Number(snappedLon.toFixed(6)),
-            name: data.waypoints[0].name || '',
-            ts: Date.now()
-          };
-          // Smoothly pull vehicle onto the real road geometry (no violent snap-jerks)
-          const pullAlpha = dist > 18 ? 0.65 : 0.45;
-          state.lat = Number((state.lat + (lastSnappedRoadPoint.lat - state.lat) * pullAlpha).toFixed(6));
-          state.lon = Number((state.lon + (lastSnappedRoadPoint.lon - state.lon) * pullAlpha).toFixed(6));
-          if (lastSnappedRoadPoint.name) {
-            state.roadName = lastSnappedRoadPoint.name;
+      if (data && Array.isArray(data.waypoints) && data.waypoints.length > 0) {
+        const named = data.waypoints.find((w) => w && w.name && w.distance <= 35);
+        const wp = named || data.waypoints[0];
+        if (wp && wp.location) {
+          const [snappedLon, snappedLat] = wp.location;
+          const dist = window.NZ_DATA.haversineMeters(lat, lon, snappedLat, snappedLon);
+          if (dist <= 85 && !state.isSimulating) {
+            lastSnappedRoadPoint = {
+              lat: Number(snappedLat.toFixed(6)),
+              lon: Number(snappedLon.toFixed(6)),
+              name: wp.name || '',
+              ts: Date.now()
+            };
+            state.lat = lastSnappedRoadPoint.lat;
+            state.lon = lastSnappedRoadPoint.lon;
+            if (lastSnappedRoadPoint.name) applySnappedRoadName(lastSnappedRoadPoint.name);
+            if (typeof telemetryCallback === 'function') telemetryCallback(state);
           }
-          if (typeof telemetryCallback === 'function') telemetryCallback(state);
         }
       }
     } catch (e) {}
@@ -521,16 +589,23 @@ window.GeoLaneEngine = (function () {
       return;
     }
 
+    // Track GPS breadcrumb trail for OSRM real-road map matching
+    const prevTrack = recentGpsTrack[recentGpsTrack.length - 1];
+    if (!prevTrack || window.NZ_DATA.haversineMeters(prevTrack.lat, prevTrack.lon, rawLat, rawLon) >= 6) {
+      recentGpsTrack.push({ lat: rawLat, lon: rawLon, acc: accuracy, ts: Date.now() });
+      if (recentGpsTrack.length > 6) recentGpsTrack.shift();
+    }
+
     // 3. Smooth EMA position filter (instant lock on first GPS fix or >120m jump)
     let nextLat = rawLat;
     let nextLon = rawLon;
     if (state.hasRealGps && distFromCurrent < 120) {
-      const posAlpha = rawSpeedKmh >= 25 ? 0.55 : 0.34;
+      const posAlpha = rawSpeedKmh >= 25 ? 0.65 : 0.42;
       nextLat = prevLat + (rawLat - prevLat) * posAlpha;
       nextLon = prevLon + (rawLon - prevLon) * posAlpha;
     }
 
-    // 4. Strict road-locking: project directly onto active journey route polyline if within 95m
+    // 4. Strict real-road locking: active route polyline -> OSRM matched road polyline -> last snapped road point
     let roadLockedBearing = null;
     if (Array.isArray(state.activeRoutePath) && state.activeRoutePath.length >= 2) {
       const snapped = snapPointToPolyline(nextLat, nextLon, state.activeRoutePath);
@@ -539,11 +614,18 @@ window.GeoLaneEngine = (function () {
         nextLon = snapped.lon;
         roadLockedBearing = snapped.bearing;
       }
-    } else if (lastSnappedRoadPoint && Date.now() - lastSnappedRoadPoint.ts < 3500) {
+    } else if (matchedRoadPolyline && Date.now() - matchedRoadUpdatedAt < 12000) {
+      const snapped = snapPointToPolyline(nextLat, nextLon, matchedRoadPolyline);
+      if (snapped && snapped.distM <= 55) {
+        nextLat = snapped.lat;
+        nextLon = snapped.lon;
+        roadLockedBearing = snapped.bearing;
+      }
+    } else if (lastSnappedRoadPoint && Date.now() - lastSnappedRoadPoint.ts < 5000) {
       const dRoad = window.NZ_DATA.haversineMeters(nextLat, nextLon, lastSnappedRoadPoint.lat, lastSnappedRoadPoint.lon);
-      if (dRoad <= 30) {
-        nextLat = nextLat * 0.5 + lastSnappedRoadPoint.lat * 0.5;
-        nextLon = nextLon * 0.5 + lastSnappedRoadPoint.lon * 0.5;
+      if (dRoad <= 35) {
+        nextLat = lastSnappedRoadPoint.lat;
+        nextLon = lastSnappedRoadPoint.lon;
       }
     }
 
@@ -588,10 +670,18 @@ window.GeoLaneEngine = (function () {
       state.placeLabel = state.roadName;
     }
 
-    if (!Array.isArray(state.activeRoutePath) || state.activeRoutePath.length < 2) {
+    // Always run real-road OSRM map-matching unless already strictly locked onto an active OSRM route
+    if (!roadLockedBearing) {
       snapGpsToRoad(rawLat, rawLon);
     }
     reverseGeocodeLocation(state.lat, state.lon);
+    if (typeof telemetryCallback === 'function') telemetryCallback(state);
+  }
+
+  function clearActiveJourneyRoute() {
+    state.activeRoutePath = null;
+    state.journeyOrigin = null;
+    state.journeyDestination = null;
     if (typeof telemetryCallback === 'function') telemetryCallback(state);
   }
 
@@ -621,10 +711,7 @@ window.GeoLaneEngine = (function () {
     telemetryCallback = onTelemetryChange;
     autoBumpCallback = onAutoBumpDetected;
     attachMotionAndCompassListeners();
-
-    if (window.NZ_ROAD_ROUTES && window.NZ_ROAD_ROUTES['CHCH-DANIELS']) {
-      state.activeRoutePath = window.NZ_ROAD_ROUTES['CHCH-DANIELS'];
-    }
+    state.activeRoutePath = null;
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
@@ -904,6 +991,7 @@ window.GeoLaneEngine = (function () {
     locateMeNow,
     toggleDriveSimulation,
     setActiveJourneyRoute,
+    clearActiveJourneyRoute,
     snapPointToPolyline,
     setManualTelemetry,
     markGracePeriod,

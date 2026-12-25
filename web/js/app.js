@@ -296,6 +296,9 @@ window.RimReaperApp = (function () {
       if (window.RimReaperDrive && window.RimReaperDrive.closeDestinationModal) {
         window.RimReaperDrive.closeDestinationModal();
       }
+      if (window.GeoLaneEngine && window.GeoLaneEngine.clearActiveJourneyRoute) {
+        window.GeoLaneEngine.clearActiveJourneyRoute();
+      }
       if (window.RimReaperDrive && window.RimReaperDrive.clearJourneyFocus) {
         window.RimReaperDrive.clearJourneyFocus();
       }

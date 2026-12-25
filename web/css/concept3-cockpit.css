@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Rim-Reaper NZ — Concept 3 ("CarPlay Cockpit Minimal") Stylesheet
+   Rim-Reaper NZ — Drive Cockpit Stylesheet
    Solid opaque #14171F surfaces · Strictly 1 speedometer · Zero overlap
    ========================================================================== */
 
@@ -267,7 +267,7 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   VIEW 1: CONCEPT 3 CARPLAY COCKPIT MINIMAL (3-Zone Zero-Overlap Stack)
+   VIEW 1: DRIVE COCKPIT (3-Zone Zero-Overlap Stack)
    -------------------------------------------------------------------------- */
 #view-radar.active-view {
   display: flex !important;
@@ -280,7 +280,7 @@ body {
   background: var(--c3-bg) !important;
 }
 
-/* ZONE 1: Top Solid CarPlay Card (Destination + Weather + Live NZTA Alert) */
+/* ZONE 1: Top Solid Status Card (Destination + Weather + Live NZTA Alert) */
 .c3-top-card {
   flex-shrink: 0;
   background: var(--c3-card);
@@ -474,8 +474,8 @@ body {
   overflow: hidden !important;
 }
 
-/* Concept 3 Clean Flat Full-Bleed CarPlay Map (Native Unrotated Leaflet: 100% Accurate Touch Pan, Pinch Zoom & Pin Taps) */
-#radar-display-split.mode-carplay-clean .radar-3d-stage {
+/* Clean Flat Full-Bleed Drive Map (Native Unrotated Leaflet: 100% Accurate Touch Pan, Pinch Zoom & Pin Taps) */
+#radar-display-split.mode-cockpit-clean .radar-3d-stage {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
@@ -486,7 +486,7 @@ body {
   background: #0d1018 !important;
 }
 
-#radar-display-split.mode-carplay-clean #radar-live-map {
+#radar-display-split.mode-cockpit-clean #radar-live-map {
   position: absolute !important;
   inset: 0 !important;
   top: 0 !important;
@@ -499,7 +499,7 @@ body {
   background: #0d1018 !important;
 }
 
-#radar-display-split.mode-carplay-clean .radar-canvas-pane {
+#radar-display-split.mode-cockpit-clean .radar-canvas-pane {
   display: none !important;
 }
 
@@ -514,8 +514,8 @@ body {
   line-height: 1;
 }
 
-/* Concept 3 CarPlay Clean Dark Map (Native Server-Styled — Zero CSS Inversion Needed) */
-.tile-mode-carplay-clean .leaflet-tile-pane {
+/* Clean Dark Map (Native Server-Styled — Zero CSS Inversion Needed) */
+.tile-mode-cockpit-clean .leaflet-tile-pane {
   filter: none !important;
 }
 
@@ -681,40 +681,123 @@ body {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8) !important;
 }
 
-/* ZONE 3: Bottom Solid CarPlay Dock (SINGLE Speedometer + Quick Icons + 3 Pothole Buttons) */
+/* ZONE 3: Bottom Solid Drive Dock (Always-Visible Road Bar + Separated Speed & Zone + 3 Pothole Buttons) */
 .c3-bottom-dock {
   flex-shrink: 0;
   background: var(--c3-card);
   border-top: 1px solid var(--c3-border);
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
   z-index: 25;
+}
+
+.c3-current-road-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: #1a1e29;
+  border: 1px solid #2f3545;
+  min-width: 0;
+}
+
+.c3-road-pin-icon {
+  color: #4edea3;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.c3-current-road-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.c3-current-heading-pill {
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+  background: #10131b;
+  border: 1px solid #353c4f;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 .c3-dock-upper {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
 }
 
-/* THE SINGLE SPEEDOMETER & NZ SPEED LIMIT SIGN */
-.c3-speed-group {
+/* CLEARLY SEPARATED CURRENT SPEED & NZ SPEED ZONE CARDS */
+.c3-telemetry-pair {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+
+.c3-speed-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #1c1f28;
+  border: 1px solid #323848;
+  min-width: 102px;
+}
+
+.c3-speed-card.overspeed-alert {
+  border-color: #ef4444;
+  background: #2b1519;
+}
+
+.c3-speed-card.overspeed-alert .c3-speed-num {
+  color: #f87171;
+}
+
+.c3-zone-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: #1c1f28;
+  border: 1px solid #323848;
+}
+
+.c3-card-micro-lbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #9ca7be;
+  text-transform: uppercase;
+  line-height: 1;
 }
 
 .c3-speed-readout {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
 }
 
 .c3-speed-num {
-  font-size: 40px;
+  font-size: 32px;
   line-height: 1;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -722,25 +805,21 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.c3-speed-readout.overspeed-alert .c3-speed-num {
-  color: #f87171;
-}
-
 .c3-speed-unit {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--c3-text-muted);
 }
 
 /* Official NZ White-and-Red Circular Speed Limit Sign */
 .c3-nz-limit {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: #ffffff;
-  border: 5px solid #dc2626;
+  border: 4.5px solid #dc2626;
   color: #09090b;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   display: flex;
@@ -1220,7 +1299,7 @@ table td[colspan] {
   white-space: normal !important;
 }
 
-/* Boot Splash Screen (Solid Opaque CarPlay Style) */
+/* Boot Splash Screen (Solid Opaque Cockpit Style) */
 .boot-splash-overlay {
   background: #0b0e16 !important;
   z-index: 200 !important;
@@ -1478,6 +1557,36 @@ table td[colspan] {
 
   .settings-sheet-panel .control-row > a.btn {
     flex: 1 1 calc(50% - 6px) !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .c3-telemetry-pair {
+    gap: 7px;
+  }
+  .c3-speed-card {
+    min-width: 88px;
+    padding: 5px 9px;
+  }
+  .c3-speed-num {
+    font-size: 28px;
+  }
+  .c3-zone-card {
+    gap: 6px;
+    padding: 4px 8px;
+  }
+  .c3-nz-limit {
+    width: 40px;
+    height: 40px;
+    border-width: 4px;
+    font-size: 15px;
+  }
+  .c3-quick-actions {
+    gap: 6px;
+  }
+  .c3-action-tile {
+    width: 42px;
+    height: 42px;
   }
 }
 

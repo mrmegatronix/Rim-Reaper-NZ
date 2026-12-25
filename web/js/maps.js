@@ -23,35 +23,35 @@ window.RimReaperMaps = (function () {
   let plannerRouteLayer = null;
 
   const VIEW_MODES = [
-    { cls: 'mode-carplay-clean', label: 'CarPlay Map', icon: 'navigation' },
+    { cls: 'mode-cockpit-clean', label: 'Drive Map', icon: 'navigation' },
     { cls: 'mode-map-only', label: 'North-Up 2D', icon: 'compass' },
     { cls: 'mode-3d-cockpit', label: '3D / Lanes', icon: 'layers' }
   ];
   let viewModeIdx = 0;
 
-  const CARPLAY_APISTYLE_CLEAN =
+  const COCKPIT_APISTYLE_CLEAN =
     's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232e374a%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%233d4b66%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23354159%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
-  const CARPLAY_APISTYLE_LABELS =
+  const COCKPIT_APISTYLE_LABELS =
     's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al.i%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A1%7Cs.e%3Al.t.f%7Cp.c%3A%2394a3b8%2Cs.t%3A1%7Cs.e%3Al.t.s%7Cp.c%3A%230d1018%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232e374a%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%233e4c68%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23354159%2Cs.t%3A3%7Cs.e%3Al.t.f%7Cp.c%3A%23d4dce8%2Cs.t%3A3%7Cs.e%3Al.t.s%7Cp.c%3A%230d1018%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
 
   const MAP_PROVIDERS = {
-    'carplay-labels': {
-      label: 'CarPlay Streets',
+    'dark-streets': {
+      label: 'Dark Streets',
       icon: 'layers',
-      name: 'CarPlay Dark + Street Names',
-      url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${CARPLAY_APISTYLE_LABELS}`,
+      name: 'Dark Map + Street Names',
+      url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${COCKPIT_APISTYLE_LABELS}`,
       subdomains: '0123',
       attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
-      cls: 'tile-mode-carplay-clean'
+      cls: 'tile-mode-cockpit-clean'
     },
-    'carplay-clean': {
-      label: 'CarPlay Clean',
+    'dark-clean': {
+      label: 'Dark Clean',
       icon: 'navigation',
-      name: 'CarPlay Dark (No Labels)',
-      url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${CARPLAY_APISTYLE_CLEAN}`,
+      name: 'Dark Map (No Labels)',
+      url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${COCKPIT_APISTYLE_CLEAN}`,
       subdomains: '0123',
       attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
-      cls: 'tile-mode-carplay-clean'
+      cls: 'tile-mode-cockpit-clean'
     },
     'google-day': {
       label: 'Daylight Map',
@@ -91,10 +91,10 @@ window.RimReaperMaps = (function () {
     }
   };
   MAP_PROVIDERS['google-hybrid'] = MAP_PROVIDERS['google-satellite'];
-  MAP_PROVIDERS['google-dark'] = MAP_PROVIDERS['carplay-labels'];
+  MAP_PROVIDERS['google-dark'] = MAP_PROVIDERS['dark-streets'];
 
-  const PROVIDER_KEYS = ['carplay-labels', 'google-day', 'google-satellite', 'carplay-clean', 'osm-dark', 'osm-day'];
-  let currentProviderKey = 'carplay-labels';
+  const PROVIDER_KEYS = ['dark-streets', 'google-day', 'google-satellite', 'dark-clean', 'osm-dark', 'osm-day'];
+  let currentProviderKey = 'dark-streets';
   let radarTileLayer = null;
   let reviewTileLayer = null;
   let plannerTileLayer = null;
@@ -109,7 +109,7 @@ window.RimReaperMaps = (function () {
 
   function setMapProvider(key) {
     if (key === 'google-hybrid') key = 'google-satellite';
-    if (!MAP_PROVIDERS[key]) key = 'carplay-labels';
+    if (!MAP_PROVIDERS[key]) key = 'dark-streets';
     currentProviderKey = key;
     const provider = MAP_PROVIDERS[key];
     const tileOpts = { maxZoom: 20, subdomains: provider.subdomains, attribution: provider.attrib };
@@ -356,7 +356,7 @@ window.RimReaperMaps = (function () {
       el('btn-cycle-view').title = `View Mode: ${next.label}`;
     }
     const mapEl = el('radar-live-map');
-    if (mapEl && next.cls !== 'mode-3d-cockpit' && next.cls !== 'mode-carplay-clean') {
+    if (mapEl && next.cls !== 'mode-3d-cockpit' && next.cls !== 'mode-cockpit-clean') {
       mapEl.style.setProperty('--vehicle-heading', '0');
     }
     if (radarMap) {
@@ -449,11 +449,9 @@ window.RimReaperMaps = (function () {
     const cosLat = Math.max(0.15, Math.cos((t.lat * Math.PI) / 180));
     const targetZoom = is3dCockpit ? 18.0 : 16.5;
 
-    // Offset vehicle puck 2.2m to the NZ left-hand lane (perpendicular left of heading)
-    const leftRad = rad - Math.PI / 2;
-    const laneOffsetM = 2.2;
-    const puckLat = t.lat + (laneOffsetM * Math.cos(leftRad)) / 111320;
-    const puckLon = t.lon + (laneOffsetM * Math.sin(leftRad)) / (111320 * cosLat);
+    // Position vehicle puck directly on the snapped real road geometry
+    const puckLat = t.lat;
+    const puckLon = t.lon;
 
     let centerLat = puckLat;
     let centerLon = puckLon;

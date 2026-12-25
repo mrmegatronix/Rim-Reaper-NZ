@@ -523,7 +523,7 @@ window.RimReaperDrive = (function () {
 
     const updateCountdownUI = () => {
       if (el('splash-countdown-text')) {
-        el('splash-countdown-text').textContent = `Opening CarPlay Cockpit in ${remainingSec}s...`;
+        el('splash-countdown-text').textContent = `Opening Drive Cockpit in ${remainingSec}s...`;
       }
       if (el('splash-progress-fill')) {
         const pct = Math.min(100, Math.round(((totalSec - remainingSec) / totalSec) * 100));
@@ -1119,7 +1119,7 @@ window.RimReaperDrive = (function () {
         return;
       }
       const splitWrap = el('radar-display-split');
-      if (splitWrap && (splitWrap.classList.contains('mode-carplay-clean') || splitWrap.classList.contains('mode-map-only'))) {
+      if (splitWrap && (splitWrap.classList.contains('mode-cockpit-clean') || splitWrap.classList.contains('mode-map-only'))) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         requestAnimationFrame(frame);
         return;
