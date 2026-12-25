@@ -30,25 +30,25 @@ window.RimReaperMaps = (function () {
   let viewModeIdx = 0;
 
   const CARPLAY_APISTYLE_CLEAN =
-    's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232a3242%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%23364259%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23313b4f%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
+    's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232e374a%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%233d4b66%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23354159%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
   const CARPLAY_APISTYLE_LABELS =
-    's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al.i%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232a3242%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%23364259%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23313b4f%2Cs.t%3A3%7Cs.e%3Al.t.f%7Cp.c%3A%238f9bb3%2Cs.t%3A3%7Cs.e%3Al.t.s%7Cp.c%3A%2310131b%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
+    's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al.i%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A1%7Cs.e%3Al.t.f%7Cp.c%3A%2394a3b8%2Cs.t%3A1%7Cs.e%3Al.t.s%7Cp.c%3A%230d1018%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232e374a%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%233e4c68%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23354159%2Cs.t%3A3%7Cs.e%3Al.t.f%7Cp.c%3A%23d4dce8%2Cs.t%3A3%7Cs.e%3Al.t.s%7Cp.c%3A%230d1018%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
 
   const MAP_PROVIDERS = {
-    'carplay-clean': {
-      label: 'CarPlay Clean',
-      icon: 'navigation',
-      name: 'CarPlay Dark (Clean Roads)',
-      url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${CARPLAY_APISTYLE_CLEAN}`,
-      subdomains: '0123',
-      attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
-      cls: 'tile-mode-carplay-clean'
-    },
     'carplay-labels': {
       label: 'CarPlay Streets',
       icon: 'layers',
       name: 'CarPlay Dark + Street Names',
       url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${CARPLAY_APISTYLE_LABELS}`,
+      subdomains: '0123',
+      attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
+      cls: 'tile-mode-carplay-clean'
+    },
+    'carplay-clean': {
+      label: 'CarPlay Clean',
+      icon: 'navigation',
+      name: 'CarPlay Dark (No Labels)',
+      url: `https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${CARPLAY_APISTYLE_CLEAN}`,
       subdomains: '0123',
       attrib: '&copy; Google Maps &bull; Rim-Reaper-NZ',
       cls: 'tile-mode-carplay-clean'
@@ -93,16 +93,23 @@ window.RimReaperMaps = (function () {
   MAP_PROVIDERS['google-hybrid'] = MAP_PROVIDERS['google-satellite'];
   MAP_PROVIDERS['google-dark'] = MAP_PROVIDERS['carplay-labels'];
 
-  const PROVIDER_KEYS = ['carplay-clean', 'carplay-labels', 'google-day', 'google-satellite', 'osm-dark', 'osm-day'];
-  let currentProviderKey = 'carplay-clean';
+  const PROVIDER_KEYS = ['carplay-labels', 'google-day', 'google-satellite', 'carplay-clean', 'osm-dark', 'osm-day'];
+  let currentProviderKey = 'carplay-labels';
   let radarTileLayer = null;
   let reviewTileLayer = null;
   let plannerTileLayer = null;
   let treisOverlayEnabled = false;
+  let followVehicle = true;
+
+  function setFollowVehicle(enabled) {
+    followVehicle = Boolean(enabled);
+    const locateBtn = el('btn-locate-me');
+    if (locateBtn) locateBtn.classList.toggle('follow-paused', !followVehicle);
+  }
 
   function setMapProvider(key) {
     if (key === 'google-hybrid') key = 'google-satellite';
-    if (!MAP_PROVIDERS[key]) key = 'carplay-clean';
+    if (!MAP_PROVIDERS[key]) key = 'carplay-labels';
     currentProviderKey = key;
     const provider = MAP_PROVIDERS[key];
     const tileOpts = { maxZoom: 20, subdomains: provider.subdomains, attribution: provider.attrib };
@@ -249,7 +256,9 @@ window.RimReaperMaps = (function () {
       radarMap = window.L.map('radar-live-map', {
         zoomControl: false,
         attributionControl: false
-      }).setView([t.lat, t.lon], 18.5);
+      }).setView([t.lat, t.lon], 16.5);
+
+      radarMap.on('dragstart', () => setFollowVehicle(false));
 
       radarMarkersLayer = window.L.layerGroup().addTo(radarMap);
       radarNztaLiveLayer = window.L.layerGroup().addTo(radarMap);
@@ -311,6 +320,22 @@ window.RimReaperMaps = (function () {
 
     if (el('btn-map-layer')) {
       el('btn-map-layer').onclick = cycleMapProvider;
+    }
+    if (el('btn-map-zoom-in')) {
+      el('btn-map-zoom-in').onclick = () => {
+        if (radarMap) {
+          setFollowVehicle(false);
+          radarMap.zoomIn();
+        }
+      };
+    }
+    if (el('btn-map-zoom-out')) {
+      el('btn-map-zoom-out').onclick = () => {
+        if (radarMap) {
+          setFollowVehicle(false);
+          radarMap.zoomOut();
+        }
+      };
     }
     if (el('sel-map-provider')) {
       el('sel-map-provider').onchange = (e) => setMapProvider(e.target.value);
@@ -418,13 +443,11 @@ window.RimReaperMaps = (function () {
     const t = window.GeoLaneEngine.getState();
     const juris = window.NZ_DATA.resolveJurisdiction(t.lat, t.lon, t.roadName);
     const splitWrap = el('radar-display-split');
-    const isCarplayClean = splitWrap && splitWrap.classList.contains('mode-carplay-clean');
     const is3dCockpit = splitWrap && splitWrap.classList.contains('mode-3d-cockpit');
-    const isHeadingUp = isCarplayClean || is3dCockpit;
 
     const rad = (t.heading * Math.PI) / 180;
     const cosLat = Math.max(0.15, Math.cos((t.lat * Math.PI) / 180));
-    const targetZoom = isCarplayClean ? 17.2 : is3dCockpit ? 18.2 : 17.0;
+    const targetZoom = is3dCockpit ? 18.0 : 16.5;
 
     // Offset vehicle puck 2.2m to the NZ left-hand lane (perpendicular left of heading)
     const leftRad = rad - Math.PI / 2;
@@ -435,23 +458,13 @@ window.RimReaperMaps = (function () {
     let centerLat = puckLat;
     let centerLon = puckLon;
 
-    if (isHeadingUp) {
-      // Position vehicle puck cleanly in the lower look-ahead zone (~78% down the visible map)
-      const mapZone = document.querySelector('.c3-map-zone');
-      const visibleH = mapZone ? Math.max(240, mapZone.getBoundingClientRect().height) : 440;
-      const metersPerPx = (156543.03392 * cosLat) / Math.pow(2, targetZoom);
-      const lookAheadM = isCarplayClean ? Math.round(visibleH * 0.28 * metersPerPx) : 45;
-      centerLat = puckLat + (lookAheadM * Math.cos(rad)) / 111320;
-      centerLon = puckLon + (lookAheadM * Math.sin(rad)) / (111320 * cosLat);
-      const mapEl = el('radar-live-map');
-      if (mapEl) {
-        mapEl.style.setProperty('--vehicle-heading', `${Math.round(t.heading)}`);
-      }
+    const mapEl = el('radar-live-map');
+    if (is3dCockpit) {
+      centerLat = puckLat + (45 * Math.cos(rad)) / 111320;
+      centerLon = puckLon + (45 * Math.sin(rad)) / (111320 * cosLat);
+      if (mapEl) mapEl.style.setProperty('--vehicle-heading', `${Math.round(t.heading)}`);
     } else {
-      const mapEl = el('radar-live-map');
-      if (mapEl) {
-        mapEl.style.setProperty('--vehicle-heading', '0');
-      }
+      if (mapEl) mapEl.style.setProperty('--vehicle-heading', '0');
     }
 
     const movedDistM =
@@ -461,9 +474,10 @@ window.RimReaperMaps = (function () {
     const headingDelta =
       lastMapHeading === null ? Infinity : Math.abs((((t.heading - lastMapHeading) + 540) % 360) - 180);
 
-    if (forceMarkers || movedDistM >= 2.0 || headingDelta >= 2) {
+    if (followVehicle && (forceMarkers || movedDistM >= 2.0 || (is3dCockpit && headingDelta >= 2))) {
       const smoothAnimate = movedDistM < 180 && lastMapCenterLat !== null;
-      radarMap.setView([centerLat, centerLon], targetZoom, {
+      const keepZoom = lastMapCenterLat !== null && !forceMarkers ? radarMap.getZoom() : targetZoom;
+      radarMap.setView([centerLat, centerLon], keepZoom, {
         animate: smoothAnimate,
         duration: smoothAnimate ? 0.35 : 0
       });
@@ -474,11 +488,11 @@ window.RimReaperMaps = (function () {
 
     radarConeLayer.clearLayers();
 
-    // Concept 3 glowing emerald-to-cyan forward road corridor ribbon
+    // Draw Concept 3 glowing emerald-to-cyan route ribbon ONLY along an actual road-following route
     if (Array.isArray(t.activeRoutePath) && t.activeRoutePath.length >= 2) {
       window.L.polyline(t.activeRoutePath, {
         color: '#4cd7f6',
-        weight: 14,
+        weight: 12,
         opacity: 0.26,
         lineCap: 'round',
         lineJoin: 'round'
@@ -486,31 +500,8 @@ window.RimReaperMaps = (function () {
 
       window.L.polyline(t.activeRoutePath, {
         color: '#4edea3',
-        weight: 6.5,
+        weight: 5.5,
         opacity: 0.96,
-        lineCap: 'round',
-        lineJoin: 'round'
-      }).addTo(radarConeLayer);
-    } else {
-      const aheadPts = [];
-      for (let step = 0; step <= 6; step++) {
-        const d = step * 45;
-        aheadPts.push([
-          puckLat + (d * Math.cos(rad)) / 111320,
-          puckLon + (d * Math.sin(rad)) / (111320 * cosLat)
-        ]);
-      }
-      window.L.polyline(aheadPts, {
-        color: '#4cd7f6',
-        weight: 14,
-        opacity: 0.24,
-        lineCap: 'round',
-        lineJoin: 'round'
-      }).addTo(radarConeLayer);
-      window.L.polyline(aheadPts, {
-        color: '#4edea3',
-        weight: 6,
-        opacity: 0.92,
         lineCap: 'round',
         lineJoin: 'round'
       }).addTo(radarConeLayer);
@@ -572,6 +563,7 @@ window.RimReaperMaps = (function () {
       window.RimReaperDrive.refreshTelemetryAndHUD();
     }
     if (radarMap) {
+      setFollowVehicle(true);
       radarMap.invalidateSize();
       lastMapCenterLat = null;
       lastMapCenterLon = null;
@@ -763,6 +755,7 @@ window.RimReaperMaps = (function () {
 
   function panRadarMapTo(lat, lon) {
     if (radarMap && typeof lat === 'number' && typeof lon === 'number') {
+      setFollowVehicle(false);
       radarMap.setView([lat, lon], 15.5, { animate: true });
     }
   }

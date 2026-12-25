@@ -474,7 +474,7 @@ body {
   overflow: hidden !important;
 }
 
-/* Concept 3 Clean Flat Full-Bleed CarPlay Map (Heading-Up, Zero 3D Void Corners, Zero Legacy Green Cone) */
+/* Concept 3 Clean Flat Full-Bleed CarPlay Map (Native Unrotated Leaflet: 100% Accurate Touch Pan, Pinch Zoom & Pin Taps) */
 #radar-display-split.mode-carplay-clean .radar-3d-stage {
   position: absolute !important;
   inset: 0 !important;
@@ -488,20 +488,30 @@ body {
 
 #radar-display-split.mode-carplay-clean #radar-live-map {
   position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  width: 150vmax !important;
-  height: 150vmax !important;
-  margin-left: -75vmax !important;
-  margin-top: -75vmax !important;
-  transform: rotate(calc(var(--vehicle-heading, 0) * -1deg)) !important;
-  transform-origin: center center !important;
-  transition: transform 0.35s linear !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  transform: none !important;
+  transition: none !important;
   background: #0d1018 !important;
 }
 
 #radar-display-split.mode-carplay-clean .radar-canvas-pane {
   display: none !important;
+}
+
+.c3-map-fab.follow-paused {
+  border-color: #4edea3;
+  color: #4edea3;
+}
+
+.c3-map-fab-zoom {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* Concept 3 CarPlay Clean Dark Map (Native Server-Styled — Zero CSS Inversion Needed) */

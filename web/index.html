@@ -9,13 +9,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <title>Rim-Reaper NZ — Road Hazard Radar &amp; Live NZTA Cockpit</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.3.7" />
-  <link rel="apple-touch-icon" href="./logo.jpg?v=3.3.7" />
+  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.3.8" />
+  <link rel="apple-touch-icon" href="./logo.jpg?v=3.3.8" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.3.7" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.3.7" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.3.7" />
-  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.3.7" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.3.8" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.3.8" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.3.8" />
+  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.3.8" />
 </head>
 <body>
   <!-- Hidden Camera & Backup Restore Inputs -->
@@ -28,7 +28,7 @@
   <!-- Solid Boot Screen with Live Local Weather & NZTA Feed Check -->
   <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper NZ Startup">
     <div class="boot-splash-card">
-      <img id="splash-logo-img" src="./logo.jpg?v=3.3.7" alt="Rim-Reaper NZ Wheel and Scythe Logo" class="boot-splash-logo" />
+      <img id="splash-logo-img" src="./logo.jpg?v=3.3.8" alt="Rim-Reaper NZ Wheel and Scythe Logo" class="boot-splash-logo" />
       <h1 class="boot-splash-title">Rim-Reaper NZ</h1>
       <div class="boot-splash-sub">Aotearoa Road Hazard Radar &amp; Live NZTA Cockpit</div>
 
@@ -82,8 +82,8 @@
           <span class="hud-metric-label">Map Style &amp; Offline Cache</span>
           <div class="control-row" style="flex-wrap:wrap;gap:8px;">
             <select id="sel-map-provider" class="input-field" title="Select Map Style" style="flex:1;">
-              <option value="carplay-clean" selected>CarPlay Dark (Clean Roads)</option>
-              <option value="carplay-labels">CarPlay Dark + Street Names</option>
+              <option value="carplay-labels" selected>CarPlay Dark + Street Names</option>
+              <option value="carplay-clean">CarPlay Dark (No Labels)</option>
               <option value="google-day">Daylight Map</option>
               <option value="google-satellite">Satellite Hybrid</option>
               <option value="osm-dark">OpenStreetMap Dark</option>
@@ -171,7 +171,7 @@
         <a href="../index.html" class="top-icon-btn web-only-link" title="Back to Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img id="app-brand-logo" src="./logo.jpg?v=3.3.7" alt="Rim-Reaper NZ Logo" class="brand-logo-img" />
+        <img id="app-brand-logo" src="./logo.jpg?v=3.3.8" alt="Rim-Reaper NZ Logo" class="brand-logo-img" />
         <div class="brand-title">Rim-Reaper NZ</div>
       </div>
 
@@ -258,13 +258,15 @@
             <span id="geiger-distance-readout" class="cockpit-hazard-toast-dist">CLEAR</span>
           </div>
 
-          <!-- Only 2 Non-Overlapping Solid Map Controls (Top-Right) -->
+          <!-- Non-Overlapping Solid Map Controls (Top-Right) -->
           <div class="c3-map-fabs">
             <button id="btn-locate-me" type="button" class="c3-map-fab" title="Recenter GPS">
               <span data-lucide="locate-fixed"></span>
             </button>
-            <button id="btn-cycle-view" type="button" class="c3-map-fab" title="Switch 3D / 2D View">
-              <span data-lucide="navigation"></span>
+            <button id="btn-map-zoom-in" type="button" class="c3-map-fab c3-map-fab-zoom" title="Zoom In" aria-label="Zoom In">+</button>
+            <button id="btn-map-zoom-out" type="button" class="c3-map-fab c3-map-fab-zoom" title="Zoom Out" aria-label="Zoom Out">−</button>
+            <button id="btn-map-layer" type="button" class="c3-map-fab" title="Switch Map Style (Dark / Day / Satellite)">
+              <span data-lucide="layers"></span>
             </button>
           </div>
 
@@ -785,21 +787,21 @@
     </div>
   </div>
 
-  <script src="./js/icons.js?v=3.3.7"></script>
-  <script src="./js/leaflet.min.js?v=3.3.7"></script>
-  <script src="./js/qrcode.min.js?v=3.3.7"></script>
-  <script src="./js/nz-councils.js?v=3.3.7"></script>
-  <script src="./js/road-routes.js?v=3.3.7"></script>
-  <script src="./js/db.js?v=3.3.7"></script>
-  <script src="./js/pin-sync.js?v=3.3.7"></script>
-  <script src="./js/audio-radar.js?v=3.3.7"></script>
-  <script src="./js/geo-lane.js?v=3.3.7"></script>
-  <script src="./js/ui-core.js?v=3.3.7"></script>
-  <script src="./js/maps.js?v=3.3.7"></script>
-  <script src="./js/live-feeds.js?v=3.3.7"></script>
-  <script src="./js/drive.js?v=3.3.7"></script>
-  <script src="./js/log.js?v=3.3.7"></script>
-  <script src="./js/report.js?v=3.3.7"></script>
-  <script src="./js/app.js?v=3.3.7"></script>
+  <script src="./js/icons.js?v=3.3.8"></script>
+  <script src="./js/leaflet.min.js?v=3.3.8"></script>
+  <script src="./js/qrcode.min.js?v=3.3.8"></script>
+  <script src="./js/nz-councils.js?v=3.3.8"></script>
+  <script src="./js/road-routes.js?v=3.3.8"></script>
+  <script src="./js/db.js?v=3.3.8"></script>
+  <script src="./js/pin-sync.js?v=3.3.8"></script>
+  <script src="./js/audio-radar.js?v=3.3.8"></script>
+  <script src="./js/geo-lane.js?v=3.3.8"></script>
+  <script src="./js/ui-core.js?v=3.3.8"></script>
+  <script src="./js/maps.js?v=3.3.8"></script>
+  <script src="./js/live-feeds.js?v=3.3.8"></script>
+  <script src="./js/drive.js?v=3.3.8"></script>
+  <script src="./js/log.js?v=3.3.8"></script>
+  <script src="./js/report.js?v=3.3.8"></script>
+  <script src="./js/app.js?v=3.3.8"></script>
 </body>
 </html>

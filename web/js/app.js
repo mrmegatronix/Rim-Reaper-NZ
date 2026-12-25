@@ -103,7 +103,9 @@ window.RimReaperApp = (function () {
 
     // Single Location Bar on Map (Tap to Re-Locate Device)
     const triggerLocateMe = () => {
-      showToast('Locking onto Real Device Location & Motion Sensors...');
+      if (window.RimReaperMaps && window.RimReaperMaps.focusDeviceLocationOnMap) {
+        window.RimReaperMaps.focusDeviceLocationOnMap(false);
+      }
       window.GeoLaneEngine.locateMeNow((res) => {
         if (res && res.ok) {
           window.RimReaperMaps.focusDeviceLocationOnMap(false);
