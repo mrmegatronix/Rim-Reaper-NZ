@@ -12,7 +12,7 @@ Engineered by **codebynikko** using the **shadcn/ui Zinc Dark** design system, z
 - **iOS Release & TestFlight Portal:** https://mrmegatronix.github.io/Rim-Reaper-NZ/ios/
 - **Ops Admin Panel:** https://mrmegatronix.github.io/Rim-Reaper-NZ/web/admin.html
 - **Passenger Co-Pilot Remote:** https://mrmegatronix.github.io/Rim-Reaper-NZ/web/remote.html
-- **Developer Studio (`codebynikko`):** https://mrmegatronix.github.io/Rim-Reaper-NZ/web/codebynikko.html
+- **Developer Studio (`codebynikko`):** https://mrmegatronix.github.io/_codebynikko/
 
 ## Architecture & Directory Layout
 
