@@ -142,27 +142,80 @@ window.AudioRadar = (function () {
   }
 
   /**
-   * Snappy 4.5-Second Hardware-Style Pothole Scanner Power-On Self-Test Boot Sequence
-   * Sweeps Pothole Hazard Channels: CRATER, BUMP, RUT, SLIP, BRIDGE, WET, GPS, NZTA
+   * Authentic Escort / Uniden / Valentine Radar Detector Band Tone Synthesizer
+   * band: 'X' (10.525 GHz) | 'K' (24.150 GHz) | 'KA' (34.700 GHz) | 'LASER' (904nm LIDAR)
+   */
+  function playRadarBandTone(band) {
+    if (muted || !beepsEnabled || beepsVolume <= 0.01) return;
+    if (hapticOnly) {
+      if (navigator.vibrate) navigator.vibrate(band === 'LASER' ? [35, 25, 35, 25, 35] : [45, 30, 45]);
+      return;
+    }
+    const audio = ensureContext();
+    if (!audio) return;
+
+    if (band === 'X') {
+      // Classic X-Band (10.525 GHz): warm metallic twin geiger chirp
+      playTone(1040, 85, 'sawtooth', 0.16, 0);
+      playTone(520, 85, 'square', 0.07, 0);
+      playTone(1040, 85, 'sawtooth', 0.16, 0.12);
+      playTone(520, 85, 'square', 0.07, 0.12);
+    } else if (band === 'K') {
+      // Classic K-Band (24.150 GHz): crisp bright dual pulse
+      playTone(2380, 75, 'square', 0.13, 0);
+      playTone(2380, 75, 'square', 0.13, 0.105);
+      playTone(2380, 95, 'triangle', 0.15, 0.21);
+    } else if (band === 'KA') {
+      // Signature Ka-Band (34.700 GHz): urgent super-heterodyne FM brap-trill
+      const now = audio.currentTime;
+      const vol = Math.max(0.01, 0.17 * beepsVolume);
+      const osc = audio.createOscillator();
+      const lfo = audio.createOscillator();
+      const lfoGain = audio.createGain();
+      const gain = audio.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(3050, now);
+      lfo.type = 'square';
+      lfo.frequency.setValueAtTime(22, now);
+      lfoGain.gain.setValueAtTime(360, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+      gain.gain.setValueAtTime(vol, now + 0.27);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + 0.36);
+      lfo.stop(now + 0.36);
+    } else if (band === 'LASER') {
+      // Piercing LIDAR 904nm Laser strobe warble
+      for (let i = 0; i < 4; i++) {
+        playTone(i % 2 === 0 ? 4150 : 4720, 52, 'square', 0.13, i * 0.068);
+      }
+    }
+  }
+
+  /**
+   * Authentic Radar Detector Power-On Self-Test (POST)
+   * Sweeps hardware radar bands: X-BAND -> K-BAND -> KA-BAND -> LASER -> SYSTEM ARMED
    */
   function playBootSequence(onBandActive) {
     clearBootTimers();
     ensureContext();
     const steps = [
-      { band: 'CRATER', label: 'Checking road surface crater sensor...', delayMs: 0, freq: 880, dur: 110, type: 'sine' },
-      { band: 'BUMP', label: 'Calibrating Z-axis suspension G-force...', delayMs: 420, freq: 1046, dur: 110, type: 'sine' },
-      { band: 'RUT', label: 'Loading left wheel-track filter...', delayMs: 840, freq: 1175, dur: 110, type: 'sine' },
-      { band: 'SLIP', label: 'Arming slip & washout detection...', delayMs: 1260, freq: 1318, dur: 110, type: 'triangle' },
-      { band: 'BRIDGE', label: 'Loading NZ bridge & sign database...', delayMs: 1680, freq: 1480, dur: 110, type: 'triangle' },
-      { band: 'WET', label: 'Arming wet-weather crater alerts...', delayMs: 2100, freq: 1661, dur: 110, type: 'triangle' },
-      { band: 'GPS', label: 'Locking NZ keep-left GPS vector...', delayMs: 2520, freq: 1760, dur: 120, type: 'sine' },
-      { band: 'NZTA', label: '67 NZ Councils + Waka Kotahi RAMM ready...', delayMs: 2940, freq: 1975, dur: 140, type: 'sine' }
+      { band: 'X', label: 'X-BAND · 10.525 GHz SELF-TEST', delayMs: 80 },
+      { band: 'K', label: 'K-BAND · 24.150 GHz SELF-TEST', delayMs: 560 },
+      { band: 'KA', label: 'KA-BAND · 34.700 GHz SUPER-HET', delayMs: 1060 },
+      { band: 'LASER', label: 'LASER · 904 nm LIDAR ARMED', delayMs: 1580 }
     ];
 
     steps.forEach((step) => {
       bootTimers.push(
         setTimeout(() => {
-          playTone(step.freq, step.dur, step.type, 0.18, 0);
+          playRadarBandTone(step.band);
           if (typeof onBandActive === 'function') {
             onBandActive(step.band, step.label);
           }
@@ -172,19 +225,20 @@ window.AudioRadar = (function () {
 
     bootTimers.push(
       setTimeout(() => {
-        playNavChime('ready');
+        playTone(1568, 85, 'sine', 0.18, 0);
+        playTone(2093, 140, 'sine', 0.20, 0.095);
         if (typeof onBandActive === 'function') {
-          onBandActive('READY', 'Scanner online — opening 3D / Lanes cockpit');
+          onBandActive('READY', 'GPS · POTHOLE RADAR · ARMED');
         }
-      }, 3600)
+      }, 2150)
     );
 
     bootTimers.push(
       setTimeout(() => {
         if (typeof onBandActive === 'function') {
-          onBandActive('COMPLETE', '3D / Lanes cockpit active');
+          onBandActive('COMPLETE', 'SYSTEM ONLINE');
         }
-      }, 4500)
+      }, 2700)
     );
   }
 

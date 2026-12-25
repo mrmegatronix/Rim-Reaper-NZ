@@ -121,11 +121,11 @@ window.RimReaperLiveFeeds = (function () {
     const tempStr = `${Math.round(w.tempC)}°C`;
 
     if (pillText) {
-      pillText.textContent = `${tempStr} · ${w.label}`;
+      pillText.textContent = tempStr;
     }
     if (pillIcon && window.RRIcon) {
       const iconName = w.icon === 'sun' ? 'sun' : w.icon === 'snowflake' ? 'snowflake' : w.icon.includes('rain') || w.icon.includes('drizzle') || w.icon.includes('lightning') ? 'cloud-rain' : 'cloud';
-      pillIcon.innerHTML = window.RRIcon(iconName, 'rr-icon-sm');
+      pillIcon.innerHTML = window.RRIcon(iconName, 'rr-icon-xs');
     }
     if (pill) {
       pill.dataset.level = w.level || 'clear';

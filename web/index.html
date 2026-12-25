@@ -3,26 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#10131b" />
+  <meta name="theme-color" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <title>Rim-Reaper NZ — Road Hazard Radar &amp; Live NZTA Cockpit</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.6.0" />
-  <link rel="apple-touch-icon" href="./logo.jpg?v=3.6.0" />
+  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.7.0" />
+  <link rel="apple-touch-icon" href="./logo.jpg?v=3.7.0" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.6.0" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.6.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.6.0" />
-  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.6.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.7.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.7.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.7.0" />
+  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.7.0" />
 </head>
 <body>
-  <!-- Hidden Camera & Backup Restore Inputs -->
+  <!-- Hidden Camera & Backup Restore Inputs (Log / Review Tab Only) -->
   <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" />
   <input type="file" id="restore-db-file-input" accept=".json,.geojson,.pothole,application/json" style="display:none;" />
 
-  <!-- Full-Screen Edge Alert Glow (Speed +5 Yellow / +10 Orange / +20 Red / Pothole <200m Pulse) -->
+  <!-- Full-Screen Edge Alert Glow (Speed +5 Yellow / +10 Orange / +20 Red / Pothole Radar Pulse) -->
   <div id="screen-edge-alert" class="screen-edge-alert" aria-hidden="true">
     <div id="screen-edge-badge" class="screen-edge-badge"></div>
   </div>
@@ -37,39 +37,54 @@
         <span id="standby-zone-pill" class="standby-zone-pill">ZONE 50</span>
       </div>
       <div id="standby-road-text" class="standby-road-text">Daniels Road, Redwood, Christchurch</div>
-      <div class="standby-hint">Standby Power Saver Active · Tap anywhere to wake · Auto-wakes on alerts</div>
+      <div class="standby-hint">OLED Standby Active · Tap anywhere to wake · Auto-wakes on alerts</div>
     </div>
   </div>
 
   <!-- Floating Toast Notification -->
   <div id="floating-toast" class="floating-toast" role="status" aria-live="polite"></div>
 
-  <!-- Solid Boot Screen with Live Local Weather & NZTA Feed Check -->
-  <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper NZ Startup">
+  <!-- OLED Black Hardware Radar Detector Boot Self-Test (X · K · Ka · LASER) -->
+  <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper NZ Radar Self-Test">
     <div class="boot-splash-card">
-      <img id="splash-logo-img" src="./logo.jpg?v=3.6.0" alt="Rim-Reaper NZ Wheel and Scythe Logo" class="boot-splash-logo" />
-      <h1 class="boot-splash-title">Rim-Reaper NZ</h1>
-      <div class="boot-splash-sub">Aotearoa Road Hazard Radar &amp; Live NZTA Cockpit</div>
+      <img id="splash-logo-img" src="./assets/logo-emblem-transparent.png?v=3.7.0" alt="Rim-Reaper NZ Emblem" class="boot-splash-logo" />
+      <h1 class="boot-splash-title">RIM-REAPER NZ</h1>
 
-      <div class="boot-weather-chip">
-        <span data-lucide="cloud-rain" data-icon-class="rr-icon-sm"></span>
-        <span id="splash-weather-status">Checking local weather...</span>
+      <!-- Authentic Radar Detector Band Self-Test Display -->
+      <div class="radar-post-bands" role="status" aria-label="Radar Band Self-Test">
+        <div id="splash-seg-X" class="radar-band-led band-x">
+          <span class="radar-band-code">X</span>
+          <span class="radar-band-freq">10.525</span>
+        </div>
+        <div id="splash-seg-K" class="radar-band-led band-k">
+          <span class="radar-band-code">K</span>
+          <span class="radar-band-freq">24.150</span>
+        </div>
+        <div id="splash-seg-KA" class="radar-band-led band-ka">
+          <span class="radar-band-code">Ka</span>
+          <span class="radar-band-freq">34.700</span>
+        </div>
+        <div id="splash-seg-LASER" class="radar-band-led band-laser">
+          <span class="radar-band-code">LASER</span>
+          <span class="radar-band-freq">904 nm</span>
+        </div>
       </div>
 
       <div class="splash-progress-track">
         <div id="splash-progress-fill" class="splash-progress-fill"></div>
       </div>
-      <div id="splash-countdown-text" class="splash-countdown-text">Starting Cockpit...</div>
-      <div id="splash-status-text" class="splash-status-text">Connecting GPS, weather &amp; Waka Kotahi NZTA alerts...</div>
+
+      <div id="splash-status-text" class="splash-status-text">POWER-ON SELF-TEST · INITIALIZING</div>
+      <div id="splash-weather-status" class="boot-download-line">WEATHER &amp; NZTA · DOWNLOADING...</div>
+      <div id="splash-countdown-text" class="splash-countdown-text" style="display:none;"></div>
+
+      <button id="btn-splash-boot" type="button" class="btn boot-enter-btn">
+        <span>ENTER COCKPIT</span>
+      </button>
 
       <div class="boot-safety-notice" role="note">
-        <span data-lucide="alert-triangle" data-icon-class="rr-icon-sm"></span>
-        <span>Do not operate while driving — please ask a passenger or pull over safely.</span>
+        <span>Do not operate while driving — ask a passenger or pull over safely.</span>
       </div>
-
-      <button id="btn-splash-boot" type="button" class="btn btn-primary sh-btn-lg" style="width:100%;min-height:48px;font-size:15px;">
-        <span>Enter Cockpit</span>
-      </button>
     </div>
   </div>
 
@@ -263,33 +278,29 @@
     </div>
   </div>
 
-  <!-- MAIN APPLICATION SHELL -->
+  <!-- MAIN APPLICATION SHELL (True OLED Black) -->
   <div class="app-shell">
-    <!-- COMPACT SOLID TOP UTILITY BAR -->
+    <!-- SLEEK OLED TOP BAR: Brand + Clock + Nav + Sound/Voice/Alerts + Utilities -->
     <header class="top-bar">
       <div class="brand-cluster">
         <a href="../index.html" class="top-icon-btn web-only-link" title="Back to Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img id="app-brand-logo" src="./logo.jpg?v=3.6.0" alt="Rim-Reaper NZ Logo" class="brand-logo-img" />
-        <div class="brand-title">Rim-Reaper NZ</div>
+        <img id="app-brand-logo" src="./assets/logo-emblem-transparent.png?v=3.7.0" alt="Rim-Reaper NZ" class="brand-logo-img" />
+        <div class="hud-clock live-clock-target" aria-label="Live NZ Clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
 
       <nav class="nav-tabs" role="tablist">
         <button id="tab-radar" class="nav-tab active" role="tab" aria-selected="true" aria-controls="view-radar">
-          <span class="nav-tab-icon" data-lucide="navigation" data-icon-class="rr-icon-sm"></span>
           <span class="nav-tab-label">Drive</span>
         </button>
         <button id="tab-review" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-review">
-          <span class="nav-tab-icon" data-lucide="list" data-icon-class="rr-icon-sm"></span>
           <span class="nav-tab-label">Log</span>
         </button>
         <button id="tab-planner" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-planner">
-          <span class="nav-tab-icon" data-lucide="route" data-icon-class="rr-icon-sm"></span>
           <span class="nav-tab-label">Route</span>
         </button>
         <button id="tab-council" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-council">
-          <span class="nav-tab-icon" data-lucide="file-text" data-icon-class="rr-icon-sm"></span>
           <span class="nav-tab-label">Report</span>
         </button>
       </nav>
@@ -297,7 +308,28 @@
       <div class="top-controls">
         <a id="btn-https-switch" href="https://mrmegatronix.github.io/Rim-Reaper-NZ/web/" class="btn btn-amber sh-btn-sm" style="display:none;">HTTPS</a>
         <button id="btn-install-pwa" class="btn btn-primary sh-btn-sm" style="display:none;">Install</button>
-        <div class="hud-clock live-clock-target" aria-label="Live NZ Clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+
+        <!-- Dedicated Top Sound / Voice / Alerts Controls -->
+        <div class="top-audio-strip" role="group" aria-label="Sound, Voice and Alerts Controls">
+          <button id="btn-top-sound" type="button" class="top-audio-pill is-on" title="Toggle Sound &amp; Sonar Pings">
+            <span data-lucide="volume-2" data-icon-class="rr-icon-xs"></span>
+            <span>Sound</span>
+          </button>
+          <button id="btn-hud-voice-mode" type="button" class="top-audio-pill is-on" title="Toggle Voice Announcements">
+            <span data-lucide="mic" data-icon-class="rr-icon-xs"></span>
+            <span>Voice</span>
+          </button>
+          <button id="btn-top-alerts" type="button" class="top-audio-pill is-on" title="Toggle Speed &amp; Road Alerts">
+            <span data-lucide="bell" data-icon-class="rr-icon-xs"></span>
+            <span>Alerts</span>
+          </button>
+        </div>
+
+        <button id="btn-open-pair" type="button" class="top-icon-btn copilot-icon-btn" title="Co-Pilot Pairing (QR &amp; PIN)">
+          <span id="pair-status-dot" class="c3-pair-dot"></span>
+          <span data-lucide="users" data-icon-class="rr-icon-sm"></span>
+          <span id="top-pair-label" style="display:none;">Co-Pilot</span>
+        </button>
         <button id="btn-cast-screen" type="button" class="top-icon-btn" title="Cast Cockpit to External Display / TV">
           <span data-lucide="cast" data-icon-class="rr-icon-sm"></span>
         </button>
@@ -313,33 +345,76 @@
     <!-- MAIN STAGE -->
     <main class="main-stage">
       <!-- ====================================================================
-           VIEW 1: DRIVE COCKPIT (3 Clean Solid Zones)
+           VIEW 1: OLED BLACK DRIVE COCKPIT
+           Top: Speed, Zone, Status, Road/Street, Typeable Search, Traffic Alerts
+           Middle: Unobstructed Full-Bleed Map
+           Bottom: 3 Sized Pothole Log Buttons Only
            ==================================================================== -->
       <section id="view-radar" class="view-panel active-view" aria-label="Drive Cockpit Mode">
-        <!-- ZONE 1: Top Solid Bar (Where to next? + Local Weather + Live NZTA Alert) -->
+        <!-- TOP HUD STACK (OLED Black) -->
         <div class="c3-top-card">
           <div class="c3-bar-inner">
-            <div class="c3-top-row">
-              <button id="btn-open-dest-modal" type="button" class="c3-dest-pill" title="Set destination to announce potholes on your route">
-                <span class="c3-dest-icon" data-lucide="search"></span>
-                <span id="nav-dest-label" class="c3-dest-text">Where to next?</span>
-                <span id="nav-dest-eta" class="c3-dest-eta">SET</span>
-              </button>
+            <!-- ROW 1: Speed + Zone + Status + Current Street/Road + Weather -->
+            <div class="oled-telemetry-row">
+              <div class="oled-speed-cluster">
+                <div id="minimal-speed-pill" class="oled-speed-box">
+                  <span id="min-speed-num" class="oled-speed-num">0</span>
+                  <span class="oled-speed-unit">km/h</span>
+                </div>
+                <div id="nav-hud-speed-limit" class="oled-nz-limit" title="Current NZ Speed Zone">50</div>
+              </div>
 
-              <button id="btn-weather-status" type="button" class="c3-weather-pill" title="Local weather &amp; road grip status">
-                <span id="weather-pill-icon" class="c3-weather-icon" data-lucide="cloud" data-icon-class="rr-icon-sm"></span>
-                <span id="weather-pill-text">Checking...</span>
-              </button>
+              <div class="oled-road-block" id="map-device-location-bar" title="Current Street / Road (Tap to Recenter)">
+                <div class="oled-road-top">
+                  <span id="hud-radar-status-pill" class="oled-status-chip">RADAR LIVE</span>
+                  <span id="minimal-heading-pill" class="oled-heading-chip">92° E</span>
+                  <button id="btn-weather-status" type="button" class="oled-weather-chip" title="Local weather &amp; road grip">
+                    <span id="weather-pill-icon" data-lucide="cloud" data-icon-class="rr-icon-xs"></span>
+                    <span id="weather-pill-text">--°C</span>
+                  </button>
+                </div>
+                <div class="oled-road-line">
+                  <span id="map-loc-text" class="oled-road-name">Locating street...</span>
+                </div>
+              </div>
             </div>
 
-            <button id="btn-show-road-alerts" type="button" class="c3-nzta-banner nzta-banner-clear" title="View live Waka Kotahi NZTA road hazard alerts">
-              <div class="c3-nzta-left">
-                <span data-lucide="alert-triangle" data-icon-class="rr-icon-sm"></span>
-                <span id="nzta-banner-text" class="c3-nzta-text">Connecting to live Waka Kotahi NZTA road alerts...</span>
+            <!-- ROW 2: REAL TYPEABLE Destination Search Bar + Traffic Alerts -->
+            <div class="oled-search-and-alerts">
+              <div class="oled-dest-wrap">
+                <form id="top-dest-form" class="oled-dest-form" autocomplete="off">
+                  <span class="oled-dest-search-icon" data-lucide="search" data-icon-class="rr-icon-xs"></span>
+                  <input
+                    id="nav-dest-input"
+                    type="text"
+                    class="oled-dest-input"
+                    placeholder="Where to? Type address or NZ town..."
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Destination search"
+                  />
+                  <span id="nav-dest-label" style="display:none;">Where to next?</span>
+                  <span id="nav-dest-eta" class="oled-dest-eta" style="display:none;">CLEAR</span>
+                  <button id="btn-dest-voice" type="button" class="oled-dest-btn" title="Speak Destination">
+                    <span data-lucide="mic" data-icon-class="rr-icon-xs"></span>
+                  </button>
+                  <button id="btn-dest-go" type="submit" class="oled-dest-go-btn" title="Search &amp; Route">GO</button>
+                  <button id="btn-open-dest-modal" type="button" class="oled-dest-btn" title="Saved Places, Home &amp; End Journey">
+                    <span data-lucide="map-pin" data-icon-class="rr-icon-xs"></span>
+                  </button>
+                </form>
+                <div id="dest-search-results" class="oled-dest-results" role="listbox" aria-label="Destination Search Results"></div>
               </div>
-              <span id="nzta-banner-action" class="c3-nzta-action">View</span>
-              <span id="road-alerts-count" style="display:none;">0</span>
-            </button>
+
+              <button id="btn-show-road-alerts" type="button" class="c3-nzta-banner nzta-banner-clear" title="Live Waka Kotahi NZTA Traffic &amp; Road Alerts">
+                <div class="c3-nzta-left">
+                  <span data-lucide="alert-triangle" data-icon-class="rr-icon-xs"></span>
+                  <span id="nzta-banner-text" class="c3-nzta-text">Downloading NZTA traffic alerts...</span>
+                </div>
+                <span id="nzta-banner-action" class="c3-nzta-action">Alerts</span>
+                <span id="road-alerts-count" style="display:none;">0</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -434,50 +509,9 @@
           </div>
         </div>
 
-        <!-- ZONE 3: Bottom Solid Drive Dock (Current Road Bar + Separated Speed & Speed Zone + 3 Pothole Buttons) -->
+        <!-- ZONE 3: Sleek OLED Black Bottom Dock (3 Sized Pothole Log Buttons Only) -->
         <div class="c3-bottom-dock">
           <div class="c3-bar-inner">
-            <!-- Always-Visible Current Street / Road Banner -->
-            <div class="c3-current-road-bar" title="Current Street / Road Location">
-              <span class="c3-road-pin-icon" data-lucide="map-pin" data-icon-class="rr-icon-sm"></span>
-              <span id="map-loc-text" class="c3-current-road-name">Daniels Road, Redwood, Christchurch</span>
-              <span id="minimal-heading-pill" class="c3-current-heading-pill">92° E</span>
-            </div>
-
-            <div class="c3-dock-upper">
-              <!-- SEPARATED CURRENT SPEED & NZ SPEED ZONE CARDS -->
-              <div class="c3-telemetry-pair">
-                <div id="minimal-speed-pill" class="c3-speed-card">
-                  <span class="c3-card-micro-lbl">SPEED</span>
-                  <div class="c3-speed-readout">
-                    <span id="min-speed-num" class="c3-speed-num">0</span>
-                    <span class="c3-speed-unit">km/h</span>
-                  </div>
-                </div>
-
-                <div class="c3-zone-card" title="Current NZ Speed Limit Zone">
-                  <span class="c3-card-micro-lbl">ZONE</span>
-                  <div id="nav-hud-speed-limit" class="c3-nz-limit">50</div>
-                </div>
-              </div>
-
-              <!-- 3 Clean Quick Action Tiles -->
-              <div class="c3-quick-actions">
-                <button id="btn-hud-voice-mode" type="button" class="c3-action-tile voice-on" title="Voice &amp; Chimes Mode">
-                  <span data-lucide="volume-2"></span>
-                </button>
-                <button id="btn-open-pair" type="button" class="c3-action-tile copilot-tile" title="Co-Pilot Pairing (QR &amp; PIN)">
-                  <span id="pair-status-dot" class="c3-pair-dot"></span>
-                  <span data-lucide="users"></span>
-                  <span id="top-pair-label" style="display:none;">Co-Pilot</span>
-                </button>
-                <button id="btn-camera-hud" type="button" class="c3-action-tile" title="Snap Pothole Photo">
-                  <span data-lucide="camera"></span>
-                </button>
-              </div>
-            </div>
-
-            <!-- 3 Oversized High-Contrast Pothole Logging Buttons (Yellow / Orange / Red) -->
             <div class="c3-hazard-grid" role="group" aria-label="Log Pothole Severity">
               <button id="btn-log-yellow" type="button" class="c3-sev-btn c3-sev-yellow" title="Log Minor Pothole">
                 <span data-lucide="alert-triangle"></span>
@@ -820,18 +854,18 @@
     </div>
   </div>
 
-  <!-- Solid "Where to next?" Destination Picker Modal -->
+  <!-- OLED "Where to next?" Destination Search & Quick Picks Modal -->
   <div id="dest-picker-modal" class="qr-modal" role="dialog" aria-label="Where to next?">
     <div id="dest-modal-backdrop" class="qr-modal-backdrop"></div>
     <div class="qr-modal-panel dest-picker-panel">
       <div class="card-header">
-        <span class="card-title" style="font-size:18px;">Where to next?</span>
+        <span class="card-title" style="font-size:18px;">Destination &amp; Route</span>
         <button id="btn-close-dest-modal" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
       </div>
-      <p class="sh-card-description" style="font-size:14px;">
-        Pick your destination to lock onto your highway corridor and announce logged potholes &amp; live NZTA alerts along the way.
-      </p>
-
+      <form id="dest-modal-search-form" class="voice-input-wrap" style="margin:6px 0 8px;">
+        <input id="dest-modal-search-input" type="text" class="input-field" placeholder="Type any NZ street, address, or town..." autocomplete="off" />
+        <button id="btn-dest-modal-go" type="submit" class="btn btn-primary" style="min-height:42px;padding:0 16px;">Go</button>
+      </form>
       <div class="dest-quick-grid" id="dest-quick-chips">
         <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="Waimate Town">Waimate Town</button>
         <button type="button" class="btn btn-secondary dest-quick-btn" data-dest-name="1 Daniels Road">1 Daniels Rd, Chch</button>
@@ -1090,21 +1124,21 @@
     </div>
   </div>
 
-  <script src="./js/icons.js?v=3.6.0"></script>
-  <script src="./js/leaflet.min.js?v=3.6.0"></script>
-  <script src="./js/qrcode.min.js?v=3.6.0"></script>
-  <script src="./js/nz-councils.js?v=3.6.0"></script>
-  <script src="./js/road-routes.js?v=3.6.0"></script>
-  <script src="./js/db.js?v=3.6.0"></script>
-  <script src="./js/pin-sync.js?v=3.6.0"></script>
-  <script src="./js/audio-radar.js?v=3.6.0"></script>
-  <script src="./js/geo-lane.js?v=3.6.0"></script>
-  <script src="./js/ui-core.js?v=3.6.0"></script>
-  <script src="./js/maps.js?v=3.6.0"></script>
-  <script src="./js/live-feeds.js?v=3.6.0"></script>
-  <script src="./js/drive.js?v=3.6.0"></script>
-  <script src="./js/log.js?v=3.6.0"></script>
-  <script src="./js/report.js?v=3.6.0"></script>
-  <script src="./js/app.js?v=3.6.0"></script>
+  <script src="./js/icons.js?v=3.7.0"></script>
+  <script src="./js/leaflet.min.js?v=3.7.0"></script>
+  <script src="./js/qrcode.min.js?v=3.7.0"></script>
+  <script src="./js/nz-councils.js?v=3.7.0"></script>
+  <script src="./js/road-routes.js?v=3.7.0"></script>
+  <script src="./js/db.js?v=3.7.0"></script>
+  <script src="./js/pin-sync.js?v=3.7.0"></script>
+  <script src="./js/audio-radar.js?v=3.7.0"></script>
+  <script src="./js/geo-lane.js?v=3.7.0"></script>
+  <script src="./js/ui-core.js?v=3.7.0"></script>
+  <script src="./js/maps.js?v=3.7.0"></script>
+  <script src="./js/live-feeds.js?v=3.7.0"></script>
+  <script src="./js/drive.js?v=3.7.0"></script>
+  <script src="./js/log.js?v=3.7.0"></script>
+  <script src="./js/report.js?v=3.7.0"></script>
+  <script src="./js/app.js?v=3.7.0"></script>
 </body>
 </html>

@@ -263,7 +263,67 @@ window.RimReaperApp = (function () {
       window.RimReaperDrive.handleQuickLog('Rim Bender', '1-Tap Slip Button', 'Slip / Washout / Dropout')
     );
 
-    // "Where to next?" Destination Picker Modal Wiring (Guarded while moving)
+    // Real Typeable Top Destination Search Bar + Live Suggestions + Modal Search
+    const topDestForm = el('top-dest-form');
+    const topDestInput = el('nav-dest-input');
+    if (topDestForm && topDestInput) {
+      topDestForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (window.RimReaperDrive && window.RimReaperDrive.searchAndSelectDestination) {
+          window.RimReaperDrive.searchAndSelectDestination(topDestInput.value);
+        }
+      });
+      topDestInput.addEventListener('focus', () => {
+        if (window.RimReaperDrive && window.RimReaperDrive.renderDestinationSearchDropdown) {
+          window.RimReaperDrive.renderDestinationSearchDropdown(topDestInput.value);
+        }
+      });
+      topDestInput.addEventListener('input', () => {
+        if (window.RimReaperDrive && window.RimReaperDrive.renderDestinationSearchDropdown) {
+          window.RimReaperDrive.renderDestinationSearchDropdown(topDestInput.value);
+        }
+      });
+      document.addEventListener('click', (e) => {
+        const wrap = topDestInput.closest('.oled-dest-wrap');
+        if (wrap && !wrap.contains(e.target) && window.RimReaperDrive && window.RimReaperDrive.hideDestinationSearchDropdown) {
+          window.RimReaperDrive.hideDestinationSearchDropdown();
+        }
+      });
+    }
+
+    bind('btn-dest-voice', 'click', () => {
+      const btn = el('btn-dest-voice');
+      if (window.AudioRadar && window.AudioRadar.listenOnceForVoice) {
+        if (btn) btn.classList.add('listening');
+        window.AudioRadar.listenOnceForVoice({
+          mode: 'text',
+          onResult: (transcript) => {
+            if (topDestInput && transcript) {
+              topDestInput.value = transcript;
+              if (window.RimReaperDrive && window.RimReaperDrive.searchAndSelectDestination) {
+                window.RimReaperDrive.searchAndSelectDestination(transcript);
+              }
+            }
+          },
+          onEnd: () => {
+            if (btn) btn.classList.remove('listening');
+          }
+        });
+      }
+    });
+
+    const modalDestForm = el('dest-modal-search-form');
+    const modalDestInput = el('dest-modal-search-input');
+    if (modalDestForm && modalDestInput) {
+      modalDestForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (window.RimReaperDrive && window.RimReaperDrive.searchAndSelectDestination) {
+          window.RimReaperDrive.searchAndSelectDestination(modalDestInput.value);
+        }
+      });
+    }
+
+    // "Where to next?" Saved Quick Picks / Modal Wiring (Guarded while moving)
     bind('btn-open-dest-modal', 'click', () => {
       window.RimReaperDrive.guardOperationWhileDriving(() => {
         if (window.RimReaperDrive && window.RimReaperDrive.openDestinationModal) {
@@ -314,7 +374,8 @@ window.RimReaperApp = (function () {
         window.RimReaperDrive.clearJourneyFocus();
       }
       if (el('nav-dest-label')) el('nav-dest-label').textContent = 'Where to next?';
-      if (el('nav-dest-eta')) el('nav-dest-eta').textContent = 'SET';
+      if (el('nav-dest-input')) el('nav-dest-input').value = '';
+      if (el('nav-dest-eta')) el('nav-dest-eta').style.display = 'none';
       if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
         window.AudioRadar.speakAnnouncement('Free drive active. Logging potholes as you go.', true, 'bing');
       }
@@ -439,18 +500,31 @@ window.RimReaperApp = (function () {
       if (pill) pill.textContent = isOn ? 'ON' : 'OFF';
     };
 
-    // Separate Dedicated Toggles: Voice, Beeps & Pings, Speed Alerts, Auto-Hide Toolbars, 3D Road Overlay
-    bind('btn-beeps-toggle', 'click', () => {
+    const syncTopAudioPill = (id, isOn) => {
+      const pillBtn = el(id);
+      if (!pillBtn) return;
+      pillBtn.classList.toggle('is-on', Boolean(isOn));
+      pillBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    };
+
+    // Separate Dedicated Toggles: Voice, Beeps & Pings (Sound), Speed Alerts (Alerts), Auto-Hide Toolbars, 3D Road Overlay
+    const handleToggleSound = () => {
       const bOn = window.AudioRadar.toggleBeeps ? window.AudioRadar.toggleBeeps() : !window.AudioRadar.isMuted();
       syncToggleRow('btn-beeps-toggle', bOn);
-      showToast(bOn ? 'Beeps & submarine pings enabled' : 'Beeps & submarine pings disabled');
-    });
+      syncTopAudioPill('btn-top-sound', bOn);
+      showToast(bOn ? 'Sound & sonar pings ON' : 'Sound & sonar pings OFF');
+    };
+    bind('btn-beeps-toggle', 'click', handleToggleSound);
+    bind('btn-top-sound', 'click', handleToggleSound);
 
-    bind('btn-speed-alerts-toggle', 'click', () => {
+    const handleToggleSpeedAlerts = () => {
       const sOn = window.AudioRadar.toggleSpeedAlerts();
       syncToggleRow('btn-speed-alerts-toggle', sOn);
-      showToast(sOn ? 'Speed & road alerts enabled' : 'Speed & road alerts disabled');
-    });
+      syncTopAudioPill('btn-top-alerts', sOn);
+      showToast(sOn ? 'Speed & road alerts ON' : 'Speed & road alerts OFF');
+    };
+    bind('btn-speed-alerts-toggle', 'click', handleToggleSpeedAlerts);
+    bind('btn-top-alerts', 'click', handleToggleSpeedAlerts);
 
     bind('btn-motion-hide-toggle', 'click', () => {
       const mOn = window.RimReaperDrive.toggleAutoHideToolbars();
@@ -611,28 +685,32 @@ window.RimReaperApp = (function () {
 
     const syncVoiceButtons = (voiceOn) => {
       syncToggleRow('btn-voice-trigger', Boolean(voiceOn));
+      syncTopAudioPill('btn-hud-voice-mode', Boolean(voiceOn));
       if (el('btn-hud-voice-mode')) {
-        el('btn-hud-voice-mode').innerHTML = window.RRIcon ? window.RRIcon(voiceOn ? 'mic' : 'bell') : voiceOn ? 'Voice' : 'Chime';
         el('btn-hud-voice-mode').classList.toggle('voice-on', Boolean(voiceOn));
         el('btn-hud-voice-mode').title = voiceOn
-          ? 'Voice Alerts ON — Tap to turn Voice Alerts OFF (Chimes only)'
-          : 'Voice Alerts OFF (Chimes only) — Tap to enable Voice Alerts';
+          ? 'Voice ON — Tap to turn Voice OFF'
+          : 'Voice OFF — Tap to enable Voice';
       }
     };
 
     const handleToggleVoiceMode = () => {
       const v = window.AudioRadar.toggleVoiceTrigger();
       syncVoiceButtons(v);
-      showToast(v ? 'Voice alerts enabled' : 'Voice alerts disabled (chimes only)');
+      showToast(v ? 'Voice alerts ON' : 'Voice alerts OFF');
     };
 
     bind('btn-voice-trigger', 'click', handleToggleVoiceMode);
     bind('btn-hud-voice-mode', 'click', handleToggleVoiceMode);
 
     // Sync initial toggle states from persisted storage
-    syncToggleRow('btn-beeps-toggle', window.AudioRadar.isBeepsEnabled ? window.AudioRadar.isBeepsEnabled() : !window.AudioRadar.isMuted());
+    const initSoundOn = window.AudioRadar.isBeepsEnabled ? window.AudioRadar.isBeepsEnabled() : !window.AudioRadar.isMuted();
+    syncToggleRow('btn-beeps-toggle', initSoundOn);
+    syncTopAudioPill('btn-top-sound', initSoundOn);
     if (window.AudioRadar.isSpeedAlertsEnabled) {
-      syncToggleRow('btn-speed-alerts-toggle', window.AudioRadar.isSpeedAlertsEnabled());
+      const initAlertsOn = window.AudioRadar.isSpeedAlertsEnabled();
+      syncToggleRow('btn-speed-alerts-toggle', initAlertsOn);
+      syncTopAudioPill('btn-top-alerts', initAlertsOn);
     }
     if (window.RimReaperDrive.isAutoHideToolbarsEnabled) {
       syncToggleRow('btn-motion-hide-toggle', window.RimReaperDrive.isAutoHideToolbarsEnabled());

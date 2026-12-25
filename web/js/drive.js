@@ -381,7 +381,8 @@ window.RimReaperDrive = (function () {
     } catch (e) {}
     clearJourneyFocus();
     if (el('nav-dest-label')) el('nav-dest-label').textContent = 'Where to next?';
-    if (el('nav-dest-eta')) el('nav-dest-eta').textContent = 'SET';
+    if (el('nav-dest-input')) el('nav-dest-input').value = '';
+    if (el('nav-dest-eta')) el('nav-dest-eta').style.display = 'none';
 
     state.cachedHazards = await window.RimReaperDB.getAllHazards();
     refreshTelemetryAndHUD();
@@ -1244,9 +1245,14 @@ window.RimReaperDrive = (function () {
     if (el('nav-dest-label')) {
       el('nav-dest-label').textContent = `To: ${destTown.name} (${report.totalDistKm} km)`;
     }
-    if (el('nav-dest-eta')) {
-      el('nav-dest-eta').textContent = hazardCount > 0 ? `${hazardCount} POTHOLES` : 'CLEAR';
+    if (el('nav-dest-input')) {
+      el('nav-dest-input').value = destTown.name;
     }
+    if (el('nav-dest-eta')) {
+      el('nav-dest-eta').textContent = hazardCount > 0 ? `${hazardCount} POTHOLES` : `${report.totalDistKm} km`;
+      el('nav-dest-eta').style.display = 'inline-flex';
+    }
+    hideDestinationSearchDropdown();
 
     // Persist & sync active journey info so Co-Pilot console displays live route & distance
     const journeyPayload = {
@@ -1291,6 +1297,145 @@ window.RimReaperDrive = (function () {
     }, 1800);
   }
 
+  let destSearchDebounce = null;
+
+  function hideDestinationSearchDropdown() {
+    const box = el('dest-search-results');
+    if (box) {
+      box.classList.remove('open');
+      box.innerHTML = '';
+    }
+  }
+
+  function getLocalDestinationMatches(queryText) {
+    const q = String(queryText || '').trim().toLowerCase();
+    const results = [];
+    const savedHome = getSavedHomeAddress();
+    if (savedHome && savedHome.lat && savedHome.lon) {
+      const homeLabel = savedHome.label || 'Home';
+      if (!q || 'home'.includes(q) || homeLabel.toLowerCase().includes(q)) {
+        results.push({ name: `Home · ${homeLabel}`, lat: savedHome.lat, lon: savedHome.lon, tag: 'HOME' });
+      }
+    }
+    const towns = (window.NZ_DATA && Array.isArray(window.NZ_DATA.TOWNS)) ? window.NZ_DATA.TOWNS : [];
+    const nameHits = [];
+    const regionHits = [];
+    towns.forEach((t) => {
+      const nameL = (t.name || '').toLowerCase();
+      const regL = (t.region || '').toLowerCase();
+      if (!q || nameL.includes(q)) {
+        nameHits.push({ name: t.name, lat: t.lat, lon: t.lon, tag: t.region || 'NZ', exact: q && nameL.startsWith(q) ? 1 : 0 });
+      } else if (regL.includes(q)) {
+        regionHits.push({ name: t.name, lat: t.lat, lon: t.lon, tag: t.region || 'NZ', exact: 0 });
+      }
+    });
+    nameHits.sort((a, b) => b.exact - a.exact);
+    results.push(...nameHits, ...regionHits);
+    return results.slice(0, 6);
+  }
+
+  function renderDestinationSearchDropdown(rawQuery) {
+    const box = el('dest-search-results');
+    if (!box) return;
+    const q = String(rawQuery || '').trim();
+    const localMatches = getLocalDestinationMatches(q);
+
+    const drawRows = (rows) => {
+      if (!rows.length) {
+        box.innerHTML = `<button type="button" class="oled-dest-row-item" data-search-query="${escapeHtml(q)}"><span>Search NZ map for "${escapeHtml(q)}"</span><span class="oled-dest-tag">SEARCH</span></button>`;
+      } else {
+        box.innerHTML = rows
+          .map(
+            (r, idx) =>
+              `<button type="button" class="oled-dest-row-item" data-dest-idx="${idx}">` +
+              `<span class="oled-dest-row-name">${escapeHtml(r.name)}</span>` +
+              `<span class="oled-dest-tag">${escapeHtml(r.tag || 'NZ')}</span>` +
+              `</button>`
+          )
+          .join('');
+      }
+      box.classList.add('open');
+      box.querySelectorAll('.oled-dest-row-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idxStr = btn.getAttribute('data-dest-idx');
+          if (idxStr !== null && rows[Number(idxStr)]) {
+            selectDestinationForDrive(rows[Number(idxStr)]);
+          } else {
+            searchAndSelectDestination(q);
+          }
+        });
+      });
+    };
+
+    drawRows(localMatches);
+
+    if (destSearchDebounce) clearTimeout(destSearchDebounce);
+    if (q.length >= 3) {
+      destSearchDebounce = setTimeout(async () => {
+        try {
+          const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=nz&limit=5&q=${encodeURIComponent(q)}`;
+          const res = await fetch(url, { headers: { Accept: 'application/json' } });
+          if (!res.ok) return;
+          const json = await res.json();
+          if (!Array.isArray(json) || !json.length) return;
+          const remoteRows = json
+            .map((item) => {
+              const pLat = parseFloat(item.lat);
+              const pLon = parseFloat(item.lon);
+              if (!Number.isFinite(pLat) || !Number.isFinite(pLon)) return null;
+              const shortName = String(item.display_name || q).split(',').slice(0, 3).join(', ');
+              return { name: shortName, lat: pLat, lon: pLon, tag: 'NZ MAP' };
+            })
+            .filter(Boolean);
+          const merged = [...localMatches.slice(0, 2), ...remoteRows].slice(0, 6);
+          if (el('nav-dest-input') && el('nav-dest-input').value.trim() === q) {
+            drawRows(merged);
+          }
+        } catch (e) {}
+      }, 320);
+    }
+  }
+
+  async function searchAndSelectDestination(rawQuery) {
+    const q = String(rawQuery || '').trim();
+    if (!q) {
+      showToast('Type a destination address or NZ town.');
+      return;
+    }
+    hideDestinationSearchDropdown();
+    const localMatches = getLocalDestinationMatches(q);
+    if (localMatches.length > 0 && (q.toLowerCase() === 'home' || localMatches[0].name.toLowerCase().includes(q.toLowerCase()))) {
+      // If it looks like a street number/address (contains digits), geocode online first for exact street pin
+      if (!/\d/.test(q)) {
+        await selectDestinationForDrive(localMatches[0]);
+        return;
+      }
+    }
+    showToast(`Searching NZ for "${q}"...`);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=nz&limit=1&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0]) {
+          const pLat = parseFloat(rows[0].lat);
+          const pLon = parseFloat(rows[0].lon);
+          if (Number.isFinite(pLat) && Number.isFinite(pLon)) {
+            const shortName = String(rows[0].display_name || q).split(',').slice(0, 2).join(', ');
+            await selectDestinationForDrive({ name: shortName, lat: pLat, lon: pLon });
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (localMatches.length > 0) {
+      await selectDestinationForDrive(localMatches[0]);
+      return;
+    }
+    showToast(`No NZ match found for "${q}". Try adding a suburb or town.`);
+  }
+
   function dismissSplashIntoSplitMap() {
     if (splashCountdownInterval) {
       clearInterval(splashCountdownInterval);
@@ -1315,10 +1460,14 @@ window.RimReaperDrive = (function () {
   function runBootSequence(reopenSplash = false) {
     toggleSettingsSheet(false);
     window.GeoLaneEngine.requestMobileHardwarePermissions();
+    if (el('splash-weather-status')) {
+      el('splash-weather-status').textContent = 'WEATHER & NZTA · DOWNLOADING...';
+    }
     if (window.RimReaperLiveFeeds && window.RimReaperLiveFeeds.runBootCheck) {
-      window.RimReaperLiveFeeds.runBootCheck(false).then((res) => {
-        if (res && res.weather && el('splash-weather-status')) {
-          el('splash-weather-status').textContent = `${Math.round(res.weather.tempC)}°C · ${res.weather.label} · ${res.weather.surface}`;
+      window.RimReaperLiveFeeds.runBootCheck(false).then(() => {
+        // Boot screen never displays live weather details — only background download state
+        if (el('splash-weather-status')) {
+          el('splash-weather-status').textContent = 'WEATHER & NZTA · SYNCED';
         }
       }).catch(() => {});
     }
@@ -1331,74 +1480,41 @@ window.RimReaperDrive = (function () {
       splashEl.classList.remove('hidden-splash');
     }
 
-    // 4.5-Second Snappy Automatic Boot Countdown & Progress Bar
-    const totalSec = 4;
-    let remainingSec = totalSec;
-    if (splashCountdownInterval) clearInterval(splashCountdownInterval);
+    if (splashCountdownInterval) {
+      clearInterval(splashCountdownInterval);
+      splashCountdownInterval = null;
+    }
 
-    const updateCountdownUI = () => {
-      if (el('splash-countdown-text')) {
-        el('splash-countdown-text').textContent = `Opening Drive Cockpit in ${remainingSec}s...`;
-      }
-      if (el('splash-progress-fill')) {
-        const pct = Math.min(100, Math.round(((totalSec - remainingSec) / totalSec) * 100));
-        el('splash-progress-fill').style.width = `${pct}%`;
-      }
-    };
-    updateCountdownUI();
+    const bandIds = ['X', 'K', 'KA', 'LASER'];
+    const bandProgress = { X: 25, K: 50, KA: 75, LASER: 92, READY: 100, COMPLETE: 100 };
 
-    splashCountdownInterval = setInterval(() => {
-      remainingSec = Math.max(0, remainingSec - 1);
-      updateCountdownUI();
-      if (remainingSec <= 0) {
-        clearInterval(splashCountdownInterval);
-        splashCountdownInterval = null;
-      }
-    }, 1000);
-
-    const channelIds = ['CRATER', 'BUMP', 'RUT', 'SLIP', 'BRIDGE', 'WET', 'GPS', 'NZTA'];
-    channelIds.forEach((ch) => {
-      const topNode = el(`band-${ch}`);
-      const splashSeg = el(`splash-seg-${ch}`);
-      if (topNode) topNode.classList.add('active-band');
-      if (splashSeg) splashSeg.className = 'splash-led-seg lit-sweep';
+    bandIds.forEach((b) => {
+      const seg = el(`splash-seg-${b}`);
+      if (seg) seg.classList.remove('lit-active', 'lit-passed');
     });
+    if (el('splash-progress-fill')) el('splash-progress-fill').style.width = '8%';
 
-    window.AudioRadar.playBootSequence((activeChannel, statusLabel) => {
+    window.AudioRadar.playBootSequence((activeBand, statusLabel) => {
       if (el('splash-status-text') && statusLabel) {
         el('splash-status-text').textContent = statusLabel;
       }
+      if (el('splash-progress-fill') && bandProgress[activeBand] !== undefined) {
+        el('splash-progress-fill').style.width = `${bandProgress[activeBand]}%`;
+      }
 
-      channelIds.forEach((ch, idx) => {
-        const topNode = el(`band-${ch}`);
-        const splashSeg = el(`splash-seg-${ch}`);
-        const activeIdx = channelIds.indexOf(activeChannel);
-
-        if (topNode) {
-          topNode.classList.remove('active-band', 'active-danger');
-          if (ch === activeChannel) topNode.classList.add('active-danger');
-        }
-        if (splashSeg) {
-          splashSeg.className = 'splash-led-seg';
-          if (ch === activeChannel) {
-            splashSeg.classList.add('lit-danger');
-          } else if (activeIdx > idx || activeChannel === 'READY' || activeChannel === 'COMPLETE') {
-            splashSeg.classList.add('lit-ok');
-          }
+      const activeIdx = bandIds.indexOf(activeBand);
+      bandIds.forEach((b, idx) => {
+        const seg = el(`splash-seg-${b}`);
+        if (!seg) return;
+        seg.classList.remove('lit-active', 'lit-passed');
+        if (b === activeBand) {
+          seg.classList.add('lit-active');
+        } else if (activeIdx > idx || activeBand === 'READY' || activeBand === 'COMPLETE') {
+          seg.classList.add('lit-passed');
         }
       });
 
-      if (activeChannel === 'READY') {
-        const gpsNode = el('band-GPS');
-        const nztaNode = el('band-NZTA');
-        const craterNode = el('band-CRATER');
-        if (gpsNode) gpsNode.classList.add('active-ok');
-        if (nztaNode) nztaNode.classList.add('active-ok');
-        if (craterNode) craterNode.classList.add('active-danger');
-        if (el('splash-progress-fill')) el('splash-progress-fill').style.width = '100%';
-      }
-
-      if (activeChannel === 'COMPLETE') {
+      if (activeBand === 'COMPLETE') {
         dismissSplashIntoSplitMap();
       }
     });
@@ -1636,6 +1752,22 @@ window.RimReaperDrive = (function () {
     setTxt('minimal-heading-pill', `${t.heading}° ${t.cardinal}`);
     setTxt('hud-speed-limit', `${activeLimitKmh}`);
     setTxt('nav-hud-speed-limit', `${activeLimitKmh}`);
+    const statusChip = el('hud-radar-status-pill');
+    if (statusChip) {
+      if (activeRadarTarget && activeRadarTarget.distanceM <= activeRadarRangeM) {
+        statusChip.textContent = `${activeRadarMode === 'WALK' ? 'WALK' : 'RADAR'} ${Math.round(activeRadarTarget.distanceM)}m`;
+        statusChip.className = 'oled-status-chip status-alert';
+      } else if (t.isSimulating) {
+        statusChip.textContent = 'SIM DRIVE';
+        statusChip.className = 'oled-status-chip status-sim';
+      } else if (t.speedKmh < 15) {
+        statusChip.textContent = 'WALK RADAR';
+        statusChip.className = 'oled-status-chip status-live';
+      } else {
+        statusChip.textContent = 'RADAR LIVE';
+        statusChip.className = 'oled-status-chip status-live';
+      }
+    }
     updateTurnByTurnNav(t);
     evaluateJourneyArrival(t);
     setTxt('hud-heading-val', `${t.heading}° ${t.cardinal}`);
@@ -2449,6 +2581,9 @@ window.RimReaperDrive = (function () {
     openDestinationModal,
     closeDestinationModal,
     selectDestinationForDrive,
+    searchAndSelectDestination,
+    renderDestinationSearchDropdown,
+    hideDestinationSearchDropdown,
     handleQuickLog,
     refreshTelemetryAndHUD,
     handlePassByResponse,

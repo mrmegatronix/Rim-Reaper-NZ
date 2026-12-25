@@ -5,55 +5,55 @@
 
 :root,
 .dark {
-  --c3-bg: #10131b;
-  --c3-map-bg: #0b0e16;
-  --c3-card: #14171f;
-  --c3-card-elevated: #1c1f28;
-  --c3-control: #272a32;
-  --c3-control-hover: #323642;
-  --c3-border: #323848;
-  --c3-text: #f4f6fb;
-  --c3-text-muted: #c4cbdb;
-  --c3-emerald: #4edea3;
-  --c3-cyan: #4cd7f6;
-  --c3-amber-bg: #ffb95f;
-  --c3-amber-text: #1c1100;
+  --c3-bg: #000000;
+  --c3-map-bg: #000000;
+  --c3-card: #050608;
+  --c3-card-elevated: #0c0d12;
+  --c3-control: #13151c;
+  --c3-control-hover: #1c1f29;
+  --c3-border: rgba(255, 255, 255, 0.10);
+  --c3-text: #f8fafc;
+  --c3-text-muted: #94a3b8;
+  --c3-emerald: #34d399;
+  --c3-cyan: #38bdf8;
+  --c3-amber-bg: #f59e0b;
+  --c3-amber-text: #120c00;
   --c3-yellow-bg: #facc15;
-  --c3-yellow-text: #1c1917;
+  --c3-yellow-text: #141206;
   --c3-orange-bg: #f97316;
   --c3-orange-text: #ffffff;
   --c3-red-bg: #ef4444;
   --c3-red-text: #ffffff;
 
-  /* Unify shadcn/legacy tokens to valid high-contrast HEX (fixes broken hsl(var(...)) overrides from styles.css) */
-  --background: #10131b;
-  --foreground: #f4f6fb;
-  --card: #14171f;
-  --card-elevated: #1c1f28;
-  --card-foreground: #f4f6fb;
-  --popover: #14171f;
-  --popover-foreground: #f4f6fb;
+  /* True OLED Black semantic tokens */
+  --background: #000000;
+  --foreground: #f8fafc;
+  --card: #07080b;
+  --card-elevated: #0e1016;
+  --card-foreground: #f8fafc;
+  --popover: #07080b;
+  --popover-foreground: #f8fafc;
   --primary: #ef4444;
   --primary-foreground: #ffffff;
-  --secondary: #262b38;
-  --secondary-foreground: #f4f6fb;
-  --muted: #1b1f2b;
-  --muted-foreground: #c4cbdb;
-  --accent: #2c3242;
+  --secondary: #14161e;
+  --secondary-foreground: #f8fafc;
+  --muted: #0b0c10;
+  --muted-foreground: #94a3b8;
+  --accent: #181b24;
   --accent-foreground: #ffffff;
-  --border: #323848;
-  --border-subtle: #252a37;
-  --border-strong: #464e63;
-  --input: #272c3a;
-  --bg-void: #10131b;
-  --bg-panel: #14171f;
-  --bg-card: #1c1f28;
-  --bg-elevated: #272c3a;
-  --border-dim: #2b3040;
-  --border-bright: #464e63;
-  --text-primary: #f4f6fb;
-  --text-secondary: #c4cbdb;
-  --text-muted: #a6b0c4;
+  --border: rgba(255, 255, 255, 0.11);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.20);
+  --input: #0e1016;
+  --bg-void: #000000;
+  --bg-panel: #07080b;
+  --bg-card: #0e1016;
+  --bg-elevated: #161922;
+  --border-dim: rgba(255, 255, 255, 0.08);
+  --border-bright: rgba(255, 255, 255, 0.20);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8b95a8;
 }
 
 html,
@@ -2382,4 +2382,848 @@ body.driving-focus-mode .c3-map-zone:has(.nav-maneuver-bar.active-nav) .cockpit-
 .footer-bar,
 .cockpit-horizon-sky {
   display: none !important;
+}
+
+/* ==========================================================================
+   v3.7.0 — TRUE OLED BLACK AUTOMOTIVE INSTRUMENT COCKPIT
+   Sleek #000000 surfaces · Hairline glass borders · Top Telemetry & Audio
+   Hardware X / K / Ka / LASER Radar Boot · Typeable Search · Clean Bottom Dock
+   ========================================================================== */
+
+/* 1. AUTHENTIC OLED RADAR DETECTOR BOOT SELF-TEST */
+.boot-splash-overlay {
+  background: #000000 !important;
+  backdrop-filter: none !important;
+  z-index: 9999 !important;
+}
+
+.boot-splash-card {
+  background: #050608 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 22px !important;
+  padding: 28px 22px 22px !important;
+  max-width: 420px !important;
+  width: calc(100% - 28px) !important;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(239, 68, 68, 0.08) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+
+.boot-splash-logo {
+  width: 84px !important;
+  height: 84px !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.35));
+  object-fit: contain !important;
+}
+
+.boot-splash-title {
+  margin: 0 !important;
+  font-size: 20px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.16em !important;
+  color: #ffffff !important;
+  text-transform: uppercase !important;
+}
+
+.radar-post-bands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 2px 0;
+}
+
+.radar-band-led {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 4px;
+  border-radius: 12px;
+  background: #0a0b0f;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.radar-band-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #475569;
+  line-height: 1.1;
+}
+
+.radar-band-freq {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.radar-band-led.band-x.lit-active {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #f59e0b;
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.45);
+  transform: scale(1.04);
+}
+.radar-band-led.band-x.lit-active .radar-band-code,
+.radar-band-led.band-x.lit-passed .radar-band-code { color: #fbbf24; }
+.radar-band-led.band-x.lit-active .radar-band-freq { color: #fde68a; }
+
+.radar-band-led.band-k.lit-active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.45);
+  transform: scale(1.04);
+}
+.radar-band-led.band-k.lit-active .radar-band-code,
+.radar-band-led.band-k.lit-passed .radar-band-code { color: #38bdf8; }
+.radar-band-led.band-k.lit-active .radar-band-freq { color: #bae6fd; }
+
+.radar-band-led.band-ka.lit-active {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: #ef4444;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.55);
+  transform: scale(1.04);
+}
+.radar-band-led.band-ka.lit-active .radar-band-code,
+.radar-band-led.band-ka.lit-passed .radar-band-code { color: #f87171; }
+.radar-band-led.band-ka.lit-active .radar-band-freq { color: #fecaca; }
+
+.radar-band-led.band-laser.lit-active {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #ffffff;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.5);
+  transform: scale(1.04);
+}
+.radar-band-led.band-laser.lit-active .radar-band-code,
+.radar-band-led.band-laser.lit-passed .radar-band-code { color: #ffffff; }
+.radar-band-led.band-laser.lit-active .radar-band-freq { color: #e2e8f0; }
+
+.radar-band-led.lit-passed {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.radar-band-led.lit-passed .radar-band-freq { color: #64748b; }
+
+.splash-progress-track {
+  width: 100% !important;
+  height: 3px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  overflow: hidden !important;
+}
+
+.splash-progress-fill {
+  height: 100% !important;
+  width: 0%;
+  background: linear-gradient(90deg, #ef4444, #f97316, #34d399) !important;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.65) !important;
+  transition: width 0.25s ease !important;
+}
+
+.splash-status-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  color: #f8fafc !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+}
+
+.boot-download-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.boot-enter-btn {
+  width: 100% !important;
+  min-height: 44px !important;
+  border-radius: 12px !important;
+  background: #ef4444 !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.12em !important;
+  cursor: pointer !important;
+}
+
+.boot-safety-notice {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  color: #64748b !important;
+  text-align: center !important;
+}
+
+/* 2. SLEEK OLED TOP BAR (Brand + Clock + Nav + Sound/Voice/Alerts + Utils) */
+.top-bar {
+  background: #000000 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  height: auto !important;
+  min-height: 46px !important;
+  padding: calc(5px + env(safe-area-inset-top, 0px)) 10px 5px !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+}
+
+.brand-logo-img {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  border: none !important;
+  background: transparent !important;
+  object-fit: contain !important;
+}
+
+.hud-clock {
+  background: #090a0e !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 8px !important;
+  padding: 4px 8px !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.03em !important;
+  color: #f8fafc !important;
+}
+
+.nav-tabs {
+  background: #090a0e !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 9px !important;
+  padding: 2px !important;
+  gap: 2px !important;
+}
+
+.nav-tab {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: #8b95a8 !important;
+}
+
+.nav-tab.active {
+  background: #1c1f29 !important;
+  color: #ffffff !important;
+}
+
+.top-controls {
+  gap: 5px !important;
+}
+
+.top-audio-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.top-audio-pill {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: #0a0b0f;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.top-audio-pill.is-on {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #34d399;
+}
+
+.top-icon-btn {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  background: #0a0b0f !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: #cbd5e1 !important;
+  position: relative !important;
+}
+
+.top-icon-btn:hover {
+  background: #161922 !important;
+  color: #ffffff !important;
+}
+
+.copilot-icon-btn .c3-pair-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* 3. OLED TOP HUD STACK (Speed + Zone + Status + Street + Typeable Search + Traffic Alerts) */
+.c3-top-card {
+  background: #000000 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+  padding: 7px 10px 8px !important;
+  z-index: 32 !important;
+}
+
+.c3-top-card .c3-bar-inner {
+  max-width: 1120px;
+  gap: 6px !important;
+}
+
+.oled-telemetry-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.oled-speed-cluster {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.oled-speed-box {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #08090d;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  min-width: 78px;
+  justify-content: center;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.oled-speed-box.overspeed-yellow {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.14);
+}
+.oled-speed-box.overspeed-yellow .oled-speed-num { color: #fde047; }
+
+.oled-speed-box.overspeed-orange {
+  border-color: #f97316;
+  background: rgba(249, 115, 22, 0.18);
+}
+.oled-speed-box.overspeed-orange .oled-speed-num { color: #fb923c; }
+
+.oled-speed-box.overspeed-red,
+.oled-speed-box.overspeed-alert {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.22);
+}
+.oled-speed-box.overspeed-red .oled-speed-num,
+.oled-speed-box.overspeed-alert .oled-speed-num { color: #f87171; }
+
+.oled-speed-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.oled-speed-unit {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.oled-nz-limit {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3.5px solid #dc2626;
+  color: #09090b;
+  font-size: 13.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+.oled-road-block {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.oled-road-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.oled-status-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #34d399;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.oled-status-chip.status-alert {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #fca5a5;
+}
+
+.oled-status-chip.status-sim {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
+.oled-heading-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.oled-weather-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #0a0b0f;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.oled-road-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.oled-road-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+}
+
+/* ROW 2: REAL TYPEABLE Destination Search Bar + Traffic Alerts Strip */
+.oled-search-and-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+@media (min-width: 860px) {
+  .oled-search-and-alerts {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+.oled-dest-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.oled-dest-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 5px 0 11px;
+  border-radius: 10px;
+  background: #090a0e;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: border-color 0.15s ease;
+}
+
+.oled-dest-form:focus-within {
+  border-color: rgba(52, 211, 153, 0.65);
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.14);
+}
+
+.oled-dest-search-icon {
+  color: #34d399;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.oled-dest-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.oled-dest-input::placeholder {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.oled-dest-eta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  border-radius: 999px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.oled-dest-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #14161e;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.oled-dest-btn.listening {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #fca5a5;
+}
+
+.oled-dest-go-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  background: #ef4444;
+  border: none;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.oled-dest-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 90;
+  display: none;
+  flex-direction: column;
+  background: #08090d;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 11px;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.92);
+}
+
+.oled-dest-results.open {
+  display: flex;
+}
+
+.oled-dest-row-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+
+.oled-dest-row-item:last-child {
+  border-bottom: none;
+}
+
+.oled-dest-row-item:hover {
+  background: #141720;
+}
+
+.oled-dest-row-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oled-dest-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 800;
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.12);
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Slim Single-Line Traffic Alerts Banner */
+.c3-nzta-banner {
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+}
+
+.c3-nzta-banner.nzta-banner-clear {
+  background: #080d0b !important;
+  border: 1px solid rgba(52, 211, 153, 0.24) !important;
+  color: #6ee7b7 !important;
+}
+
+.c3-nzta-text {
+  display: block !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  -webkit-line-clamp: unset !important;
+}
+
+.c3-nzta-action {
+  font-size: 11.5px !important;
+  text-decoration: none !important;
+  opacity: 0.9;
+}
+
+/* 4. ULTRA-CLEAN OLED BOTTOM DOCK (3 Pothole Log Buttons Only) */
+.c3-bottom-dock {
+  background: #000000 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.c3-bottom-dock .c3-bar-inner {
+  max-width: 1120px;
+}
+
+.c3-hazard-grid {
+  gap: 8px !important;
+}
+
+.c3-sev-btn {
+  min-height: 54px !important;
+  border-radius: 13px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* OLED Map FABs & Modals */
+.c3-map-fab {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 10px !important;
+  background: rgba(5, 6, 8, 0.90) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(8px);
+}
+
+.settings-sheet-panel,
+.qr-modal-panel {
+  background: #07080b !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+.nz-lane-diagram {
+  background: #0c0e14 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+
+/* Driving Focus Mode: hide top nav & search smoothly while keeping speed/road + map + 3 pothole buttons */
+body.driving-focus-mode .top-bar {
+  display: none !important;
+}
+
+body.driving-focus-mode .oled-search-and-alerts {
+  display: none !important;
+}
+
+body.driving-focus-mode .c3-top-card {
+  display: block !important;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px !important;
+}
+
+/* 5. MOBILE 390px RESPONSIVE REFINEMENT (Crisp 2-Row Top Bar: Brand+Clock+Sound/Voice/Alerts+Icons on Row 1, Nav on Row 2) */
+@media (max-width: 767px) {
+  .top-bar {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    padding: calc(5px + env(safe-area-inset-top, 0px)) 8px 5px !important;
+    gap: 5px 4px !important;
+  }
+
+  .brand-cluster {
+    order: 1;
+    gap: 5px !important;
+  }
+
+  .brand-cluster .web-only-link {
+    display: none !important;
+  }
+
+  .brand-logo-img {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  .top-controls {
+    order: 2;
+    margin-left: auto;
+    gap: 3px !important;
+  }
+
+  .top-audio-strip {
+    gap: 3px;
+  }
+
+  .top-audio-pill {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 10.5px;
+    gap: 0;
+  }
+
+  .top-audio-pill svg,
+  .top-audio-pill [data-lucide] {
+    display: none !important;
+  }
+
+  .top-icon-btn {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 7px !important;
+  }
+
+  #btn-top-share {
+    display: none !important;
+  }
+
+  .hud-clock {
+    font-size: 11px !important;
+    padding: 3px 6px !important;
+  }
+
+  .nav-tabs {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
+
+  .nav-tab {
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 4px !important;
+    font-size: 11.5px !important;
+  }
+
+  .oled-speed-box {
+    min-width: 66px;
+    padding: 3px 7px;
+  }
+
+  .oled-speed-num {
+    font-size: 24px;
+  }
+
+  .oled-nz-limit {
+    width: 32px;
+    height: 32px;
+    font-size: 12.5px;
+    border-width: 3px;
+  }
+
+  .oled-road-name {
+    font-size: 13px;
+  }
+
+  .c3-sev-btn {
+    min-height: 50px !important;
+  }
 }
