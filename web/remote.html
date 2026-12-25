@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#10131b" />
   <title>Rim-Reaper NZ — Co-Pilot Cockpit</title>
-  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.5.5" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.5.5" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.5.5" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.5.5" />
+  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.5.6" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.5.6" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.5.6" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.5.6" />
   <style>
     :root, .dark {
       --cp-bg: #10131b;
@@ -737,7 +737,7 @@
         <a href="../index.html" class="cp-icon-btn web-only-link" title="Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img src="./assets/logo-emblem-transparent.png?v=3.5.5" alt="Rim-Reaper NZ" />
+        <img src="./assets/logo-emblem-transparent.png?v=3.5.6" alt="Rim-Reaper NZ" />
         <span class="cp-brand-title">Co-Pilot Cockpit</span>
         <span id="remote-pair-pill" class="cp-pair-pill">
           <span class="cp-pair-dot"></span>
@@ -745,7 +745,7 @@
         </span>
       </div>
       <div class="cp-header-actions">
-        <button id="btn-kid-sound" type="button" class="cp-icon-btn" title="Toggle Sonar &amp; Alert Sound">
+        <button id="btn-copilot-sound" type="button" class="cp-icon-btn" title="Toggle Sonar &amp; Alert Sound">
           <span data-lucide="volume-2" data-icon-class="rr-icon-sm"></span>
         </button>
         <a href="./index.html" class="cp-hud-link">Drive Cockpit</a>
@@ -853,7 +853,7 @@
                 <span data-lucide="camera" data-icon-class="rr-icon-sm"></span>
                 <span>Photo</span>
               </button>
-              <button id="rem-btn-ping-dad" type="button" class="cp-action-btn" title="Ping Driver Device">
+              <button id="rem-btn-ping-driver" type="button" class="cp-action-btn" title="Ping Driver Device">
                 <span data-lucide="radio" data-icon-class="rr-icon-sm"></span>
                 <span>Ping</span>
               </button>
@@ -945,13 +945,13 @@
     </main>
   </div>
 
-  <script src="./js/icons.js?v=3.5.5"></script>
-  <script src="./js/leaflet.min.js?v=3.5.5"></script>
-  <script src="./js/nz-councils.js?v=3.5.5"></script>
-  <script src="./js/road-routes.js?v=3.5.5"></script>
-  <script src="./js/db.js?v=3.5.5"></script>
-  <script src="./js/pin-sync.js?v=3.5.5"></script>
-  <script src="./js/geo-lane.js?v=3.5.5"></script>
+  <script src="./js/icons.js?v=3.5.6"></script>
+  <script src="./js/leaflet.min.js?v=3.5.6"></script>
+  <script src="./js/nz-councils.js?v=3.5.6"></script>
+  <script src="./js/road-routes.js?v=3.5.6"></script>
+  <script src="./js/db.js?v=3.5.6"></script>
+  <script src="./js/pin-sync.js?v=3.5.6"></script>
+  <script src="./js/geo-lane.js?v=3.5.6"></script>
   <script>
     (function () {
       // 1. Blinking-colon clock
@@ -1034,9 +1034,9 @@
         playTone(distM <= 220 ? 2960 : 2640, 260, 0.06, 0.01);
       }
 
-      document.getElementById('btn-kid-sound').addEventListener('click', () => {
+      document.getElementById('btn-copilot-sound').addEventListener('click', () => {
         state.soundOn = !state.soundOn;
-        document.getElementById('btn-kid-sound').innerHTML = window.RRIcon
+        document.getElementById('btn-copilot-sound').innerHTML = window.RRIcon
           ? window.RRIcon(state.soundOn ? 'volume-2' : 'volume-x', 'rr-icon-sm')
           : state.soundOn ? 'On' : 'Off';
       });
@@ -1629,7 +1629,7 @@
       document.getElementById('rem-btn-yellow').addEventListener('click', () => logPothole('Ding'));
       document.getElementById('rem-btn-bump').addEventListener('click', () => logPothole('Bump'));
       document.getElementById('rem-btn-rim').addEventListener('click', () => logPothole('Rim Bender'));
-      document.getElementById('rem-btn-ping-dad').addEventListener('click', () => {
+      document.getElementById('rem-btn-ping-driver').addEventListener('click', () => {
         playTone(1320, 320, 0.22, 0);
         showLogToast('Radar Ping Sent to Driver');
         if (window.RimReaperPinSync && window.RimReaperPinSync.publishToPinRoom) {
