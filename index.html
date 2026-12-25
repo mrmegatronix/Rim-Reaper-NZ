@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#09090b" />
   <meta name="description" content="Rim-Reaper NZ — Aotearoa Left-Lane Road Hazard Radar, 3D Lanes Driving HUD, and Automated Council & Waka Kotahi NZTA RAMM Reporting Suite." />
   <title>Rim-Reaper NZ — Aotearoa Road Hazard Intelligence &amp; Council Reporting</title>
-  <link rel="icon" type="image/jpeg" href="./web/logo.jpg?v=3.5.1" />
-  <link rel="apple-touch-icon" href="./web/logo.jpg?v=3.5.1" />
-  <link rel="stylesheet" href="./web/css/shadcn-zinc.css?v=3.0.0" />
+  <link rel="icon" type="image/png" href="./web/assets/logo-emblem-transparent.png?v=3.5.2" />
+  <link rel="apple-touch-icon" href="./web/logo.jpg?v=3.5.2" />
+  <link rel="stylesheet" href="./web/css/shadcn-zinc.css?v=3.5.2" />
   <style>
     html, body {
       min-height: 100%;
-      background: var(--background);
+      background: #080a0f;
       color: var(--foreground);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
@@ -54,11 +54,13 @@
       white-space: nowrap;
     }
     .brand-link img {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      object-fit: cover;
-      border: 1px solid var(--border-strong);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      object-fit: contain;
+      border: none;
+      background: transparent;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.7));
     }
     .header-nav {
       display: none;
@@ -83,13 +85,11 @@
     }
     .hero-section {
       position: relative;
-      padding: 56px 0 52px;
+      padding: 44px 0 56px;
       border-bottom: 1px solid var(--border-subtle);
       background:
-        radial-gradient(65% 55% at 50% 10%, rgba(16, 185, 129, 0.12) 0%, rgba(239, 68, 68, 0.06) 38%, rgba(9, 9, 11, 0) 75%),
-        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 100% 100%, 44px 44px, 44px 44px;
+        radial-gradient(52% 44% at 50% 22%, rgba(16, 185, 129, 0.11) 0%, rgba(239, 68, 68, 0.05) 38%, rgba(8, 10, 15, 0) 76%),
+        #080a0f;
       overflow: hidden;
     }
     @keyframes logoFloat {
@@ -97,9 +97,9 @@
       50% { transform: translateY(-7px) scale(1.015); }
     }
     @keyframes radarRingPulse {
-      0% { transform: scale(0.92); opacity: 0.65; }
-      75% { transform: scale(1.38); opacity: 0; }
-      100% { transform: scale(1.38); opacity: 0; }
+      0% { transform: scale(0.86); opacity: 0.55; }
+      75% { transform: scale(1.24); opacity: 0; }
+      100% { transform: scale(1.24); opacity: 0; }
     }
     @keyframes wheelSpin {
       from { transform: rotate(0deg); }
@@ -109,51 +109,103 @@
       from { opacity: 0; transform: translateY(18px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    /* Seamless Floating Hero Emblem — ZERO square box, ZERO background mismatch, integrated metallic title */
+    .hero-emblem-lockup {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: clamp(300px, 88vw, 480px);
+      margin-bottom: 6px;
+      animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .hero-emblem-wordmark {
+      position: relative;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: -44px;
+      pointer-events: none;
+      user-select: none;
+    }
+    .hero-emblem-title {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: clamp(32px, 8.2vw, 52px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 0.02em;
+      line-height: 0.96;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #e4e7ee 48%, #9aa3b2 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-stroke: 1.25px rgba(220, 38, 38, 0.85);
+      filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 18px rgba(239, 68, 68, 0.35));
+      white-space: nowrap;
+    }
+    .hero-emblem-sub {
+      margin-top: 4px;
+      font-size: clamp(12px, 3vw, 16px);
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #f4f6fb;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.98), 0 0 12px rgba(0, 0, 0, 0.9);
+      white-space: nowrap;
+    }
     .hero-logo-stage {
       position: relative;
-      width: clamp(320px, 88vw, 520px);
+      width: clamp(280px, 78vw, 400px);
       aspect-ratio: 1 / 1;
-      margin-bottom: 12px;
-      border-radius: 28px;
-      background:
-        radial-gradient(circle at 50% 56.3%, rgba(16, 185, 129, 0.14) 0%, rgba(239, 68, 68, 0.08) 38%, #030a12 72%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 50px rgba(16, 185, 129, 0.12);
-      overflow: hidden;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      overflow: visible;
       cursor: pointer;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
-      animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .hero-logo-stage:hover {
-      transform: scale(1.015);
-      border-color: rgba(239, 68, 68, 0.42);
-      box-shadow: 0 32px 92px rgba(0, 0, 0, 0.9), 0 0 64px rgba(239, 68, 68, 0.2);
+      transform: scale(1.025);
+    }
+    .hero-logo-ambient {
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(239, 68, 68, 0.1) 46%, rgba(8, 10, 15, 0) 74%);
+      filter: blur(16px);
+      pointer-events: none;
+      z-index: 0;
     }
     .hero-logo-ring {
       position: absolute;
       left: 50%;
-      top: 56.3%;
-      width: 68%;
-      height: 68%;
-      margin-left: -34%;
-      margin-top: -34%;
+      top: 50%;
+      width: 78%;
+      height: 78%;
+      margin-left: -39%;
+      margin-top: -39%;
       border-radius: 50%;
-      border: 2px solid rgba(16, 185, 129, 0.45);
+      border: 1.5px solid rgba(78, 222, 163, 0.35);
       pointer-events: none;
       z-index: 1;
-      animation: radarRingPulse 2.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+      animation: radarRingPulse 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
     }
     .hero-logo-ring.ring-2 {
-      border-color: rgba(239, 68, 68, 0.38);
-      animation-delay: 1.4s;
+      border-color: rgba(239, 68, 68, 0.28);
+      animation-delay: 1.6s;
     }
     .hero-wheel-anchor {
       position: absolute;
       inset: 0;
       z-index: 2;
       pointer-events: none;
+      filter: drop-shadow(0 18px 38px rgba(0, 0, 0, 0.85));
     }
     .hero-wheel-spin {
       display: block;
@@ -161,28 +213,28 @@
       height: 100%;
       object-fit: contain;
       will-change: transform;
-      animation: wheelSpin 4.5s linear infinite;
+      animation: wheelSpin 6s linear infinite;
     }
     .hero-radar-sweep {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 56.5%;
-      height: 56.5%;
-      margin-left: -28.25%;
-      margin-top: -28.25%;
+      width: 56%;
+      height: 56%;
+      margin-left: -28%;
+      margin-top: -28%;
       border-radius: 50%;
       z-index: 3;
       pointer-events: none;
       background: conic-gradient(
         from 0deg,
         rgba(78, 222, 163, 0) 0deg,
-        rgba(78, 222, 163, 0) 292deg,
-        rgba(16, 205, 142, 0.45) 354deg,
-        rgba(140, 255, 210, 0.95) 359deg,
+        rgba(78, 222, 163, 0) 295deg,
+        rgba(16, 205, 142, 0.42) 354deg,
+        rgba(140, 255, 210, 0.92) 359deg,
         rgba(78, 222, 163, 0) 360deg
       );
-      animation: wheelSpin 3s linear infinite;
+      animation: wheelSpin 3.2s linear infinite;
       mix-blend-mode: screen;
     }
     .hero-scythe-overlay {
@@ -193,10 +245,11 @@
       object-fit: contain;
       z-index: 4;
       pointer-events: none;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.85));
     }
     .hero-logo-stage:hover .hero-wheel-spin,
     .hero-logo-stage.revving .hero-wheel-spin {
-      animation-duration: 1.2s;
+      animation-duration: 1.4s;
     }
     .hero-wordmark {
       position: absolute;
@@ -566,7 +619,7 @@
   <header class="site-header">
     <div class="container site-header-inner">
       <a href="./index.html" class="brand-link">
-        <img src="./web/logo.jpg?v=3.5.1" alt="Rim-Reaper NZ Logo" />
+        <img src="./web/assets/logo-emblem-transparent.png?v=3.5.2" alt="Rim-Reaper NZ Emblem" />
         <span>Rim-Reaper NZ</span>
       </a>
 
@@ -592,58 +645,60 @@
   <main>
     <section class="hero-section">
       <div class="container hero-inner">
-        <!-- FEATURED ANIMATED VARIATION C+ DAMAGED WHEEL, RADAR SWEEP PING & STATIONARY SCYTHE -->
-        <div id="hero-logo-wheel" class="hero-logo-stage" style="width:clamp(310px, 84vw, 450px);background:#000812;" title="Tap or hover to rev the damaged wheel">
-          <div class="hero-logo-ring" style="top:50%;width:82%;height:82%;margin-left:-41%;margin-top:-41%;"></div>
-          <div class="hero-logo-ring ring-2" style="top:50%;width:82%;height:82%;margin-left:-41%;margin-top:-41%;"></div>
-          <div class="hero-wheel-anchor">
-            <img src="./web/assets/logo-c-wheel.png?v=3.5.1" alt="Rim-Reaper NZ Spinning Cracked Wheel" class="hero-wheel-spin" />
+        <!-- SEAMLESS TRANSPARENT ANIMATED EMBLEM + INTEGRATED METALLIC APP TITLE -->
+        <div class="hero-emblem-lockup">
+          <div class="hero-emblem-wordmark">
+            <h1 class="hero-emblem-title">RIM REAPER NZ</h1>
+            <div class="hero-emblem-sub">POTHOLE RADAR DETECTOR</div>
           </div>
-          <div class="hero-radar-sweep" aria-hidden="true"></div>
-          <img src="./web/assets/logo-c-scythe.png?v=3.5.1" alt="Rim-Reaper NZ Chrome and Crimson Scythe" class="hero-scythe-overlay" />
-          <span class="hero-spin-hint">TAP TO REV</span>
+
+          <div id="hero-logo-wheel" class="hero-logo-stage" title="Rim-Reaper NZ — Tap or hover to rev">
+            <div class="hero-logo-ambient" aria-hidden="true"></div>
+            <div class="hero-logo-ring" aria-hidden="true"></div>
+            <div class="hero-logo-ring ring-2" aria-hidden="true"></div>
+            <div class="hero-wheel-anchor">
+              <img src="./web/assets/logo-c-wheel.png?v=3.5.2" alt="Rim-Reaper NZ Spinning Cracked Wheel" class="hero-wheel-spin" />
+            </div>
+            <div class="hero-radar-sweep" aria-hidden="true"></div>
+            <img src="./web/assets/logo-c-scythe.png?v=3.5.2" alt="Rim-Reaper NZ Chrome and Crimson Scythe" class="hero-scythe-overlay" />
+          </div>
         </div>
 
-        <a href="./web/codebynikko.html" class="codebynikko-hero-pill anim-up-1">
-          <img src="./web/codebynikko-logo.jpg?v=3.5.1" alt="codebynikko Studio Logo" />
-          <span>Built by <strong>codebynikko</strong> · Aotearoa NZ</span>
-        </a>
-
-        <span class="sh-badge sh-badge-success anim-up-1">
-          <span data-lucide="shield-check" data-icon-class="rr-icon-sm"></span>
-          <span>v3.5.1 · Drive Cockpit · Live NZTA Alerts · Local Weather Boot Check</span>
-        </span>
-        <h1 class="hero-title anim-up-2">Rim-Reaper NZ</h1>
         <p class="hero-desc anim-up-2">
-          Aotearoa’s Clean Dashboard Pothole Radar &amp; Live NZTA Driving Cockpit. Real-time Waka Kotahi road alerts, automatic local weather &amp; road-grip checks on boot, one-tap Yellow / Orange / Red pothole logging, and Kids Co-Pilot Mode.
+          Aotearoa’s precision road hazard cockpit — real-time Waka Kotahi NZTA alerts, local weather boot check, submarine sonar pothole radar, turn-by-turn navigation, and live Co-Pilot sync.
         </p>
 
         <div class="hero-cta-row anim-up-3">
           <a href="./web/" class="sh-btn sh-btn-primary sh-btn-lg">
             <span data-lucide="navigation"></span>
-            <span>Open Web App (/web/)</span>
+            <span>Launch Drive Cockpit</span>
           </a>
           <a href="./apk/" class="sh-btn sh-btn-outline sh-btn-lg">
             <span data-lucide="smartphone"></span>
-            <span>Android APK (/apk/)</span>
+            <span>Android APK</span>
           </a>
           <a href="./ios/" class="sh-btn sh-btn-outline sh-btn-lg">
             <span data-lucide="download"></span>
-            <span>iOS Portal (/ios/)</span>
+            <span>iOS Portal</span>
           </a>
           <a href="./web/remote.html" class="sh-btn sh-btn-secondary sh-btn-lg">
             <span data-lucide="radar"></span>
-            <span>Kids Co-Pilot Mode</span>
+            <span>Co-Pilot Mode</span>
           </a>
         </div>
 
+        <a href="./web/codebynikko.html" class="codebynikko-hero-pill anim-up-3" style="margin-top:4px;">
+          <img src="./web/codebynikko-logo.jpg?v=3.5.2" alt="codebynikko Studio Logo" />
+          <span>Built by <strong>codebynikko</strong> · v3.5.2 · Aotearoa NZ</span>
+        </a>
+
         <div class="showcase-frame anim-up-4">
-          <video autoplay loop muted playsinline controls poster="./web/assets/hero-showcase.jpg" aria-label="Rim-Reaper NZ 3D Lanes Driving HUD and 3-Colour Pothole Logger Demo Video">
-            <source src="./web/assets/demo-drive-hud.mp4" type="video/mp4" />
+          <video autoplay loop muted playsinline controls poster="./web/assets/hero-showcase.jpg?v=3.5.2" aria-label="Rim-Reaper NZ Live Drive Cockpit Demo Video">
+            <source src="./web/assets/demo-drive-hud.mp4?v=3.5.2" type="video/mp4" />
           </video>
           <div class="showcase-caption">
-            <span>Live Demo · 3D Lanes Navman HUD · Yellow / Orange / Red Pothole Logger · Voice + Bleep/Bing/Bong</span>
-            <span class="sh-badge sh-badge-success">Live Loop · v3.3.0</span>
+            <span>Live Drive Cockpit · Turn-by-Turn Arrows · Circular Radar Sweep (&lt;200m) · +5 / +10 / +20 Speed-Edge Alerts</span>
+            <span class="sh-badge sh-badge-success">Live Capture · v3.5.2</span>
           </div>
         </div>
 
@@ -676,19 +731,19 @@
         </div>
 
         <div class="mobile-showcase-band">
-          <video autoplay loop muted playsinline controls poster="./web/assets/mobile-mockup.jpg" aria-label="Rim-Reaper NZ Junior Co-Pilot Radar Mission Console Demo Video">
-            <source src="./web/assets/demo-copilot-kids.mp4" type="video/mp4" />
+          <video autoplay loop muted playsinline controls poster="./web/assets/mobile-mockup.jpg?v=3.5.2" aria-label="Rim-Reaper NZ Co-Pilot Radar Mission Console Demo Video">
+            <source src="./web/assets/demo-copilot-kids.mp4?v=3.5.2" type="video/mp4" />
           </video>
           <div style="display:flex;flex-direction:column;gap:12px;">
-            <span class="sh-badge sh-badge-success" style="width:fit-content;">Live Demo · Kids Co-Pilot Radar Console</span>
-            <h3 style="font-size:22px;font-weight:600;letter-spacing:-0.02em;">Entertain Kids While Dad Drives</h3>
+            <span class="sh-badge sh-badge-success" style="width:fit-content;">Live Capture · Co-Pilot Radar Console</span>
+            <h3 style="font-size:22px;font-weight:600;letter-spacing:-0.02em;">Live Passenger Co-Pilot &amp; Early Radar</h3>
             <p class="sh-card-description" style="font-size:14px;line-height:1.6;">
-              Pair any passenger phone via 6-digit PIN for an animated emerald radar scope, firework celebrations, XP ranks, and giant Yellow / Orange / Red pothole spotter buttons — synced live to the driver’s screen.
+              Pair any passenger device via 6-digit PIN for early 450m proximity radar alerts ahead of the driver, 1-tap Left &amp; Right Lane pothole spotting, and automated 15-minute Waka Kotahi NZTA alert logs.
             </p>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
-              <a href="./web/remote.html" class="sh-btn sh-btn-primary">Launch Kids Co-Pilot</a>
-              <a href="./apk/" class="sh-btn sh-btn-outline">Download Android APK</a>
-              <a href="./ios/" class="sh-btn sh-btn-outline">iOS Install Guide</a>
+              <a href="./web/remote.html" class="sh-btn sh-btn-primary">Launch Co-Pilot</a>
+              <a href="./apk/" class="sh-btn sh-btn-outline">Android APK</a>
+              <a href="./ios/" class="sh-btn sh-btn-outline">iOS Guide</a>
             </div>
           </div>
         </div>
@@ -704,14 +759,14 @@
               <div>
                 <div class="sh-card-title" style="font-size:16px;">Web Application</div>
                 <p class="sh-card-description" style="margin-top:4px;">
-                  Zero-install Progressive Web App at <code>/web/</code> with offline map caching, 3D / Lanes HUD, Co-Pilot Remote, and Council Ops Admin.
+                  Zero-install Progressive Web App at <code>/web/</code> with offline map caching, Drive Cockpit, Co-Pilot Remote, and Council Ops Admin.
                 </p>
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:10px;">
               <div class="release-meta">
                 <span>Route: /web/</span>
-                <span>v3.3.0</span>
+                <span>v3.5.2</span>
               </div>
               <a href="./web/" class="sh-btn sh-btn-primary" style="width:100%;">
                 <span>Launch Web App</span>
@@ -737,7 +792,7 @@
             <div style="display:flex;flex-direction:column;gap:10px;">
               <div class="release-meta">
                 <span>Route: /apk/</span>
-                <span id="landing-apk-meta">v3.0.0 · Ready</span>
+                <span id="landing-apk-meta">v3.5.2 · Ready</span>
               </div>
               <a href="./apk/" class="sh-btn sh-btn-outline" style="width:100%;">
                 <span data-lucide="download" data-icon-class="rr-icon-sm"></span>
@@ -763,7 +818,7 @@
             <div style="display:flex;flex-direction:column;gap:10px;">
               <div class="release-meta">
                 <span>Route: /ios/</span>
-                <span id="landing-ios-meta">v3.0.0 · Ready</span>
+                <span id="landing-ios-meta">v3.5.2 · Ready</span>
               </div>
               <a href="./ios/" class="sh-btn sh-btn-outline" style="width:100%;">
                 <span data-lucide="external-link" data-icon-class="rr-icon-sm"></span>
@@ -866,7 +921,7 @@
       <div class="container">
         <div class="studio-banner">
           <div class="studio-left">
-            <img src="./web/codebynikko-logo.jpg?v=3.5.1" alt="codebynikko Official Studio Logo" />
+            <img src="./web/codebynikko-logo.jpg?v=3.5.2" alt="codebynikko Official Studio Logo" />
             <div style="display:flex;flex-direction:column;gap:6px;max-width:520px;">
               <span class="sh-badge sh-badge-success" style="width:fit-content;">Aotearoa Engineering Studio</span>
               <div class="sh-card-title" style="font-size:24px;letter-spacing:-0.03em;">Engineered by codebynikko</div>
@@ -898,8 +953,8 @@
     </div>
   </footer>
 
-  <script src="./web/js/icons.js?v=3.5.1"></script>
-  <script src="./web/js/qrcode.min.js?v=3.5.1"></script>
+  <script src="./web/js/icons.js?v=3.5.2"></script>
+  <script src="./web/js/qrcode.min.js?v=3.5.2"></script>
   <script>
     (function () {
       // Render all offline SVG QR codes on the landing page
