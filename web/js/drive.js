@@ -12,6 +12,129 @@ window.RimReaperDrive = (function () {
   const spokenSignCooldowns = new Map();
   const spokenTreisCooldowns = new Map();
 
+  let autoHideToolbarsEnabled = (() => {
+    try {
+      const saved = localStorage.getItem('rr_auto_hide_toolbars');
+      return saved === null ? true : saved === 'true';
+    } catch (e) {
+      return true;
+    }
+  })();
+  let drivingFocusActive = false;
+  let toolbarsManuallyRevealed = false;
+  let journeyStartedFocus = false;
+  let passengerConfirmedAt = 0;
+  let pendingProtectedAction = null;
+  let stoppedSinceAt = 0;
+
+  function isVehicleInMotion() {
+    const t = window.GeoLaneEngine ? window.GeoLaneEngine.getState() : null;
+    if (!t) return false;
+    return Number(t.speedKmh || 0) >= 10 || Boolean(t.isSimulating);
+  }
+
+  function setDrivingFocusMode(active) {
+    const next = Boolean(active) && state.currentViewIdx === 0;
+    if (next === drivingFocusActive) return;
+    drivingFocusActive = next;
+    document.body.classList.toggle('driving-focus-mode', drivingFocusActive);
+    if (window.RimReaperMaps && window.RimReaperMaps.invalidateRadar) {
+      setTimeout(() => {
+        window.RimReaperMaps.invalidateRadar();
+      }, 60);
+    }
+  }
+
+  function evaluateMotionFocus(t) {
+    if (!t) return;
+    const now = Date.now();
+    const inMotion = Number(t.speedKmh || 0) >= 10 || Boolean(t.isSimulating);
+    const journeyActive = Boolean(t.journeyDestination) || journeyStartedFocus;
+
+    if (inMotion) {
+      stoppedSinceAt = 0;
+    } else {
+      if (!stoppedSinceAt) stoppedSinceAt = now;
+      if (now - stoppedSinceAt > 30000) {
+        passengerConfirmedAt = 0;
+      }
+    }
+
+    if (!autoHideToolbarsEnabled || state.currentViewIdx !== 0) {
+      setDrivingFocusMode(false);
+      return;
+    }
+
+    if ((inMotion || journeyActive) && !toolbarsManuallyRevealed) {
+      setDrivingFocusMode(true);
+    } else if (!inMotion && !journeyActive && now - stoppedSinceAt >= 2500) {
+      toolbarsManuallyRevealed = false;
+      setDrivingFocusMode(false);
+    }
+  }
+
+  function isAutoHideToolbarsEnabled() {
+    return autoHideToolbarsEnabled;
+  }
+
+  function toggleAutoHideToolbars() {
+    autoHideToolbarsEnabled = !autoHideToolbarsEnabled;
+    try {
+      localStorage.setItem('rr_auto_hide_toolbars', autoHideToolbarsEnabled ? 'true' : 'false');
+    } catch (e) {}
+    if (!autoHideToolbarsEnabled) {
+      setDrivingFocusMode(false);
+    } else {
+      toolbarsManuallyRevealed = false;
+      evaluateMotionFocus(window.GeoLaneEngine ? window.GeoLaneEngine.getState() : null);
+    }
+    return autoHideToolbarsEnabled;
+  }
+
+  function revealToolbarsTemporarily() {
+    toolbarsManuallyRevealed = true;
+    setDrivingFocusMode(false);
+  }
+
+  function clearJourneyFocus() {
+    journeyStartedFocus = false;
+    toolbarsManuallyRevealed = false;
+    evaluateMotionFocus(window.GeoLaneEngine ? window.GeoLaneEngine.getState() : null);
+  }
+
+  function guardOperationWhileDriving(actionFn) {
+    if (typeof actionFn !== 'function') return true;
+    if (!isVehicleInMotion() || passengerConfirmedAt > 0) {
+      actionFn();
+      return true;
+    }
+    pendingProtectedAction = actionFn;
+    const modal = el('driving-safety-modal');
+    if (modal) modal.classList.add('open');
+    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement('Vehicle in motion. Please ask a passenger to operate controls.', true, 'bong');
+    }
+    return false;
+  }
+
+  function confirmPassengerSafety() {
+    passengerConfirmedAt = Date.now();
+    const modal = el('driving-safety-modal');
+    if (modal) modal.classList.remove('open');
+    const fn = pendingProtectedAction;
+    pendingProtectedAction = null;
+    if (typeof fn === 'function') fn();
+  }
+
+  function dismissSafetyBackToDrive() {
+    pendingProtectedAction = null;
+    const modal = el('driving-safety-modal');
+    if (modal) modal.classList.remove('open');
+    showView(0, true);
+    toolbarsManuallyRevealed = false;
+    evaluateMotionFocus(window.GeoLaneEngine ? window.GeoLaneEngine.getState() : null);
+  }
+
   function collectRoadAlerts() {
     const t = window.GeoLaneEngine.getState();
     const alerts = [];
@@ -335,6 +458,8 @@ window.RimReaperDrive = (function () {
     }
 
     showView(0, true);
+    journeyStartedFocus = true;
+    toolbarsManuallyRevealed = false;
     refreshTelemetryAndHUD();
     if (window.RimReaperMaps) {
       setTimeout(() => {
@@ -729,8 +854,16 @@ window.RimReaperDrive = (function () {
     const signTextEl = el('hud-road-sign-text');
     const signDistEl = el('hud-road-sign-dist');
 
-    // 1. Speed Limit Change Alert (Voice or Google Maps Bing/Bong)
-    if (lastSpokenSpeedLimit !== null && lastSpokenSpeedLimit !== activeLimitKmh && (t.speedKmh >= 10 || t.isSimulating)) {
+    const speedAlertsOn =
+      !window.AudioRadar || !window.AudioRadar.isSpeedAlertsEnabled || window.AudioRadar.isSpeedAlertsEnabled();
+
+    // 1. Speed Limit Change Alert (Voice or Google Maps Bing/Bong — respects Speed Alerts toggle)
+    if (
+      speedAlertsOn &&
+      lastSpokenSpeedLimit !== null &&
+      lastSpokenSpeedLimit !== activeLimitKmh &&
+      (t.speedKmh >= 10 || t.isSimulating)
+    ) {
       const isTemp = Boolean(activeTreis);
       const phrase = isTemp
         ? `Temporary speed limit ${activeLimitKmh} kilometres per hour. Roadworks zone.`
@@ -741,12 +874,12 @@ window.RimReaperDrive = (function () {
     }
     lastSpokenSpeedLimit = activeLimitKmh;
 
-    // 2. Live Overspeed Alert (Voice or Google Maps Speed Bleep)
-    const isOverspeed = t.speedKmh > activeLimitKmh + 4;
+    // 2. Live Overspeed Alert (Voice or Google Maps Speed Bleep — respects Speed Alerts toggle)
+    const isOverspeed = speedAlertsOn && t.speedKmh > activeLimitKmh + 4;
     if (speedPill) speedPill.classList.toggle('overspeed-alert', isOverspeed);
     if (limitDisc) limitDisc.classList.toggle('overspeed-alert', isOverspeed);
 
-    if (isOverspeed && now - lastOverspeedAlertAt > 15000) {
+    if (speedAlertsOn && isOverspeed && now - lastOverspeedAlertAt > 15000) {
       lastOverspeedAlertAt = now;
       if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
         window.AudioRadar.speakAnnouncement(
@@ -756,6 +889,8 @@ window.RimReaperDrive = (function () {
         );
       }
     }
+
+    evaluateMotionFocus(t);
 
     // 3. Approaching NZ Road Signs & TREIS Signs (within 340m)
     let nearestSign = null;
@@ -1229,6 +1364,15 @@ window.RimReaperDrive = (function () {
     refreshTelemetryAndHUD,
     handlePassByResponse,
     startRadarCanvasLoop,
-    renderDriverStatsBar
+    renderDriverStatsBar,
+    isVehicleInMotion,
+    isAutoHideToolbarsEnabled,
+    toggleAutoHideToolbars,
+    revealToolbarsTemporarily,
+    clearJourneyFocus,
+    guardOperationWhileDriving,
+    confirmPassengerSafety,
+    dismissSafetyBackToDrive,
+    setDrivingFocusMode
   };
 })();

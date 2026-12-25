@@ -9,13 +9,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <title>Rim-Reaper NZ — Road Hazard Radar &amp; Live NZTA Cockpit</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.3.8" />
-  <link rel="apple-touch-icon" href="./logo.jpg?v=3.3.8" />
+  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.3.9" />
+  <link rel="apple-touch-icon" href="./logo.jpg?v=3.3.9" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.3.8" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.3.8" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.3.8" />
-  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.3.8" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.3.9" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.3.9" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.3.9" />
+  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.3.9" />
 </head>
 <body>
   <!-- Hidden Camera & Backup Restore Inputs -->
@@ -28,7 +28,7 @@
   <!-- Solid Boot Screen with Live Local Weather & NZTA Feed Check -->
   <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper NZ Startup">
     <div class="boot-splash-card">
-      <img id="splash-logo-img" src="./logo.jpg?v=3.3.8" alt="Rim-Reaper NZ Wheel and Scythe Logo" class="boot-splash-logo" />
+      <img id="splash-logo-img" src="./logo.jpg?v=3.3.9" alt="Rim-Reaper NZ Wheel and Scythe Logo" class="boot-splash-logo" />
       <h1 class="boot-splash-title">Rim-Reaper NZ</h1>
       <div class="boot-splash-sub">Aotearoa Road Hazard Radar &amp; Live NZTA Cockpit</div>
 
@@ -42,6 +42,11 @@
       </div>
       <div id="splash-countdown-text" class="splash-countdown-text">Starting Cockpit...</div>
       <div id="splash-status-text" class="splash-status-text">Connecting GPS, weather &amp; Waka Kotahi NZTA alerts...</div>
+
+      <div class="boot-safety-notice" role="note">
+        <span data-lucide="alert-triangle" data-icon-class="rr-icon-sm"></span>
+        <span>Do not operate while driving — please ask a passenger or pull over safely.</span>
+      </div>
 
       <button id="btn-splash-boot" type="button" class="btn btn-primary sh-btn-lg" style="width:100%;min-height:48px;font-size:15px;">
         <span>Enter Cockpit</span>
@@ -61,17 +66,44 @@
       </div>
 
       <div class="settings-sheet-grid">
-        <!-- 1. Audio & Boot Check -->
+        <!-- 1. Voice, Speed Alerts & Motion Focus Toggles -->
         <div class="nz-lane-diagram">
-          <span class="hud-metric-label">Voice Alerts &amp; Chimes</span>
-          <div class="control-row" style="flex-wrap:wrap;gap:8px;">
-            <button id="btn-voice-trigger" class="btn btn-primary" style="min-height:42px;">
-              <span data-lucide="mic" data-icon-class="rr-icon-sm"></span><span>Voice: On</span>
+          <span class="hud-metric-label">Alerts, Voice &amp; Driving Focus</span>
+          <div class="settings-toggle-list">
+            <button id="btn-voice-trigger" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
+              <div class="settings-toggle-copy">
+                <span class="settings-toggle-title">Voice Alerts</span>
+                <span class="settings-toggle-desc">Spoken hazard, NZTA &amp; startup announcements</span>
+              </div>
+              <span class="settings-toggle-pill">ON</span>
             </button>
-            <button id="btn-mute-audio" class="btn btn-outline" style="min-height:42px;">
-              <span data-lucide="volume-2" data-icon-class="rr-icon-sm"></span><span>Audio On</span>
+
+            <button id="btn-speed-alerts-toggle" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
+              <div class="settings-toggle-copy">
+                <span class="settings-toggle-title">Speed Alerts &amp; Announcements</span>
+                <span class="settings-toggle-desc">Speed limit changes &amp; overspeed warnings</span>
+              </div>
+              <span class="settings-toggle-pill">ON</span>
             </button>
-            <button id="btn-boot-sweep" class="btn btn-outline" style="min-height:42px;">
+
+            <button id="btn-mute-audio" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
+              <div class="settings-toggle-copy">
+                <span class="settings-toggle-title">Audio Chimes</span>
+                <span class="settings-toggle-desc">Radar bleeps, bings &amp; caution tones</span>
+              </div>
+              <span class="settings-toggle-pill">ON</span>
+            </button>
+
+            <button id="btn-motion-hide-toggle" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
+              <div class="settings-toggle-copy">
+                <span class="settings-toggle-title">Auto-Hide Toolbars in Motion</span>
+                <span class="settings-toggle-desc">Hide top bars when journey or driving starts</span>
+              </div>
+              <span class="settings-toggle-pill">ON</span>
+            </button>
+          </div>
+          <div class="control-row" style="margin-top:4px;">
+            <button id="btn-boot-sweep" class="btn btn-outline" style="flex:1;min-height:42px;">
               <span data-lucide="refresh-cw" data-icon-class="rr-icon-sm"></span><span>Replay Boot Check</span>
             </button>
           </div>
@@ -171,7 +203,7 @@
         <a href="../index.html" class="top-icon-btn web-only-link" title="Back to Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img id="app-brand-logo" src="./logo.jpg?v=3.3.8" alt="Rim-Reaper NZ Logo" class="brand-logo-img" />
+        <img id="app-brand-logo" src="./logo.jpg?v=3.3.9" alt="Rim-Reaper NZ Logo" class="brand-logo-img" />
         <div class="brand-title">Rim-Reaper NZ</div>
       </div>
 
@@ -251,6 +283,11 @@
             </div>
             <div id="cockpit-boot-scanline" class="cockpit-boot-scanline" aria-hidden="true"></div>
           </div>
+
+          <!-- Discreet Restore Toolbars Button (Visible only while Driving Focus hides toolbars) -->
+          <button id="btn-restore-toolbars" type="button" class="c3-restore-bars-btn" title="Show Toolbars (Passenger Only While Moving)">
+            <span data-lucide="menu" data-icon-class="rr-icon-sm"></span><span>Menu</span>
+          </button>
 
           <!-- Contextual Approaching Pothole Warning Pill (ONLY visible when pothole < 350m ahead) -->
           <div id="geiger-banner" class="cockpit-hazard-toast" role="alert">
@@ -761,6 +798,33 @@
     </div>
   </div>
 
+  <!-- Solid Driver Safety Warning Modal (Operation While Driving -> Ask Passenger) -->
+  <div id="driving-safety-modal" class="qr-modal" role="alertdialog" aria-modal="true" aria-label="Vehicle in Motion Safety Warning">
+    <div id="driving-safety-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel driving-safety-panel">
+      <div class="driving-safety-icon-row">
+        <div class="driving-safety-badge">
+          <span data-lucide="alert-triangle" data-icon-class="rr-icon-lg"></span>
+        </div>
+        <div>
+          <h2 class="card-title" style="margin:0;">Vehicle in Motion</h2>
+          <div style="font-size:13.5px;color:#ffb95f;font-weight:700;margin-top:2px;">Do Not Operate While Driving</div>
+        </div>
+      </div>
+      <p class="sh-card-description" style="margin:10px 0 4px;font-size:15px;color:#f4f6fb;">
+        Please ask a passenger to operate menus and settings, or pull over safely before making changes.
+      </p>
+      <div class="control-row" style="gap:10px;margin-top:14px;flex-wrap:wrap;">
+        <button id="btn-safety-back-drive" type="button" class="btn btn-primary" style="flex:1 1 160px;min-height:48px;font-size:15px;">
+          Back to Drive
+        </button>
+        <button id="btn-safety-confirm-passenger" type="button" class="btn btn-outline" style="flex:1 1 160px;min-height:48px;font-size:15px;">
+          I Am a Passenger
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Solid QR Share Modal -->
   <div id="qr-share-modal" class="qr-modal" role="dialog" aria-label="Share App QR Code">
     <div id="qr-modal-backdrop" class="qr-modal-backdrop"></div>
@@ -787,21 +851,21 @@
     </div>
   </div>
 
-  <script src="./js/icons.js?v=3.3.8"></script>
-  <script src="./js/leaflet.min.js?v=3.3.8"></script>
-  <script src="./js/qrcode.min.js?v=3.3.8"></script>
-  <script src="./js/nz-councils.js?v=3.3.8"></script>
-  <script src="./js/road-routes.js?v=3.3.8"></script>
-  <script src="./js/db.js?v=3.3.8"></script>
-  <script src="./js/pin-sync.js?v=3.3.8"></script>
-  <script src="./js/audio-radar.js?v=3.3.8"></script>
-  <script src="./js/geo-lane.js?v=3.3.8"></script>
-  <script src="./js/ui-core.js?v=3.3.8"></script>
-  <script src="./js/maps.js?v=3.3.8"></script>
-  <script src="./js/live-feeds.js?v=3.3.8"></script>
-  <script src="./js/drive.js?v=3.3.8"></script>
-  <script src="./js/log.js?v=3.3.8"></script>
-  <script src="./js/report.js?v=3.3.8"></script>
-  <script src="./js/app.js?v=3.3.8"></script>
+  <script src="./js/icons.js?v=3.3.9"></script>
+  <script src="./js/leaflet.min.js?v=3.3.9"></script>
+  <script src="./js/qrcode.min.js?v=3.3.9"></script>
+  <script src="./js/nz-councils.js?v=3.3.9"></script>
+  <script src="./js/road-routes.js?v=3.3.9"></script>
+  <script src="./js/db.js?v=3.3.9"></script>
+  <script src="./js/pin-sync.js?v=3.3.9"></script>
+  <script src="./js/audio-radar.js?v=3.3.9"></script>
+  <script src="./js/geo-lane.js?v=3.3.9"></script>
+  <script src="./js/ui-core.js?v=3.3.9"></script>
+  <script src="./js/maps.js?v=3.3.9"></script>
+  <script src="./js/live-feeds.js?v=3.3.9"></script>
+  <script src="./js/drive.js?v=3.3.9"></script>
+  <script src="./js/log.js?v=3.3.9"></script>
+  <script src="./js/report.js?v=3.3.9"></script>
+  <script src="./js/app.js?v=3.3.9"></script>
 </body>
 </html>

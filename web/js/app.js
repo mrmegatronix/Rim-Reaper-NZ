@@ -56,16 +56,36 @@ window.RimReaperApp = (function () {
       }
     });
 
-    // Navigation Tabs (1. DRIVE, 2. LOG, 3. ROUTE, 4. REPORT)
+    // Navigation Tabs (1. DRIVE, 2. LOG, 3. ROUTE, 4. REPORT) — Guard non-Drive tabs while moving
     VIEWS.forEach((v, idx) => {
-      bind(`tab-${v}`, 'click', () => showView(idx));
+      bind(`tab-${v}`, 'click', () => {
+        if (idx === 0) {
+          showView(0);
+          return;
+        }
+        window.RimReaperDrive.guardOperationWhileDriving(() => showView(idx));
+      });
     });
 
-    // Settings Sheet Open/Close
-    bind('btn-open-settings', 'click', () => toggleSettingsSheet());
-    bind('btn-drive-settings', 'click', () => toggleSettingsSheet(true));
+    // Settings Sheet Open/Close (Guarded while in motion -> asks for passenger)
+    bind('btn-open-settings', 'click', () => {
+      window.RimReaperDrive.guardOperationWhileDriving(() => toggleSettingsSheet());
+    });
+    bind('btn-drive-settings', 'click', () => {
+      window.RimReaperDrive.guardOperationWhileDriving(() => toggleSettingsSheet(true));
+    });
     bind('btn-close-settings', 'click', () => toggleSettingsSheet(false));
     bind('settings-sheet-backdrop', 'click', () => toggleSettingsSheet(false));
+
+    // Driving Focus Restore Toolbars & Safety Warning Modal Controls
+    bind('btn-restore-toolbars', 'click', () => {
+      window.RimReaperDrive.guardOperationWhileDriving(() => {
+        window.RimReaperDrive.revealToolbarsTemporarily();
+      });
+    });
+    bind('btn-safety-back-drive', 'click', () => window.RimReaperDrive.dismissSafetyBackToDrive());
+    bind('driving-safety-backdrop', 'click', () => window.RimReaperDrive.dismissSafetyBackToDrive());
+    bind('btn-safety-confirm-passenger', 'click', () => window.RimReaperDrive.confirmPassengerSafety());
 
     // Splash Screen Power-On & Replay Boot
     bind('btn-splash-boot', 'click', () => {
@@ -232,11 +252,13 @@ window.RimReaperApp = (function () {
       window.RimReaperDrive.handleQuickLog('Rim Bender', '1-Tap Slip Button', 'Slip / Washout / Dropout')
     );
 
-    // "Where to next?" Destination Picker Modal Wiring
+    // "Where to next?" Destination Picker Modal Wiring (Guarded while moving)
     bind('btn-open-dest-modal', 'click', () => {
-      if (window.RimReaperDrive && window.RimReaperDrive.openDestinationModal) {
-        window.RimReaperDrive.openDestinationModal(false);
-      }
+      window.RimReaperDrive.guardOperationWhileDriving(() => {
+        if (window.RimReaperDrive && window.RimReaperDrive.openDestinationModal) {
+          window.RimReaperDrive.openDestinationModal(false);
+        }
+      });
     });
     // Live Local Weather Status Modal Wiring
     bind('btn-weather-status', 'click', () => {
@@ -274,7 +296,10 @@ window.RimReaperApp = (function () {
       if (window.RimReaperDrive && window.RimReaperDrive.closeDestinationModal) {
         window.RimReaperDrive.closeDestinationModal();
       }
-      if (el('nav-dest-label')) el('nav-dest-label').textContent = 'Free Drive · Tap to set destination';
+      if (window.RimReaperDrive && window.RimReaperDrive.clearJourneyFocus) {
+        window.RimReaperDrive.clearJourneyFocus();
+      }
+      if (el('nav-dest-label')) el('nav-dest-label').textContent = 'Where to next?';
       if (el('nav-dest-eta')) el('nav-dest-eta').textContent = 'SET';
       if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
         window.AudioRadar.speakAnnouncement('Free drive active. Logging potholes as you go.', true, 'bing');
@@ -380,12 +405,33 @@ window.RimReaperApp = (function () {
       showToast(e.target.checked ? '🔎 Large-Text Accessibility Mode ACTIVE' : 'Standard Font Scale');
     });
 
-    // Audio, Haptic, Voice & Language Controls
+    // Helper to sync ON/OFF Settings Toggle Switch Rows
+    const syncToggleRow = (id, isOn) => {
+      const btn = el(id);
+      if (!btn) return;
+      btn.classList.toggle('is-on', Boolean(isOn));
+      btn.setAttribute('aria-checked', isOn ? 'true' : 'false');
+      const pill = btn.querySelector('.settings-toggle-pill');
+      if (pill) pill.textContent = isOn ? 'ON' : 'OFF';
+    };
+
+    // Audio Chimes, Speed Alerts, Voice Alerts & Auto-Hide Toolbars Controls
     bind('btn-mute-audio', 'click', () => {
       const m = window.AudioRadar.setMuted(!window.AudioRadar.isMuted());
-      if (el('btn-mute-audio')) {
-        el('btn-mute-audio').innerHTML = `${window.RRIcon ? window.RRIcon(m ? 'volume-x' : 'volume-2', 'rr-icon-sm') : ''}<span>${m ? 'Audio Muted' : 'Audio On'}</span>`;
-      }
+      syncToggleRow('btn-mute-audio', !m);
+      showToast(m ? 'Audio chimes & speech muted' : 'Audio chimes enabled');
+    });
+
+    bind('btn-speed-alerts-toggle', 'click', () => {
+      const sOn = window.AudioRadar.toggleSpeedAlerts();
+      syncToggleRow('btn-speed-alerts-toggle', sOn);
+      showToast(sOn ? 'Speed alerts & announcements enabled' : 'Speed alerts & announcements disabled');
+    });
+
+    bind('btn-motion-hide-toggle', 'click', () => {
+      const mOn = window.RimReaperDrive.toggleAutoHideToolbars();
+      syncToggleRow('btn-motion-hide-toggle', mOn);
+      showToast(mOn ? 'Auto-hide toolbars in motion enabled' : 'Toolbars stay visible while driving');
     });
 
     bind('btn-haptic-mode', 'click', () => {
@@ -396,27 +442,33 @@ window.RimReaperApp = (function () {
     });
 
     const syncVoiceButtons = (voiceOn) => {
-      if (el('btn-voice-trigger')) {
-        el('btn-voice-trigger').innerHTML = `${window.RRIcon ? window.RRIcon(voiceOn ? 'mic' : 'bell', 'rr-icon-sm') : ''}<span>${voiceOn ? 'Voice: On' : 'Chimes Only'}</span>`;
-        el('btn-voice-trigger').className = voiceOn ? 'btn btn-primary' : 'btn btn-amber';
-      }
+      syncToggleRow('btn-voice-trigger', Boolean(voiceOn));
       if (el('btn-hud-voice-mode')) {
         el('btn-hud-voice-mode').innerHTML = window.RRIcon ? window.RRIcon(voiceOn ? 'mic' : 'bell') : voiceOn ? 'Voice' : 'Chime';
         el('btn-hud-voice-mode').classList.toggle('voice-on', Boolean(voiceOn));
         el('btn-hud-voice-mode').title = voiceOn
-          ? 'Voice Alerts ON — Tap for Bleeps, Bings & Bong Chime Mode'
-          : 'Chime Mode ON (Bleeps, Bings & Bong) — Tap for Voice Alerts';
+          ? 'Voice Alerts ON — Tap to turn Voice Alerts OFF (Chimes only)'
+          : 'Voice Alerts OFF (Chimes only) — Tap to enable Voice Alerts';
       }
     };
 
     const handleToggleVoiceMode = () => {
       const v = window.AudioRadar.toggleVoiceTrigger();
       syncVoiceButtons(v);
-      showToast(v ? 'Voice alerts enabled (Signs, Speed & Startup)' : 'Voice disabled — Chimes active (Bleeps, Bings & Bong)');
+      showToast(v ? 'Voice alerts enabled' : 'Voice alerts disabled (chimes only)');
     };
 
     bind('btn-voice-trigger', 'click', handleToggleVoiceMode);
     bind('btn-hud-voice-mode', 'click', handleToggleVoiceMode);
+
+    // Sync initial toggle states from persisted storage
+    syncToggleRow('btn-mute-audio', !window.AudioRadar.isMuted());
+    if (window.AudioRadar.isSpeedAlertsEnabled) {
+      syncToggleRow('btn-speed-alerts-toggle', window.AudioRadar.isSpeedAlertsEnabled());
+    }
+    if (window.RimReaperDrive.isAutoHideToolbarsEnabled) {
+      syncToggleRow('btn-motion-hide-toggle', window.RimReaperDrive.isAutoHideToolbarsEnabled());
+    }
 
     // Road Alerts Viewer Button & Modal Controls
     bind('btn-show-road-alerts', 'click', () => {
@@ -573,7 +625,9 @@ window.RimReaperApp = (function () {
     });
 
     // QR Code Share Suite & Modal Controls (1-Tap Top Bar + Settings + Report Tab)
-    bind('btn-top-share', 'click', () => window.RimReaperReport.openShareModal('pwa'));
+    bind('btn-top-share', 'click', () => {
+      window.RimReaperDrive.guardOperationWhileDriving(() => window.RimReaperReport.openShareModal('pwa'));
+    });
     bind('btn-open-share', 'click', () => {
       toggleSettingsSheet(false);
       window.RimReaperReport.openShareModal('pwa');

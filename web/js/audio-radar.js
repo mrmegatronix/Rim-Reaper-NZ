@@ -11,7 +11,22 @@ window.AudioRadar = (function () {
   let lastBeepTime = 0;
   let voiceRecognizer = null;
   let voiceActive = false;
-  let voiceDesired = true; // Voice trigger & announcements default ON
+  let voiceDesired = (() => {
+    try {
+      const saved = localStorage.getItem('rr_voice_alerts_enabled');
+      return saved === null ? true : saved === 'true';
+    } catch (e) {
+      return true;
+    }
+  })();
+  let speedAlertsEnabled = (() => {
+    try {
+      const saved = localStorage.getItem('rr_speed_alerts_enabled');
+      return saved === null ? true : saved === 'true';
+    } catch (e) {
+      return true;
+    }
+  })();
 
   function ensureContext() {
     if (!ctx) {
@@ -411,14 +426,28 @@ window.AudioRadar = (function () {
   function toggleVoiceTrigger() {
     if (!voiceRecognizer) {
       voiceDesired = !voiceDesired;
-      if (voiceDesired) speakAnnouncement('Voice alerts enabled.', true, 'ready');
-      else playNavChime('bing');
+      try {
+        localStorage.setItem('rr_voice_alerts_enabled', voiceDesired ? 'true' : 'false');
+      } catch (e) {}
+      if (voiceDesired) {
+        speakAnnouncement('Voice alerts enabled.', true, 'ready');
+      } else {
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (e) {}
+        }
+        playNavChime('bing');
+      }
       return voiceDesired;
     }
     if (voiceDesired || voiceActive) {
       voiceDesired = false;
       try {
-        voiceRecognizer.stop();
+        localStorage.setItem('rr_voice_alerts_enabled', 'false');
+      } catch (e) {}
+      try {
+        if (voiceRecognizer) voiceRecognizer.stop();
       } catch (e) {}
       voiceActive = false;
       if ('speechSynthesis' in window) {
@@ -430,14 +459,37 @@ window.AudioRadar = (function () {
     } else {
       voiceDesired = true;
       try {
-        voiceRecognizer.start();
-        voiceActive = true;
+        localStorage.setItem('rr_voice_alerts_enabled', 'true');
+      } catch (e) {}
+      try {
+        if (voiceRecognizer) {
+          voiceRecognizer.start();
+          voiceActive = true;
+        }
       } catch (e) {
         voiceActive = false;
       }
       speakAnnouncement('Voice alerts enabled.', true, 'ready');
     }
     return voiceDesired;
+  }
+
+  function setSpeedAlertsEnabled(val) {
+    speedAlertsEnabled = Boolean(val);
+    try {
+      localStorage.setItem('rr_speed_alerts_enabled', speedAlertsEnabled ? 'true' : 'false');
+    } catch (e) {}
+    return speedAlertsEnabled;
+  }
+
+  function toggleSpeedAlerts() {
+    const next = setSpeedAlertsEnabled(!speedAlertsEnabled);
+    if (next) {
+      speakAnnouncement('Speed alerts enabled.', true, 'bing');
+    } else {
+      playNavChime('bing');
+    }
+    return next;
   }
 
   function setMuted(val) {
@@ -467,12 +519,15 @@ window.AudioRadar = (function () {
     initHandsFreeTriggers,
     ensureVoiceArmed,
     toggleVoiceTrigger,
+    setSpeedAlertsEnabled,
+    toggleSpeedAlerts,
     setMuted,
     setHapticOnly,
     setLanguage,
     isMuted: () => muted,
     isHapticOnly: () => hapticOnly,
     isVoiceActive: () => voiceActive,
-    isVoiceDesired: () => voiceDesired
+    isVoiceDesired: () => voiceDesired,
+    isSpeedAlertsEnabled: () => speedAlertsEnabled
   };
 })();
