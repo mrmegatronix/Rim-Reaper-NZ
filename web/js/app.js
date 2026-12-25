@@ -39,7 +39,18 @@ window.RimReaperApp = (function () {
       });
     }
     if ('serviceWorker' in navigator && !isNativeCapacitor) {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
+      navigator.serviceWorker
+        .register('./sw.js', { scope: './' })
+        .then((reg) => {
+          if (reg && reg.update) reg.update().catch(() => {});
+        })
+        .catch(() => {});
     }
 
     window.RimReaperDB.onUpdate(async (type, payload) => {
@@ -327,29 +338,10 @@ window.RimReaperApp = (function () {
       });
     });
 
-    // Wheel Track Selector Buttons (Left / Middle / Right position in current lane)
-    document.querySelectorAll('.track-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.track-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const track = btn.getAttribute('data-track');
-        try {
-          localStorage.setItem('rr_wheel_track', track);
-        } catch (e) {}
-        window.GeoLaneEngine.setManualTelemetry({ wheelTrack: track }, window.RimReaperDrive.refreshTelemetryAndHUD);
-      });
-    });
-    try {
-      const savedTrack = localStorage.getItem('rr_wheel_track');
-      if (savedTrack) {
-        document.querySelectorAll('.track-btn').forEach((b) => {
-          b.classList.toggle('active', b.getAttribute('data-track') === savedTrack);
-        });
-        window.GeoLaneEngine.setManualTelemetry({ wheelTrack: savedTrack }, null, false);
-      }
-    } catch (e) {}
+    // Default car position: middle of the left lane (no wheel track clutter)
+    window.GeoLaneEngine.setManualTelemetry({ wheelTrack: 'Center Lane' }, null, false);
 
-    // Active Road Lane Selector Buttons (Left Lane / Right Lane)
+    // Active Road Lane Selector Buttons (Left Lane / Right Lane for 3D Overlay)
     document.querySelectorAll('.lane-side-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const lane = btn.getAttribute('data-lane') || 'Left Lane';

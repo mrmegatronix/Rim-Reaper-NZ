@@ -29,7 +29,7 @@ window.GeoLaneEngine = (function () {
     altitudeM: 18,
     accuracyM: 3.5,
     gForceZ: 1.0,
-    wheelTrack: 'Left Wheel Track (Verge Side)',
+    wheelTrack: 'Center Lane',
     roadName: 'Daniels Road, Redwood, Christchurch',
     placeLabel: 'Daniels Road, Redwood, Christchurch',
     locationSource: 'Default (Daniels Rd)',

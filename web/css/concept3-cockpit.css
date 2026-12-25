@@ -1215,7 +1215,7 @@ table td[colspan] {
 .settings-sheet-panel,
 .qr-modal-panel {
   width: calc(100vw - 20px) !important;
-  max-width: 560px !important;
+  max-width: 540px !important;
   max-height: 88dvh !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
@@ -1225,7 +1225,41 @@ table td[colspan] {
   border-radius: 18px !important;
   color: var(--c3-text) !important;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.92) !important;
-  padding: 16px !important;
+  padding: 18px !important;
+  scrollbar-width: thin;
+  scrollbar-color: #353c4f #14171f;
+}
+
+.settings-sheet-panel::-webkit-scrollbar,
+.qr-modal-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.settings-sheet-panel::-webkit-scrollbar-track,
+.qr-modal-panel::-webkit-scrollbar-track {
+  background: #14171f;
+  border-radius: 999px;
+}
+
+.settings-sheet-panel::-webkit-scrollbar-thumb,
+.qr-modal-panel::-webkit-scrollbar-thumb {
+  background: #353c4f;
+  border-radius: 999px;
+}
+
+.settings-advanced-details {
+  background: #14171f;
+  border: 1px solid #2e3446;
+  border-radius: 11px;
+  padding: 10px 12px;
+}
+
+.settings-advanced-details summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #b7c0d4;
+  user-select: none;
 }
 
 .settings-sheet-grid {

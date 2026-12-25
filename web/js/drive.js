@@ -1715,9 +1715,6 @@ window.RimReaperDrive = (function () {
     const botHalfW = tw * 0.42;
 
     const isRightLane = activeRoadLane === 'Right Lane';
-    const t = window.GeoLaneEngine ? window.GeoLaneEngine.getState() : { wheelTrack: 'Left Wheel Track (Verge Side)' };
-    const trk = String(t.wheelTrack || '');
-    const trackIdx = trk.includes('Left Wheel') ? 0 : trk.includes('Right Wheel') ? 2 : 1; // 0=Left, 1=Middle, 2=Right
 
     // Draw Left Lane & Right Lane perspective surfaces
     const drawLaneQuad = (xTop1, xTop2, xBot1, xBot2, fillStyle) => {
@@ -1748,14 +1745,21 @@ window.RimReaperDrive = (function () {
       isRightLane ? 'rgba(78, 222, 163, 0.14)' : 'rgba(148, 163, 184, 0.06)'
     );
 
-    // Highlight selected Pothole Position (Left / Middle / Right third of active lane)
-    const laneTopStart = isRightLane ? cx : cx - topHalfW;
-    const laneBotStart = isRightLane ? cx : cx - botHalfW;
-    const subTop1 = laneTopStart + (topHalfW / 3) * trackIdx;
-    const subTop2 = laneTopStart + (topHalfW / 3) * (trackIdx + 1);
-    const subBot1 = laneBotStart + (botHalfW / 3) * trackIdx;
-    const subBot2 = laneBotStart + (botHalfW / 3) * (trackIdx + 1);
-    drawLaneQuad(subTop1, subTop2, subBot1, subBot2, 'rgba(250, 204, 21, 0.24)');
+    // Highlight approaching pothole's lane position (Left / Middle / Right) only when a hazard is ahead
+    if (activeRadarTarget && activeRadarTarget.distanceM <= 250) {
+      const hTrk = String(activeRadarTarget.wheelTrack || '');
+      const hIdx = hTrk.includes('Left Wheel') ? 0 : hTrk.includes('Right Wheel') ? 2 : 1;
+      const hRightLane = String(activeRadarTarget.laneSide || '').includes('Right');
+      const laneTopStart = hRightLane ? cx : cx - topHalfW;
+      const laneBotStart = hRightLane ? cx : cx - botHalfW;
+      drawLaneQuad(
+        laneTopStart + (topHalfW / 3) * hIdx,
+        laneTopStart + (topHalfW / 3) * (hIdx + 1),
+        laneBotStart + (botHalfW / 3) * hIdx,
+        laneBotStart + (botHalfW / 3) * (hIdx + 1),
+        'rgba(239, 68, 68, 0.24)'
+      );
+    }
 
     // Road Edges & Yellow Centerline
     octx.strokeStyle = !isRightLane ? 'rgba(78, 222, 163, 0.85)' : 'rgba(148, 163, 184, 0.45)';
@@ -1781,9 +1785,8 @@ window.RimReaperDrive = (function () {
     octx.stroke();
     octx.setLineDash([]);
 
-    // Active lane + position label pill at bottom of overlay
-    const posWord = trackIdx === 0 ? 'LEFT' : trackIdx === 2 ? 'RIGHT' : 'MIDDLE';
-    const pillText = `3D OVERLAY · ${activeRoadLane.toUpperCase()} · ${posWord} POSITION`;
+    // Active lane label pill at bottom of overlay
+    const pillText = `3D OVERLAY · ${activeRoadLane.toUpperCase()}`;
     octx.font = 'bold 11px monospace';
     const textW = octx.measureText(pillText).width + 18;
     octx.fillStyle = 'rgba(16, 19, 27, 0.88)';
