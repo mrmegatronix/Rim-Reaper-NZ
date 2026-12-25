@@ -81,19 +81,21 @@ window.AudioRadar = (function () {
   }
 
   /**
-   * Authentic Submarine Sonar Ping for upcoming potholes < 200m
-   * Interval tightens as target gets closer (1800ms @ 190m -> 520ms @ <40m).
+   * Authentic Submarine Sonar Ping scaled relative to speed range (45m walking -> 200m urban -> 380m highway)
+   * Interval tightens as target gets closer (1750ms at edge -> 480ms at close range).
    */
-  function playSubmarinePing(distanceM = 150, force = false) {
+  function playSubmarinePing(distanceM = 150, force = false, maxRangeM = 200) {
     if (muted || !beepsEnabled || beepsVolume <= 0.01) return false;
     const nowMs = Date.now();
-    const clamped = Math.max(15, Math.min(200, Number(distanceM) || 150));
-    const intervalMs = Math.round(520 + ((clamped - 15) / 185) * 1280);
+    const range = Math.max(25, Number(maxRangeM) || 200);
+    const clamped = Math.max(4, Math.min(range, Number(distanceM) || range * 0.75));
+    const ratio = (clamped - 4) / Math.max(1, range - 4);
+    const intervalMs = Math.round(480 + ratio * 1270);
     if (!force && nowMs - lastSubPingTime < intervalMs) return false;
     lastSubPingTime = nowMs;
 
     if (hapticOnly) {
-      if (navigator.vibrate) navigator.vibrate(clamped < 60 ? [80, 40, 80] : 50);
+      if (navigator.vibrate) navigator.vibrate(ratio < 0.3 ? [80, 40, 80] : 50);
       return true;
     }
 
@@ -102,11 +104,11 @@ window.AudioRadar = (function () {
     const now = audio.currentTime;
     const vol = Math.max(0.02, 0.30 * beepsVolume);
 
-    // Primary resonant 1320 Hz submarine sonar pulse with long decay tail
+    // Primary resonant 1320/1480 Hz submarine sonar pulse with long decay tail
     const osc1 = audio.createOscillator();
     const gain1 = audio.createGain();
     osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(clamped < 60 ? 1480 : 1320, now);
+    osc1.frequency.setValueAtTime(ratio < 0.3 ? 1480 : 1320, now);
     gain1.gain.setValueAtTime(0.0005, now);
     gain1.gain.exponentialRampToValueAtTime(vol, now + 0.014);
     gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
@@ -355,49 +357,52 @@ window.AudioRadar = (function () {
   }
 
   /**
-   * Geiger-Counter Proximity Alert Loop
-   * - Auto-mutes below 15 km/h unless override is enabled
-   * - Scales lead distance up to 800m at 100-110 km/h
-   * - Supports Swiss-Cheese Cluster degraded road alerts
+   * Speed-Relative Proximity Alert Loop
+   * - Scales cleanly for Walking / On Foot (<15 km/h: 60m detect, 35m approach, 12m close)
+   * - Urban Driving (15–65 km/h) and Highway (65–110 km/h: up to 500m+ lead)
    */
   function evaluateProximityAlert(distanceM, speedKmh, isCluster = false, forceSim = false) {
-    if (!forceSim && speedKmh < 15) {
-      return { level: 0, zoneName: 'AUTO-MUTED (<15 KM/H)' };
+    const spd = Math.max(0, Number(speedKmh || 0));
+    let detectLimit = 60;
+    let approachLimit = 35;
+    let impactLimit = 12;
+
+    if (spd >= 15 || forceSim) {
+      const effSpd = Math.max(spd, forceSim ? 50 : 15);
+      const scaleFactor = effSpd >= 95 ? 1.5 : effSpd >= 65 ? 1.2 : 0.7 + (effSpd - 15) * 0.01;
+      detectLimit = Math.round(350 * scaleFactor);
+      approachLimit = Math.round(220 * scaleFactor);
+      impactLimit = Math.round(80 * scaleFactor);
     }
 
-    const scaleFactor = speedKmh >= 95 ? 1.5 : speedKmh >= 70 ? 1.2 : 1.0;
-    const detectLimit = 500 * scaleFactor;
-    const approachLimit = 300 * scaleFactor;
-    const impactLimit = 110 * scaleFactor;
-
     if (distanceM > detectLimit) {
-      return { level: 0, zoneName: 'CLEAR SCANNING' };
+      return { level: 0, zoneName: spd < 15 ? 'WALK SCANNING' : 'CLEAR SCANNING' };
     }
 
     const now = performance.now();
     let intervalMs = 1400;
     let freq = 2400;
     let level = 1;
-    let zoneName = 'DETECTION ZONE';
+    let zoneName = spd < 15 ? 'WALK PROXIMITY' : 'DETECTION ZONE';
 
     if (distanceM <= impactLimit) {
       level = 5;
-      intervalMs = 115; // 9-10 beeps/sec continuous radar brap
+      intervalMs = 140;
       freq = isCluster ? 3200 : 2950;
-      zoneName = isCluster ? 'SWISS CHEESE CORRIDOR AHEAD' : 'IMPACT ZONE — KEEP CLEAR';
+      zoneName = isCluster ? 'SWISS CHEESE CORRIDOR AHEAD' : spd < 15 ? 'TARGET REACHED' : 'IMPACT ZONE — KEEP CLEAR';
     } else if (distanceM <= approachLimit) {
       const ratio = (distanceM - impactLimit) / Math.max(1, approachLimit - impactLimit);
       level = ratio < 0.4 ? 4 : ratio < 0.75 ? 3 : 2;
-      intervalMs = 200 + ratio * 450; // 2 to 5 beeps/sec
+      intervalMs = 220 + ratio * 480;
       freq = 2650;
-      zoneName = isCluster ? 'CLUSTER APPROACH' : 'APPROACH ZONE';
+      zoneName = isCluster ? 'CLUSTER APPROACH' : spd < 15 ? 'WALKING APPROACH' : 'APPROACH ZONE';
     }
 
     if (now - lastBeepTime >= intervalMs) {
       lastBeepTime = now;
-      playTone(freq, level === 5 ? 75 : 95, level === 5 ? 'square' : 'sawtooth', 0.25);
+      playTone(freq, level === 5 ? 75 : 95, level === 5 ? 'square' : 'sawtooth', 0.22);
       if (navigator.vibrate) {
-        navigator.vibrate(level === 5 ? [70, 40, 70] : 50);
+        navigator.vibrate(level === 5 ? [70, 40, 70] : 45);
       }
     }
 

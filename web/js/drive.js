@@ -45,11 +45,16 @@ window.RimReaperDrive = (function () {
   })();
   let standbyActive = false;
   let activeRadarTarget = null;
+  let activeRadarRangeM = 200;
+  let activeRadarMode = 'URBAN';
   let circularSweepAngle = 0;
   let currentSpeedEdgeTier = null;
   let currentSpeedEdgeBadge = '';
   let lastOverspeedTier = null;
   let pendingHomeCoords = null;
+  let activeJourneyArrivedPrompted = false;
+  let activeCastConnection = null;
+  let activeCastPopup = null;
 
   function isRoadOverlayEnabled() {
     return roadOverlayEnabled;
@@ -121,15 +126,381 @@ window.RimReaperDrive = (function () {
       edgeEl.classList.add('edge-yellow');
       if (badgeEl) badgeEl.textContent = currentSpeedEdgeBadge || 'SPEED ALERT +5';
       exitStandbyMode();
-    } else if (activeRadarTarget && activeRadarTarget.distanceM <= 200) {
+    } else if (activeRadarTarget && activeRadarTarget.distanceM <= activeRadarRangeM) {
       edgeEl.classList.add('edge-radar');
       if (badgeEl) {
-        badgeEl.textContent = `POTHOLE RADAR · ${Math.round(activeRadarTarget.distanceM)}m AHEAD`;
+        const modeTag = activeRadarMode === 'WALK' ? 'WALK RADAR' : 'POTHOLE RADAR';
+        badgeEl.textContent = `${modeTag} · ${Math.round(activeRadarTarget.distanceM)}m AHEAD`;
       }
       exitStandbyMode();
     } else if (badgeEl) {
       badgeEl.textContent = '';
     }
+  }
+
+  // --------------------------------------------------------------------------
+  // WALK TEST MODE (Add Neighbour Houses & Walk Past With Phone)
+  // --------------------------------------------------------------------------
+  function renderWalkTestList() {
+    const listEl = el('walk-test-list');
+    if (!listEl) return;
+    const t = window.GeoLaneEngine ? window.GeoLaneEngine.getState() : { lat: -43.4783, lon: 172.6176 };
+    const walkItems = (state.cachedHazards || []).filter(
+      (h) => h && (h.isWalkTest || (h.notes && String(h.notes).includes('Walk Test'))) && h.status !== 'Fixed'
+    );
+    if (walkItems.length === 0) {
+      listEl.innerHTML = '<div style="font-size:12.5px;color:#94a3b8;text-align:center;padding:8px;">No walk-test potholes yet. Add a neighbour address or tap +25m / +50m / +80m above.</div>';
+      return;
+    }
+    listEl.innerHTML = walkItems
+      .map((h) => {
+        const d = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, h.lat, h.lon));
+        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;background:#10131b;border:1px solid #2c3346;font-size:12.5px;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(h.roadName || 'Walk Test Pothole')}</div>
+            <div style="font-size:11.5px;color:#4edea3;font-family:var(--font-mono);">${d}m away · ${Number(h.lat).toFixed(5)}, ${Number(h.lon).toFixed(5)}</div>
+          </div>
+          <button type="button" class="btn btn-outline sh-btn-sm btn-walk-del" data-id="${escapeHtml(h.id)}">Remove</button>
+        </div>`;
+      })
+      .join('');
+    listEl.querySelectorAll('.btn-walk-del').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        if (id && window.RimReaperDB.deleteHazard) {
+          await window.RimReaperDB.deleteHazard(id);
+          state.cachedHazards = await window.RimReaperDB.getAllHazards();
+          renderWalkTestList();
+          refreshTelemetryAndHUD();
+        }
+      });
+    });
+  }
+
+  function openWalkTestModal() {
+    toggleSettingsSheet(false);
+    renderWalkTestList();
+    const m = el('walk-test-modal');
+    if (m) m.classList.add('open');
+  }
+
+  function closeWalkTestModal() {
+    if (window.AudioRadar && window.AudioRadar.stopVoicePrompt) window.AudioRadar.stopVoicePrompt();
+    const m = el('walk-test-modal');
+    if (m) m.classList.remove('open');
+  }
+
+  async function addWalkTestByAddress() {
+    const inp = el('walk-addr-input');
+    const addr = inp ? inp.value.trim() : '';
+    if (!addr) {
+      showToast('Enter a neighbour house address first.');
+      return;
+    }
+    const t = window.GeoLaneEngine.getState();
+    let lat = t.lat;
+    let lon = t.lon;
+    let geocoded = false;
+    try {
+      const q = encodeURIComponent(`${addr}, New Zealand`);
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, {
+        headers: { Accept: 'application/json' }
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0]) {
+          const pLat = parseFloat(rows[0].lat);
+          const pLon = parseFloat(rows[0].lon);
+          if (Number.isFinite(pLat) && Number.isFinite(pLon)) {
+            lat = pLat;
+            lon = pLon;
+            geocoded = true;
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (!geocoded) {
+      // Offline / unresolved address fallback: place 35m down current heading so user can immediately walk to test
+      const rad = (Number(t.heading || 90) * Math.PI) / 180;
+      const cosLat = Math.max(0.2, Math.cos((t.lat * Math.PI) / 180));
+      lat = t.lat + (35 / 111320) * Math.cos(rad);
+      lon = t.lon + (35 / (111320 * cosLat)) * Math.sin(rad);
+    }
+
+    await window.RimReaperDB.logHazard({
+      lat,
+      lon,
+      heading: t.heading,
+      cardinal: t.cardinal,
+      laneSide: `${t.cardinal}-Bound Left-Hand Lane (LHL)`,
+      wheelTrack: 'Center Lane',
+      severity: 'Rim Bender',
+      hazardType: 'Pothole',
+      roadType: 'Local Road',
+      roadName: `Walk Test: ${addr}`,
+      isWalkTest: true,
+      manualOverride: true,
+      notes: `Walk Test neighbour house pothole (${addr}).`
+    });
+    if (inp) inp.value = '';
+    state.cachedHazards = await window.RimReaperDB.getAllHazards();
+    renderWalkTestList();
+    refreshTelemetryAndHUD();
+    if (window.RimReaperMaps && window.RimReaperMaps.updateRadarMap) window.RimReaperMaps.updateRadarMap(true);
+    showToast(`Walk Test added: ${addr}${geocoded ? '' : ' (35m ahead)'}`);
+  }
+
+  async function dropWalkTestAhead(meters = 30) {
+    const t = window.GeoLaneEngine.getState();
+    const rad = (Number(t.heading || 90) * Math.PI) / 180;
+    const cosLat = Math.max(0.2, Math.cos((t.lat * Math.PI) / 180));
+    const lat = t.lat + (meters / 111320) * Math.cos(rad);
+    const lon = t.lon + (meters / (111320 * cosLat)) * Math.sin(rad);
+
+    await window.RimReaperDB.logHazard({
+      lat,
+      lon,
+      heading: t.heading,
+      cardinal: t.cardinal,
+      laneSide: `${t.cardinal}-Bound Left-Hand Lane (LHL)`,
+      wheelTrack: 'Center Lane',
+      severity: 'Rim Bender',
+      hazardType: 'Pothole',
+      roadType: 'Local Road',
+      roadName: `Walk Test (${meters}m ahead)`,
+      isWalkTest: true,
+      manualOverride: true,
+      notes: `Walk Test street pin (${meters}m ahead on ${t.roadName || 'street'}).`
+    });
+    state.cachedHazards = await window.RimReaperDB.getAllHazards();
+    renderWalkTestList();
+    refreshTelemetryAndHUD();
+    if (window.RimReaperMaps && window.RimReaperMaps.updateRadarMap) window.RimReaperMaps.updateRadarMap(true);
+    showToast(`Dropped Walk Test pothole ${meters}m ahead — start walking!`);
+  }
+
+  async function clearWalkTestPotholes() {
+    const walkItems = (state.cachedHazards || []).filter(
+      (h) => h && (h.isWalkTest || (h.notes && String(h.notes).includes('Walk Test')))
+    );
+    for (const h of walkItems) {
+      if (window.RimReaperDB.deleteHazard) await window.RimReaperDB.deleteHazard(h.id);
+    }
+    state.cachedHazards = await window.RimReaperDB.getAllHazards();
+    renderWalkTestList();
+    refreshTelemetryAndHUD();
+    if (window.RimReaperMaps && window.RimReaperMaps.updateRadarMap) window.RimReaperMaps.updateRadarMap(true);
+    showToast(`Cleared ${walkItems.length} walk test potholes.`);
+  }
+
+  // --------------------------------------------------------------------------
+  // END-OF-JOURNEY / ARRIVAL MERGE-FOR-REVIEW PROMPT (MASTER DEVICE)
+  // --------------------------------------------------------------------------
+  function openJourneyMergeModal(reasonLabel = 'You have arrived at your destination.') {
+    const modal = el('journey-merge-modal');
+    const summaryEl = el('journey-merge-summary');
+    const statusEl = el('merge-voice-status');
+    if (!modal) return;
+    const total = (state.cachedHazards || []).length;
+    const copilotCnt = (state.cachedHazards || []).filter((h) => h.notes && /Co-Pilot/i.test(h.notes)).length;
+    const sniperCnt = (state.cachedHazards || []).filter((h) => h.notes && /Sniper Mode/i.test(h.notes)).length;
+    if (summaryEl) {
+      summaryEl.textContent = `${reasonLabel} Collected ${total} local hazards (${copilotCnt} Co-Pilot, ${sniperCnt} Sniper). Merge nearby duplicates & open Log for review?`;
+    }
+    if (statusEl) statusEl.textContent = 'Listening for "Yes" or "No"...';
+    modal.classList.add('open');
+
+    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement(
+        `${reasonLabel} Would you like to merge collected pothole data for review? Say yes or no.`,
+        true,
+        'ready'
+      );
+    }
+    if (window.AudioRadar && window.AudioRadar.listenOnceForVoice) {
+      setTimeout(() => {
+        if (!modal.classList.contains('open')) return;
+        window.AudioRadar.listenOnceForVoice({
+          mode: 'yesno',
+          onResult: (ans, raw) => {
+            if (statusEl) statusEl.textContent = `Heard: "${raw}"`;
+            if (ans === 'yes') confirmMergeJourneyData();
+            else if (ans === 'no') closeJourneyMergeModal();
+          },
+          onEnd: () => {
+            if (statusEl && statusEl.textContent.startsWith('Listening')) {
+              statusEl.textContent = 'Tap Yes or No below';
+            }
+          }
+        });
+      }, 2400);
+    }
+  }
+
+  function closeJourneyMergeModal() {
+    if (window.AudioRadar && window.AudioRadar.stopVoicePrompt) window.AudioRadar.stopVoicePrompt();
+    const modal = el('journey-merge-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  async function confirmMergeJourneyData() {
+    closeJourneyMergeModal();
+    const all = await window.RimReaperDB.getAllHazards();
+    const kept = [];
+    let mergedCount = 0;
+
+    for (const h of all) {
+      if (!h) continue;
+      const dup = kept.find(
+        (k) =>
+          k.status !== 'Fixed' &&
+          h.status !== 'Fixed' &&
+          window.NZ_DATA.haversineMeters(k.lat, k.lon, h.lat, h.lon) <= 12
+      );
+      if (dup) {
+        const mergedConf = Number(dup.confirmations || 1) + Number(h.confirmations || 1);
+        const bestPhoto = dup.photoDataUrl || h.photoDataUrl || null;
+        await window.RimReaperDB.updateHazard(dup.id, {
+          confirmations: mergedConf,
+          photoDataUrl: bestPhoto,
+          notes: `${dup.notes || ''} [Merged ${h.id}]`.trim()
+        });
+        if (window.RimReaperDB.deleteHazard) await window.RimReaperDB.deleteHazard(h.id);
+        mergedCount++;
+      } else {
+        kept.push(h);
+      }
+    }
+
+    if (window.GeoLaneEngine && window.GeoLaneEngine.clearActiveJourneyRoute) {
+      window.GeoLaneEngine.clearActiveJourneyRoute();
+    }
+    try {
+      localStorage.removeItem('rr_active_journey_v1');
+    } catch (e) {}
+    clearJourneyFocus();
+    if (el('nav-dest-label')) el('nav-dest-label').textContent = 'Where to next?';
+    if (el('nav-dest-eta')) el('nav-dest-eta').textContent = 'SET';
+
+    state.cachedHazards = await window.RimReaperDB.getAllHazards();
+    refreshTelemetryAndHUD();
+    showView(1, true);
+    if (window.RimReaperLog && window.RimReaperLog.renderReviewTable) window.RimReaperLog.renderReviewTable();
+    if (window.RimReaperMaps && window.RimReaperMaps.invalidateReview) {
+      setTimeout(() => window.RimReaperMaps.invalidateReview(), 90);
+    }
+    showToast(`Journey merged (${mergedCount} duplicates combined) — ready for review.`);
+    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement('Journey data merged and ready for review.', true, 'bing');
+    }
+  }
+
+  function endCurrentJourneyAndPromptMerge() {
+    closeDestinationModal();
+    activeJourneyArrivedPrompted = true;
+    openJourneyMergeModal('Journey ended.');
+  }
+
+  function evaluateJourneyArrival(t) {
+    if (!t || !t.journeyDestination || activeJourneyArrivedPrompted) return;
+    const dest = t.journeyDestination;
+    if (!Number.isFinite(dest.lat) || !Number.isFinite(dest.lon)) return;
+    const distM = window.NZ_DATA.haversineMeters(t.lat, t.lon, dest.lat, dest.lon);
+    if (distM <= 65) {
+      activeJourneyArrivedPrompted = true;
+      openJourneyMergeModal(`Arrived at ${dest.name || 'destination'}.`);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // CAST COCKPIT (Web Presentation API / Chromecast / Second Display)
+  // --------------------------------------------------------------------------
+  function updateCastUI(casting, label) {
+    const pill = el('cast-status-pill');
+    const stopBtn = el('btn-cast-stop');
+    const topBtn = el('btn-cast-screen');
+    if (pill) {
+      pill.textContent = label || (casting ? 'Casting Active' : 'Ready to Cast');
+      pill.className = casting ? 'status-pill sev-bump' : 'status-pill stat-fixed';
+    }
+    if (stopBtn) stopBtn.style.display = casting ? 'inline-flex' : 'none';
+    if (topBtn) topBtn.style.borderColor = casting ? '#4edea3' : '';
+  }
+
+  function openCastModal() {
+    toggleSettingsSheet(false);
+    const m = el('cast-modal');
+    if (m) m.classList.add('open');
+  }
+
+  function closeCastModal() {
+    const m = el('cast-modal');
+    if (m) m.classList.remove('open');
+  }
+
+  async function startScreenCast() {
+    const castUrl = `${window.location.origin}${window.location.pathname}?view=0`;
+    // 1. Standard W3C Presentation API (Chromecast / Android Wireless Display / Edge & Chrome Cast)
+    if (typeof window.PresentationRequest === 'function') {
+      try {
+        const req = new window.PresentationRequest([castUrl]);
+        const conn = await req.start();
+        activeCastConnection = conn;
+        updateCastUI(true, 'Casting to External Display');
+        conn.addEventListener('close', () => {
+          activeCastConnection = null;
+          updateCastUI(false, 'Ready to Cast');
+        });
+        conn.addEventListener('terminate', () => {
+          activeCastConnection = null;
+          updateCastUI(false, 'Ready to Cast');
+        });
+        showToast('Casting Drive Cockpit to external display.');
+        closeCastModal();
+        return;
+      } catch (err) {
+        if (err && err.name === 'NotAllowedError') {
+          showToast('Cast cancelled.');
+          return;
+        }
+      }
+    }
+    // 2. Fallback: Dedicated External Display Window + Fullscreen
+    openExternalFullscreenCast();
+  }
+
+  function openExternalFullscreenCast() {
+    closeCastModal();
+    const castUrl = `${window.location.origin}${window.location.pathname}?view=0`;
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+    try {
+      activeCastPopup = window.open(castUrl, 'RimReaperCastDisplay', 'width=1280,height=720,menubar=no,toolbar=no,location=no');
+    } catch (e) {}
+    updateCastUI(true, 'External Display Active');
+    showToast('External Display opened — drag to TV/monitor or use browser Cast tab.');
+  }
+
+  function stopScreenCast() {
+    if (activeCastConnection) {
+      try {
+        activeCastConnection.terminate();
+      } catch (e) {}
+      activeCastConnection = null;
+    }
+    if (activeCastPopup && !activeCastPopup.closed) {
+      try {
+        activeCastPopup.close();
+      } catch (e) {}
+      activeCastPopup = null;
+    }
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    updateCastUI(false, 'Ready to Cast');
+    showToast('Stopped casting.');
   }
 
   // Home Address Persistence & First-Run Prompt
@@ -894,6 +1265,7 @@ window.RimReaperDrive = (function () {
     }
 
     showView(0, true);
+    activeJourneyArrivedPrompted = false;
     journeyStartedFocus = true;
     toolbarsManuallyRevealed = false;
     refreshTelemetryAndHUD();
@@ -1265,6 +1637,7 @@ window.RimReaperDrive = (function () {
     setTxt('hud-speed-limit', `${activeLimitKmh}`);
     setTxt('nav-hud-speed-limit', `${activeLimitKmh}`);
     updateTurnByTurnNav(t);
+    evaluateJourneyArrival(t);
     setTxt('hud-heading-val', `${t.heading}° ${t.cardinal}`);
     setTxt('sheet-heading-val', `${t.heading}° ${t.cardinal}`);
     setTxt('hud-coords-val', `${t.lat.toFixed(4)}, ${t.lon.toFixed(4)}`);
@@ -1537,14 +1910,20 @@ window.RimReaperDrive = (function () {
 
       updateGeigerSegments(alertInfo.level * 2);
 
-      if (window.AudioRadar && window.AudioRadar.speakAnnouncement && scan.nearest.distanceM <= 280) {
+      const prof = scan.profile || (window.GeoLaneEngine.getProximityProfile ? window.GeoLaneEngine.getProximityProfile(t.speedKmh) : { mode: 'URBAN', sonarRangeM: 200, alertRangeM: 280, passByM: 32 });
+      activeRadarRangeM = prof.sonarRangeM;
+      activeRadarMode = prof.mode;
+
+      if (window.AudioRadar && window.AudioRadar.speakAnnouncement && scan.nearest.distanceM <= prof.alertRangeM) {
         const h = scan.nearest;
         const isLeft = Boolean(h.wheelTrack && h.wheelTrack.includes('Left Wheel'));
-        const advice = isLeft ? 'Steer right.' : 'Hug verge.';
+        const advice = prof.mode === 'WALK' ? `${Math.round(h.distanceM)} metres ahead.` : isLeft ? 'Steer right.' : 'Hug verge.';
         if (h.severity === 'Rim Bender' && (!state.lastSpokenHazardId || state.lastSpokenHazardId !== h.id)) {
           state.lastSpokenHazardId = h.id;
           window.AudioRadar.speakAnnouncement(
-            `Caution. Rim Bender ahead in ${isLeft ? 'left track' : 'centerline track'}. ${advice}`,
+            prof.mode === 'WALK'
+              ? `Pothole alert. ${h.roadName || 'Target'} ${advice}`
+              : `Caution. Rim Bender ahead in ${isLeft ? 'left track' : 'centerline track'}. ${advice}`,
             false,
             'bong'
           );
@@ -1557,12 +1936,12 @@ window.RimReaperDrive = (function () {
         }
       }
 
-      if (scan.nearest.distanceM <= 200) {
+      if (scan.nearest.distanceM <= prof.sonarRangeM) {
         activeRadarTarget = scan.nearest;
         const circCanvas = el('circular-radar-canvas');
         if (circCanvas) circCanvas.classList.add('active-sweep');
         if (window.AudioRadar && window.AudioRadar.playSubmarinePing) {
-          window.AudioRadar.playSubmarinePing(scan.nearest.distanceM);
+          window.AudioRadar.playSubmarinePing(scan.nearest.distanceM, false, prof.sonarRangeM);
         }
       } else {
         activeRadarTarget = null;
@@ -1571,7 +1950,7 @@ window.RimReaperDrive = (function () {
       }
       updateScreenEdgeAlert();
 
-      if (scan.nearest.distanceM <= 38 && state.passByPromptHazardId !== scan.nearest.id) {
+      if (scan.nearest.distanceM <= prof.passByM && state.passByPromptHazardId !== scan.nearest.id) {
         triggerPassByPrompt(scan.nearest);
       }
     } else {
@@ -1606,7 +1985,8 @@ window.RimReaperDrive = (function () {
   function renderCircularRadarOverlay() {
     const circ = el('circular-radar-canvas');
     if (!circ) return;
-    if (!activeRadarTarget || activeRadarTarget.distanceM > 200) {
+    const rangeM = Math.max(30, Number(activeRadarRangeM) || 200);
+    if (!activeRadarTarget || activeRadarTarget.distanceM > rangeM) {
       circ.classList.remove('active-sweep');
       return;
     }
@@ -1633,7 +2013,7 @@ window.RimReaperDrive = (function () {
     cctx.arc(cx, cy, maxR, 0, Math.PI * 2);
     cctx.fill();
 
-    // 4 Concentric Sonar Rings (50m, 100m, 150m, 200m)
+    // 4 Dynamic Concentric Sonar Rings scaled relative to speed (Walk 45m / Urban 200m / Highway 350m)
     [0.25, 0.5, 0.75, 1.0].forEach((f, idx) => {
       cctx.strokeStyle = idx === 3 ? 'rgba(78, 222, 163, 0.65)' : 'rgba(78, 222, 163, 0.35)';
       cctx.lineWidth = idx === 3 ? 2 : 1.25;
@@ -1643,7 +2023,7 @@ window.RimReaperDrive = (function () {
 
       cctx.fillStyle = 'rgba(180, 245, 220, 0.85)';
       cctx.font = 'bold 11px monospace';
-      cctx.fillText(`${(idx + 1) * 50}m`, cx + 4, cy - maxR * f + 12);
+      cctx.fillText(`${Math.round(rangeM * f)}m`, cx + 4, cy - maxR * f + 12);
     });
 
     // Crosshairs
@@ -1657,8 +2037,8 @@ window.RimReaperDrive = (function () {
     cctx.stroke();
 
     // Rotating 360° Circular Sonar Sweep Cone (accelerates as target gets closer)
-    const distM = Math.max(5, Number(activeRadarTarget.distanceM || 150));
-    const speedStep = 0.045 + (1 - Math.min(1, distM / 200)) * 0.055;
+    const distM = Math.max(3, Number(activeRadarTarget.distanceM || rangeM * 0.75));
+    const speedStep = 0.045 + (1 - Math.min(1, distM / rangeM)) * 0.055;
     circularSweepAngle = (circularSweepAngle + speedStep) % (Math.PI * 2);
 
     const sweepGrad = cctx.createRadialGradient(cx, cy, 4, cx, cy, maxR);
@@ -1678,8 +2058,8 @@ window.RimReaperDrive = (function () {
     cctx.lineTo(cx + Math.cos(circularSweepAngle) * maxR, cy + Math.sin(circularSweepAngle) * maxR);
     cctx.stroke();
 
-    // Target Pothole Blip positioned by distance (and track bias left/middle/right)
-    const frac = Math.max(0.08, Math.min(0.96, distM / 200));
+    // Target Pothole Blip positioned by relative distance
+    const frac = Math.max(0.08, Math.min(0.96, distM / rangeM));
     const trk = String(activeRadarTarget.wheelTrack || '');
     const lateralAngle = trk.includes('Left Wheel') ? -0.22 : trk.includes('Right Wheel') ? 0.22 : 0;
     const blipAngle = -Math.PI / 2 + lateralAngle;
@@ -2101,6 +2481,20 @@ window.RimReaperDrive = (function () {
     openCopilotCheckModal,
     closeCopilotCheckModal,
     handleCopilotYes,
-    handleCopilotNo
+    handleCopilotNo,
+    openWalkTestModal,
+    closeWalkTestModal,
+    addWalkTestByAddress,
+    dropWalkTestAhead,
+    clearWalkTestPotholes,
+    openJourneyMergeModal,
+    closeJourneyMergeModal,
+    confirmMergeJourneyData,
+    endCurrentJourneyAndPromptMerge,
+    openCastModal,
+    closeCastModal,
+    startScreenCast,
+    stopScreenCast,
+    openExternalFullscreenCast
   };
 })();

@@ -557,6 +557,51 @@ window.RimReaperApp = (function () {
     bind('btn-copilot-close', 'click', () => window.RimReaperDrive.closeCopilotCheckModal());
     bind('copilot-check-backdrop', 'click', () => window.RimReaperDrive.closeCopilotCheckModal());
 
+    // Walk Test (Neighbour House Potholes) Modal Controls
+    bind('btn-open-walk-test', 'click', () => window.RimReaperDrive.openWalkTestModal());
+    bind('btn-close-walk-test', 'click', () => window.RimReaperDrive.closeWalkTestModal());
+    bind('walk-test-backdrop', 'click', () => window.RimReaperDrive.closeWalkTestModal());
+    bind('btn-walk-add-addr', 'click', () => window.RimReaperDrive.addWalkTestByAddress());
+    bind('btn-walk-clear-all', 'click', () => window.RimReaperDrive.clearWalkTestPotholes());
+    document.querySelectorAll('.btn-walk-drop').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = Number(btn.getAttribute('data-meters') || 30);
+        window.RimReaperDrive.dropWalkTestAhead(m);
+      });
+    });
+    bind('btn-voice-walk-addr', 'click', () => {
+      const inp = el('walk-addr-input');
+      const btn = el('btn-voice-walk-addr');
+      if (window.AudioRadar && window.AudioRadar.listenOnceForVoice) {
+        if (btn) btn.classList.add('listening');
+        window.AudioRadar.listenOnceForVoice({
+          mode: 'text',
+          onResult: (transcript) => {
+            if (inp && transcript) inp.value = transcript;
+          },
+          onEnd: () => {
+            if (btn) btn.classList.remove('listening');
+          }
+        });
+      }
+    });
+
+    // End-of-Journey / Arrival Merge Data for Review Modal Controls
+    bind('btn-end-journey-review', 'click', () => window.RimReaperDrive.endCurrentJourneyAndPromptMerge());
+    bind('btn-merge-yes', 'click', () => window.RimReaperDrive.confirmMergeJourneyData());
+    bind('btn-merge-no', 'click', () => window.RimReaperDrive.closeJourneyMergeModal());
+    bind('btn-merge-close', 'click', () => window.RimReaperDrive.closeJourneyMergeModal());
+    bind('journey-merge-backdrop', 'click', () => window.RimReaperDrive.closeJourneyMergeModal());
+
+    // Cast Cockpit Modal Controls
+    bind('btn-cast-screen', 'click', () => window.RimReaperDrive.openCastModal());
+    bind('btn-open-cast-settings', 'click', () => window.RimReaperDrive.openCastModal());
+    bind('btn-close-cast-modal', 'click', () => window.RimReaperDrive.closeCastModal());
+    bind('cast-modal-backdrop', 'click', () => window.RimReaperDrive.closeCastModal());
+    bind('btn-cast-start', 'click', () => window.RimReaperDrive.startScreenCast());
+    bind('btn-cast-fullscreen', 'click', () => window.RimReaperDrive.openExternalFullscreenCast());
+    bind('btn-cast-stop', 'click', () => window.RimReaperDrive.stopScreenCast());
+
     bind('btn-haptic-mode', 'click', () => {
       const h = window.AudioRadar.setHapticOnly(!window.AudioRadar.isHapticOnly());
       if (el('btn-haptic-mode')) {

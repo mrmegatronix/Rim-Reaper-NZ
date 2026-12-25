@@ -104,37 +104,85 @@ window.GeoLaneEngine = (function () {
   }
 
   /**
-   * Scan ahead for approaching potholes in the driver's NZ Left-Hand Lane
-   * - Filters out opposite-direction potholes (heading difference > 45°)
-   * - Enforces 5-minute grace period after logging
+   * Speed-Relative Proximity Profile (On Foot / Walking vs Urban vs Highway)
+   * Scales alert & sonar lead distance cleanly whether walking past neighbour houses or driving 100 km/h.
+   */
+  function getProximityProfile(speedKmh = state.speedKmh) {
+    const spd = Math.max(0, Number(speedKmh || 0));
+    if (spd < 15) {
+      return {
+        mode: 'WALK',
+        label: 'Walk Mode',
+        sonarRangeM: 45,
+        alertRangeM: 60,
+        impactM: 12,
+        passByM: 8,
+        omnidirectional: true
+      };
+    }
+    if (spd < 65) {
+      const sonar = Math.round(100 + (spd - 15) * 2.2);
+      return {
+        mode: 'URBAN',
+        label: 'Urban',
+        sonarRangeM: sonar,
+        alertRangeM: Math.round(sonar * 1.4),
+        impactM: 45,
+        passByM: 28,
+        omnidirectional: false
+      };
+    }
+    const sonar = Math.min(380, Math.round(210 + (spd - 65) * 3.8));
+    return {
+      mode: 'HIGHWAY',
+      label: 'Highway',
+      sonarRangeM: sonar,
+      alertRangeM: Math.round(sonar * 1.4),
+      impactM: 90,
+      passByM: 42,
+      omnidirectional: false
+    };
+  }
+
+  /**
+   * Scan ahead for approaching potholes relative to current speed (Walking 360° vs Driving Cone)
+   * - Walk Test potholes bypass the 5-minute grace period so walking past neighbours' houses alerts immediately
    * - Groups 3+ potholes within 50m into a "Swiss Cheese Corridor" alert
    */
   function scanApproachingHazards(hazards) {
     const now = Date.now();
     const gracePeriodMs = 5 * 60 * 1000;
+    const profile = getProximityProfile(state.speedKmh);
+    const maxScanDist = Math.max(profile.alertRangeM + 100, profile.mode === 'WALK' ? 120 : 1200);
     const matches = [];
 
     for (const h of hazards) {
       if (h.status === 'Fixed' || h.status === 'Archived (90d Stale)') continue;
 
-      // 5-minute grace period check
-      const recentLogged = recentLogTimestamps.get(h.id);
-      if (recentLogged && now - recentLogged < gracePeriodMs) continue;
-      if (now - h.timestamp < gracePeriodMs && h.confirmations <= 1) continue;
+      const isWalkTest = Boolean(h.isWalkTest || (h.notes && String(h.notes).includes('Walk Test')));
+
+      // 5-minute grace period check (bypassed for Walk Test potholes so instant walking tests work!)
+      if (!isWalkTest) {
+        const recentLogged = recentLogTimestamps.get(h.id);
+        if (recentLogged && now - recentLogged < gracePeriodMs) continue;
+        if (now - h.timestamp < gracePeriodMs && h.confirmations <= 1) continue;
+      }
 
       const distM = window.NZ_DATA.haversineMeters(state.lat, state.lon, h.lat, h.lon);
-      if (distM > 1200) continue;
+      if (distM > maxScanDist) continue;
 
-      // Directional & Divided Carriageway Filter: Must be within ±45° of recorded hazard lane heading
-      const headingDelta = angleDiff(state.heading, Number(h.heading || 0));
-      if (headingDelta > 45) continue;
-
-      // Ensure the hazard is ahead of the vehicle (bearing to hazard within ±75° of travel heading)
       const bearingToHazard = computeBearing(state.lat, state.lon, h.lat, h.lon);
-      const aheadDelta = angleDiff(state.heading, bearingToHazard);
-      if (aheadDelta > 80 && distM > 25) continue;
 
-      matches.push(Object.assign({}, h, { distanceM: Math.round(distM), bearingToHazard }));
+      // In Walk Mode (<15 km/h) or for Walk Test pins, scan 360° omnidirectionally so footpath compass noise never blocks alerts
+      if (!profile.omnidirectional && !isWalkTest) {
+        const headingDelta = angleDiff(state.heading, Number(h.heading || 0));
+        if (headingDelta > 50) continue;
+
+        const aheadDelta = angleDiff(state.heading, bearingToHazard);
+        if (aheadDelta > 80 && distM > 25) continue;
+      }
+
+      matches.push(Object.assign({}, h, { distanceM: Math.round(distM), bearingToHazard, isWalkTest }));
     }
 
     matches.sort((a, b) => a.distanceM - b.distanceM);
@@ -157,7 +205,8 @@ window.GeoLaneEngine = (function () {
       nearest: matches[0] || null,
       approachingList: matches,
       isCluster,
-      clusterCount
+      clusterCount,
+      profile
     };
   }
 
@@ -984,6 +1033,7 @@ window.GeoLaneEngine = (function () {
     computeBearing,
     headingToCardinal,
     computeBacktrackedLeftLanePosition,
+    getProximityProfile,
     scanApproachingHazards,
     scanTripCorridor,
     startSensors,

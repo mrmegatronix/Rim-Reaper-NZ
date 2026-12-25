@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#10131b" />
   <title>Rim-Reaper NZ — Co-Pilot Cockpit</title>
-  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.5.6" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.5.6" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.5.6" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.5.6" />
+  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.6.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.6.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.6.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.6.0" />
   <style>
     :root, .dark {
       --cp-bg: #10131b;
@@ -737,7 +737,7 @@
         <a href="../index.html" class="cp-icon-btn web-only-link" title="Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img src="./assets/logo-emblem-transparent.png?v=3.5.6" alt="Rim-Reaper NZ" />
+        <img src="./assets/logo-emblem-transparent.png?v=3.6.0" alt="Rim-Reaper NZ" />
         <span class="cp-brand-title">Co-Pilot Cockpit</span>
         <span id="remote-pair-pill" class="cp-pair-pill">
           <span class="cp-pair-dot"></span>
@@ -945,13 +945,13 @@
     </main>
   </div>
 
-  <script src="./js/icons.js?v=3.5.6"></script>
-  <script src="./js/leaflet.min.js?v=3.5.6"></script>
-  <script src="./js/nz-councils.js?v=3.5.6"></script>
-  <script src="./js/road-routes.js?v=3.5.6"></script>
-  <script src="./js/db.js?v=3.5.6"></script>
-  <script src="./js/pin-sync.js?v=3.5.6"></script>
-  <script src="./js/geo-lane.js?v=3.5.6"></script>
+  <script src="./js/icons.js?v=3.6.0"></script>
+  <script src="./js/leaflet.min.js?v=3.6.0"></script>
+  <script src="./js/nz-councils.js?v=3.6.0"></script>
+  <script src="./js/road-routes.js?v=3.6.0"></script>
+  <script src="./js/db.js?v=3.6.0"></script>
+  <script src="./js/pin-sync.js?v=3.6.0"></script>
+  <script src="./js/geo-lane.js?v=3.6.0"></script>
   <script>
     (function () {
       // 1. Blinking-colon clock
@@ -1390,20 +1390,29 @@
         if (savedJourney) renderJourneyInfo(savedJourney);
       } catch (e) {}
 
-      // 8. Early Proximity Scan (450m window -> alerts Co-Pilot BEFORE Driver device's 200m sonar)
+      // 8. Speed-Relative Early Proximity Scan (Walking: 75m / Urban: 350m / Highway: 550m — always ahead of driver!)
+      function getCopilotEarlyRangeM() {
+        const spd = Math.max(0, Number(state.speedKmh || 0));
+        if (spd < 15) return 75;
+        if (spd < 65) return Math.round(180 + (spd - 15) * 3.4);
+        return Math.min(550, Math.round(350 + (spd - 65) * 4.5));
+      }
+
       function evaluateEarlyProximity() {
         const bar = document.getElementById('copilot-early-alert');
         const txt = document.getElementById('copilot-early-text');
         const distEl = document.getElementById('copilot-early-dist');
+        const earlyRangeM = getCopilotEarlyRangeM();
+        const driverRangeM = state.speedKmh < 15 ? 45 : 200;
 
         let nearest = null;
         let minDist = Infinity;
         for (const h of state.hazards) {
           if (!h || h.status === 'Fixed') continue;
           const d = window.NZ_DATA.haversineMeters(state.lat, state.lon, h.lat, h.lon);
-          if (d <= 450 && d >= 10 && d < minDist) {
+          if (d <= earlyRangeM && d >= 5 && d < minDist) {
             minDist = Math.round(d);
-            nearest = Object.assign({ distM: minDist }, h);
+            nearest = Object.assign({ distM: minDist, earlyRangeM }, h);
           }
         }
         state.earlyTarget = nearest;
@@ -1411,7 +1420,7 @@
           bar.classList.add('visible');
           const laneTag = String(nearest.laneSide || '').includes('Right') ? 'RIGHT LANE' : 'LEFT LANE';
           const posWord = String(nearest.wheelTrack || '').includes('Left Wheel') ? 'LEFT' : String(nearest.wheelTrack || '').includes('Right Wheel') ? 'RIGHT' : 'MID';
-          const prefix = nearest.distM > 200 ? 'EARLY ALERT · ' : 'APPROACHING · ';
+          const prefix = nearest.distM > driverRangeM ? 'EARLY ALERT · ' : state.speedKmh < 15 ? 'WALK PROXIMITY · ' : 'APPROACHING · ';
           if (txt) txt.textContent = `${prefix}${(nearest.severity || 'POTHOLE').toUpperCase()} (${laneTag} · ${posWord})`;
           if (distEl) distEl.textContent = `${nearest.distM}m`;
           playSubmarinePing(nearest.distM);
