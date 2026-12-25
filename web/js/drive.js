@@ -877,6 +877,22 @@ window.RimReaperDrive = (function () {
       el('nav-dest-eta').textContent = hazardCount > 0 ? `${hazardCount} POTHOLES` : 'CLEAR';
     }
 
+    // Persist & sync active journey info so Co-Pilot console displays live route & distance
+    const journeyPayload = {
+      destName: destTown.name,
+      destLat: destTown.lat,
+      destLon: destTown.lon,
+      totalDistKm: report.totalDistKm,
+      hazardCount,
+      updatedAt: Date.now()
+    };
+    try {
+      localStorage.setItem('rr_active_journey_v1', JSON.stringify(journeyPayload));
+    } catch (e) {}
+    if (window.RimReaperDB && window.RimReaperDB.broadcastUpdate) {
+      window.RimReaperDB.broadcastUpdate('telemetry_override', Object.assign({}, window.GeoLaneEngine.getState(), { journeyInfo: journeyPayload }));
+    }
+
     showView(0, true);
     journeyStartedFocus = true;
     toolbarsManuallyRevealed = false;
