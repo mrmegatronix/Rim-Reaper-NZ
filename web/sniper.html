@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e16" />
-  <title>Rim-Reaper Sniper Mode — Walk &amp; Snap Pothole Logger</title>
-  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.8.2" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.8.2" />
+  <meta name="theme-color" content="#000000" />
+  <title>Rim-Reaper Sniper Mode — Walk, Map &amp; Snap Pothole Logger</title>
+  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.9.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.9.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.9.0" />
   <style>
     html, body {
       margin: 0;
@@ -14,11 +15,14 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      background: #0b0e16;
-      color: #f4f6fb;
+      background: #000000;
+      color: #f8fafc;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
+
+    @keyframes colonBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.14; } }
+    .blink-colon { animation: colonBlink 1s steps(1, end) infinite; color: #34d399; padding: 0 1px; }
 
     .sn-shell {
       display: flex;
@@ -26,40 +30,41 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
+      background: #000000;
     }
 
     .sn-header {
       flex-shrink: 0;
-      min-height: 52px;
-      padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
-      background: #10131b;
-      border-bottom: 1px solid #2c3345;
+      min-height: 50px;
+      padding: calc(5px + env(safe-area-inset-top, 0px)) 10px 5px;
+      background: #000000;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       z-index: 30;
     }
 
     .sn-brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       min-width: 0;
       flex: 1 1 auto;
       overflow: hidden;
     }
 
     .sn-brand img {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       object-fit: contain;
       flex-shrink: 0;
     }
 
     .sn-title {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       color: #ffffff;
       white-space: nowrap;
@@ -67,74 +72,164 @@
       text-overflow: ellipsis;
     }
 
-    .sn-badge {
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(239, 68, 68, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    @media (max-width: 480px) {
-      .sn-badge {
-        display: none;
-      }
-    }
-
     .sn-header-right {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
     .sn-icon-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      background: #202533;
-      border: 1px solid #32394d;
-      color: #f4f6fb;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #0d0f15;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       text-decoration: none;
       cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .sn-icon-btn.listening {
+      background: #ef4444;
+      border-color: #fca5a5;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.6);
     }
 
     .sn-clock {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
-      font-weight: 700;
-      color: #ffffff;
-      background: #181c26;
-      border: 1px solid #303749;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 8px;
       border-radius: 8px;
-      padding: 6px 9px;
+      background: #0a0b0f;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
 
-    /* LIVE CAMERA VIEWFINDER WITH SNIPER RETICLE */
-    .sn-viewfinder {
-      position: relative;
+    /* GPS + View Mode Switcher Strip */
+    .sn-subbar {
+      flex-shrink: 0;
+      background: #050608;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sn-gps-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .sn-road-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
       flex: 1 1 auto;
-      min-height: 200px;
-      width: 100%;
-      background: radial-gradient(circle at center, #131a26 0%, #07090f 85%);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #34d399;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sn-coords-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sn-mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 9px;
+      padding: 3px;
+    }
+
+    .sn-mode-tab {
+      min-height: 28px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sn-mode-tab.active {
+      background: #1a1e29;
+      color: #ffffff;
+    }
+
+    /* Main Workspace Stage: Split Camera + Map / Camera Only / Map Only */
+    .sn-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    @media (min-width: 900px) {
+      .sn-stage.mode-split {
+        flex-direction: row;
+      }
+    }
+
+    .sn-cam-pane {
+      position: relative;
+      flex: 1 1 50%;
+      min-height: 0;
+      background: #030406;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
     }
 
+    @media (min-width: 900px) {
+      .sn-stage.mode-split .sn-cam-pane {
+        border-bottom: none;
+        border-right: 1px solid rgba(255, 255, 255, 0.10);
+      }
+    }
+
+    .sn-stage.mode-map .sn-cam-pane { display: none; }
+    .sn-stage.mode-camera .sn-map-pane { display: none; }
+    .sn-stage.mode-camera .sn-cam-pane { border-bottom: none; flex: 1 1 100%; }
+    .sn-stage.mode-map .sn-map-pane { flex: 1 1 100%; }
+
     #sniper-video,
-    #sniper-preview-img {
+    #sniper-photo-preview {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -142,403 +237,598 @@
       object-fit: cover;
     }
 
-    #sniper-preview-img {
-      display: none;
-      z-index: 4;
-    }
+    #sniper-photo-preview { display: none; z-index: 4; }
 
     .sn-reticle {
       position: relative;
-      z-index: 6;
-      width: min(56vw, 230px);
-      height: min(56vw, 230px);
+      z-index: 8;
+      width: min(52vw, 170px);
+      height: min(52vw, 170px);
+      border: 2px solid rgba(52, 211, 153, 0.85);
       border-radius: 50%;
-      border: 2px solid rgba(78, 222, 163, 0.78);
-      box-shadow: 0 0 28px rgba(78, 222, 163, 0.25), inset 0 0 22px rgba(78, 222, 163, 0.14);
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.28);
       pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     .sn-reticle::before,
     .sn-reticle::after {
       content: '';
       position: absolute;
-      background: rgba(78, 222, 163, 0.75);
+      background: rgba(52, 211, 153, 0.78);
     }
 
     .sn-reticle::before {
-      width: 100%;
-      height: 1.5px;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      transform: translateX(-50%);
     }
 
     .sn-reticle::after {
-      width: 1.5px;
-      height: 100%;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      transform: translateY(-50%);
     }
 
     .sn-reticle-dot {
-      width: 14px;
-      height: 14px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       border: 2px solid #ef4444;
-      background: rgba(239, 68, 68, 0.4);
-      z-index: 2;
+      background: rgba(239, 68, 68, 0.45);
+      transform: translate(-50%, -50%);
     }
 
-    .sn-cam-hud-top {
+    .sn-cam-actions {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      z-index: 10;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 12;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      pointer-events: none;
+      justify-content: center;
+      gap: 6px;
     }
 
-    .sn-hud-pill {
-      background: rgba(11, 14, 22, 0.88);
-      border: 1px solid #353d52;
-      border-radius: 999px;
-      padding: 5px 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+    .sn-cam-btn {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 11.5px;
       font-weight: 700;
-      color: #4edea3;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
       white-space: nowrap;
+    }
+
+    /* Live Dark Map Pane inside Sniper Mode */
+    .sn-map-pane {
+      position: relative;
+      flex: 1 1 50%;
+      min-height: 0;
+      background: #000000;
       overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 68%;
     }
 
-    .sn-cam-fallback {
-      position: absolute;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      display: flex;
-      gap: 8px;
-    }
-
-    .sn-flash {
+    #sniper-map {
       position: absolute;
       inset: 0;
-      background: #ffffff;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 20;
-      transition: opacity 0.14s ease;
+      width: 100%;
+      height: 100%;
+      background: #080a0f;
     }
 
-    .sn-flash.boom { opacity: 0.75; }
-
-    /* BOTTOM SNIPER CONTROLS DOCK */
-    .sn-dock {
-      flex-shrink: 0;
-      background: #14171f;
-      border-top: 1px solid #2f3647;
-      padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    .sn-map-fabs {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 420;
       display: flex;
       flex-direction: column;
-      gap: 9px;
-      z-index: 25;
+      gap: 5px;
     }
 
-    .sn-row-2 {
+    .sn-map-fab {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .sn-map-hint {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      z-index: 420;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      pointer-events: none;
+    }
+
+    .sn-pin {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+    }
+    .sn-pin-severe { background: #ef4444; }
+    .sn-pin-bump { background: #f97316; }
+    .sn-pin-minor { background: #facc15; color: #1c1917; }
+
+    /* Bottom Dock */
+    .sn-dock {
+      flex-shrink: 0;
+      background: #000000;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 30;
+    }
+
+    .sn-sel-row {
       display: grid;
       grid-template-columns: 1fr 1.25fr;
-      gap: 8px;
+      gap: 6px;
     }
 
     .sn-seg {
-      display: grid;
-      gap: 4px;
-      background: #0e1118;
-      border: 1px solid #2f3648;
-      border-radius: 10px;
+      display: flex;
+      background: #0a0b0f;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 9px;
       padding: 3px;
+      gap: 3px;
     }
 
-    .sn-seg-2 { grid-template-columns: repeat(2, 1fr); }
-    .sn-seg-3 { grid-template-columns: repeat(3, 1fr); }
-
-    .sn-seg-btn {
-      min-height: 36px;
+    .sn-seg button {
+      flex: 1;
+      min-height: 32px;
       border-radius: 7px;
       border: none;
       background: transparent;
       color: #cbd5e1;
-      font-size: 12.5px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 4px;
     }
 
-    .sn-seg-btn.active {
-      background: #4edea3;
-      color: #061810;
+    .sn-seg button.active {
+      background: #34d399;
+      color: #051610;
     }
 
-    .sn-sev-btn.active-minor { background: #facc15; color: #1c1917; }
-    .sn-sev-btn.active-bump { background: #f97316; color: #ffffff; }
-    .sn-sev-btn.active-severe { background: #ef4444; color: #ffffff; }
+    .sn-sev-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .sn-sev-btn {
+      min-height: 36px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0a0b0f;
+      color: #e2e8f0;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .sn-sev-btn.active[data-sev="Ding"] { background: #facc15; color: #1c1917; border-color: #fef08a; }
+    .sn-sev-btn.active[data-sev="Bump"] { background: #f97316; color: #ffffff; border-color: #fed7aa; }
+    .sn-sev-btn.active[data-sev="Rim Bender"] { background: #ef4444; color: #ffffff; border-color: #fecaca; }
 
     .sn-fire-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
+      display: flex;
       gap: 8px;
+      align-items: stretch;
     }
 
     .sn-fire-btn {
-      min-height: 54px;
-      border-radius: 14px;
-      border: none;
-      background: #ef4444;
+      flex: 1;
+      min-height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #ef4444, #dc2626);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       color: #ffffff;
-      font-size: 16px;
+      font-size: 14.5px;
       font-weight: 900;
       letter-spacing: 0.03em;
-      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
-      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.35);
+      gap: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.36);
     }
 
-    .sn-fire-btn:active { transform: scale(0.97); }
+    .sn-fire-btn:active { transform: scale(0.98); }
 
-    .sn-recent-bar {
+    .sn-review-link {
+      min-height: 48px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: #0d0f15;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .sn-toast-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 7px 10px;
-      border-radius: 10px;
-      background: #10131b;
-      border: 1px solid #2b3142;
-      font-size: 12.5px;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      background: #080a0f;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 11.5px;
       color: #cbd5e1;
+      min-height: 30px;
     }
 
-    .sn-thumb {
-      width: 40px;
-      height: 30px;
-      border-radius: 6px;
-      object-fit: cover;
-      border: 1px solid #4edea3;
-      display: none;
+    .sn-toast-msg {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .sn-count {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      color: #34d399;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
   </style>
 </head>
 <body>
   <div class="sn-shell">
     <input type="file" id="sn-file-input" accept="image/*" capture="environment" style="display:none;" />
+    <canvas id="sn-capture-canvas" style="display:none;"></canvas>
 
+    <!-- HEADER -->
     <header class="sn-header">
       <div class="sn-brand">
-        <a href="./index.html" class="sn-icon-btn" title="Back to Drive Cockpit">
+        <a href="../index.html" class="sn-icon-btn" title="Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img src="./assets/logo-emblem-transparent.png?v=3.8.2" alt="Rim-Reaper NZ" />
+        <img src="./assets/logo-emblem-transparent.png?v=3.9.0" alt="Rim-Reaper NZ" />
         <span class="sn-title">Sniper Mode</span>
-        <span class="sn-badge">WALK &amp; SNAP</span>
       </div>
       <div class="sn-header-right">
-        <a href="./index.html" class="sn-icon-btn" title="Drive Cockpit">
+        <button id="btn-sn-voice" type="button" class="sn-icon-btn" title="Voice Control (Say Snap, Severe, Bump, Minor, Map, Camera)">
+          <span data-lucide="mic" data-icon-class="rr-icon-sm"></span>
+        </button>
+        <a href="./index.html" class="sn-icon-btn" title="Driver Cockpit">
           <span data-lucide="navigation" data-icon-class="rr-icon-sm"></span>
         </a>
-        <div class="sn-clock" id="sn-clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+        <div id="sn-clock" class="sn-clock" aria-label="Live NZ Clock">00<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
     </header>
 
-    <div class="sn-viewfinder">
-      <video id="sniper-video" autoplay playsinline muted></video>
-      <img id="sniper-preview-img" alt="Captured Pothole" />
-      <div class="sn-reticle" aria-hidden="true">
-        <div class="sn-reticle-dot"></div>
+    <!-- GPS LOCK & VIEW MODE SWITCHER -->
+    <div class="sn-subbar">
+      <div class="sn-gps-row">
+        <div class="sn-road-pill">
+          <span data-lucide="map-pin" data-icon-class="rr-icon-xs" style="flex-shrink:0;"></span>
+          <span id="sn-road-pill">Locking GPS street...</span>
+        </div>
+        <div id="sn-coords-pill" class="sn-coords-pill">GPS...</div>
       </div>
-
-      <div class="sn-cam-hud-top">
-        <span id="sn-gps-road" class="sn-hud-pill">Locking live GPS...</span>
-        <span id="sn-gps-coords" class="sn-hud-pill" style="color:#ffffff;">--</span>
-      </div>
-
-      <div class="sn-cam-fallback">
-        <button id="btn-sn-start-cam" type="button" class="sh-btn sh-btn-outline sh-btn-sm" style="background:rgba(16,19,27,0.88);">
-          <span data-lucide="camera" data-icon-class="rr-icon-sm"></span><span>Enable Live Camera</span>
+      <div class="sn-mode-tabs" role="tablist" aria-label="Sniper View Mode">
+        <button type="button" class="sn-mode-tab active" data-sn-view="split">
+          <span data-lucide="layers" data-icon-class="rr-icon-xs"></span><span>Split</span>
         </button>
-        <button id="btn-sn-upload-photo" type="button" class="sh-btn sh-btn-outline sh-btn-sm" style="background:rgba(16,19,27,0.88);">
-          <span>Take / Pick Photo</span>
+        <button type="button" class="sn-mode-tab" data-sn-view="camera">
+          <span data-lucide="camera" data-icon-class="rr-icon-xs"></span><span>Camera</span>
+        </button>
+        <button type="button" class="sn-mode-tab" data-sn-view="map">
+          <span data-lucide="map-pin" data-icon-class="rr-icon-xs"></span><span>Map</span>
         </button>
       </div>
-
-      <div id="sn-flash" class="sn-flash"></div>
     </div>
 
-    <div class="sn-dock">
-      <div class="sn-row-2">
-        <div class="sn-seg sn-seg-2" role="group" aria-label="Lane">
-          <button type="button" class="sn-seg-btn sn-lane-btn active" data-lane="Left Lane">Left Lane</button>
-          <button type="button" class="sn-seg-btn sn-lane-btn" data-lane="Right Lane">Right Lane</button>
+    <!-- SPLIT CAMERA RETICLE + LIVE DARK ROAD MAP -->
+    <div id="sn-stage" class="sn-stage mode-split">
+      <!-- CAMERA VIEWFINDER PANE -->
+      <div class="sn-cam-pane">
+        <video id="sniper-video" autoplay playsinline muted></video>
+        <img id="sniper-photo-preview" alt="Captured Pothole" />
+        <div class="sn-reticle" aria-hidden="true">
+          <div class="sn-reticle-dot"></div>
         </div>
-        <div class="sn-seg sn-seg-3" role="group" aria-label="Pothole Position">
-          <button type="button" class="sn-seg-btn sn-pos-btn active" data-track="Left Wheel Track (Verge Side)">Left</button>
-          <button type="button" class="sn-seg-btn sn-pos-btn" data-track="Center Lane">Middle</button>
-          <button type="button" class="sn-seg-btn sn-pos-btn" data-track="Right Wheel Track (Centerline Side)">Right</button>
+        <div class="sn-cam-actions">
+          <button id="btn-sn-start-cam" type="button" class="sn-cam-btn">
+            <span data-lucide="camera" data-icon-class="rr-icon-xs"></span><span>Live Camera</span>
+          </button>
+          <button id="btn-sn-upload-photo" type="button" class="sn-cam-btn">
+            <span data-lucide="download" data-icon-class="rr-icon-xs"></span><span>Take / Pick Photo</span>
+          </button>
         </div>
       </div>
 
-      <div class="sn-seg sn-seg-3" role="group" aria-label="Severity">
-        <button type="button" class="sn-seg-btn sn-sev-btn" data-sev="Ding">Minor</button>
-        <button type="button" class="sn-seg-btn sn-sev-btn" data-sev="Bump">Bump</button>
-        <button type="button" class="sn-seg-btn sn-sev-btn active-severe" data-sev="Rim Bender">Severe</button>
+      <!-- LIVE DARK LEAFLET MAP PANE -->
+      <div class="sn-map-pane">
+        <div id="sniper-map" aria-label="Live Sniper Pothole Map"></div>
+        <div class="sn-map-fabs">
+          <button id="btn-sn-recenter" type="button" class="sn-map-fab" title="Recenter GPS">
+            <span data-lucide="locate-fixed" data-icon-class="rr-icon-xs"></span>
+          </button>
+          <button id="btn-sn-zoom-in" type="button" class="sn-map-fab" title="Zoom In">+</button>
+          <button id="btn-sn-zoom-out" type="button" class="sn-map-fab" title="Zoom Out">−</button>
+        </div>
+        <div id="sn-map-hint" class="sn-map-hint">Tap map to adjust target pin · Pin locked to GPS</div>
+      </div>
+    </div>
+
+    <!-- BOTTOM CONTROLS -->
+    <div class="sn-dock">
+      <div class="sn-sel-row">
+        <div class="sn-seg" role="group" aria-label="Lane">
+          <button type="button" class="active" data-sn-lane="Left Lane">
+            <span data-lucide="arrow-left" data-icon-class="rr-icon-xs"></span><span>Left Lane</span>
+          </button>
+          <button type="button" data-sn-lane="Right Lane">
+            <span>Right Lane</span>
+          </button>
+        </div>
+        <div class="sn-seg" role="group" aria-label="Lane Position">
+          <button type="button" class="active" data-sn-pos="Left Wheel Track (Verge Side)">Left</button>
+          <button type="button" data-sn-pos="Center Lane">Mid</button>
+          <button type="button" data-sn-pos="Right Wheel Track (Centerline)">Right</button>
+        </div>
+      </div>
+
+      <div class="sn-sev-row" role="group" aria-label="Severity">
+        <button type="button" class="sn-sev-btn" data-sev="Ding">
+          <span data-lucide="alert-triangle" data-icon-class="rr-icon-xs"></span><span>Minor</span>
+        </button>
+        <button type="button" class="sn-sev-btn" data-sev="Bump">
+          <span data-lucide="waves" data-icon-class="rr-icon-xs"></span><span>Bump</span>
+        </button>
+        <button type="button" class="sn-sev-btn active" data-sev="Rim Bender">
+          <span data-lucide="octagon-alert" data-icon-class="rr-icon-xs"></span><span>Severe</span>
+        </button>
       </div>
 
       <div class="sn-fire-row">
         <button id="btn-sn-fire" type="button" class="sn-fire-btn">
-          <span data-lucide="crosshair"></span>
+          <span data-lucide="crosshair" data-icon-class="rr-icon-sm"></span>
           <span>SNAP &amp; LOG POTHOLE</span>
         </button>
-        <a href="./index.html?view=1" class="sh-btn sh-btn-outline" style="min-height:54px;padding:0 14px;">
-          Review Log
+        <a href="./index.html" class="sn-review-link">
+          <span data-lucide="list" data-icon-class="rr-icon-xs"></span>
+          <span>Log</span>
         </a>
       </div>
 
-      <div class="sn-recent-bar">
-        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-          <img id="sn-last-thumb" class="sn-thumb" alt="Last Capture" />
-          <span id="sn-status-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-            Aim reticle at pothole &amp; tap SNAP — saves GPS + photo locally
-          </span>
-        </div>
-        <span id="sn-count-pill" style="font-family:var(--font-mono);font-weight:800;color:#4edea3;white-space:nowrap;">0 Logged</span>
+      <div class="sn-toast-bar">
+        <span id="sn-toast-msg" class="sn-toast-msg">Aim reticle or tap map, then SNAP — saves GPS + photo locally</span>
+        <span id="sn-count" class="sn-count">0 Logged</span>
       </div>
     </div>
   </div>
 
-  <script src="./js/icons.js?v=3.8.2"></script>
-  <script src="./js/nz-councils.js?v=3.8.2"></script>
-  <script src="./js/db.js?v=3.8.2"></script>
-  <script src="./js/pin-sync.js?v=3.8.2"></script>
-  <script src="./js/geo-lane.js?v=3.8.2"></script>
+  <script src="./js/icons.js?v=3.9.0"></script>
+  <script src="./js/leaflet.min.js?v=3.9.0"></script>
+  <script src="./js/nz-councils.js?v=3.9.0"></script>
+  <script src="./js/db.js?v=3.9.0"></script>
+  <script src="./js/pin-sync.js?v=3.9.0"></script>
   <script>
     (function () {
+      const state = {
+        lat: -43.47832,
+        lon: 172.61759,
+        targetLat: null,
+        targetLon: null,
+        accuracyM: 6,
+        roadName: 'Daniels Road, Redwood, Christchurch',
+        lane: 'Left Lane',
+        track: 'Left Wheel Track (Verge Side)',
+        severity: 'Rim Bender',
+        pickedPhoto: null,
+        stream: null,
+        loggedCount: 0,
+        followGps: true
+      };
+
+      // Blinking-colon NZ clock
       function tickClock() {
         const d = new Date();
         const hh = String(d.getHours()).padStart(2, '0');
         const mm = String(d.getMinutes()).padStart(2, '0');
         const ss = String(d.getSeconds()).padStart(2, '0');
-        document.getElementById('sn-clock').innerHTML =
-          hh + '<span class="blink-colon">:</span>' + mm + '<span class="blink-colon">:</span>' + ss;
+        const el = document.getElementById('sn-clock');
+        if (el) el.innerHTML = `${hh}<span class="blink-colon">:</span>${mm}<span class="blink-colon">:</span>${ss}`;
       }
       setInterval(tickClock, 1000);
       tickClock();
 
-      const state = {
-        lat: -43.478316,
-        lon: 172.617595,
-        accuracyM: 6,
-        heading: 92,
-        roadName: 'Daniels Road, Redwood, Christchurch',
-        lane: 'Left Lane',
-        track: 'Left Wheel Track (Verge Side)',
-        severity: 'Rim Bender',
-        stream: null,
-        pickedPhotoUrl: null,
-        sniperCount: 0
-      };
-
-      const video = document.getElementById('sniper-video');
-      const previewImg = document.getElementById('sniper-preview-img');
-
-      async function startCamera() {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-          });
-          state.stream = stream;
-          video.srcObject = stream;
-          previewImg.style.display = 'none';
-          document.getElementById('btn-sn-start-cam').style.display = 'none';
-          return true;
-        } catch (e) {
-          return false;
+      // View Mode Switcher (Split / Camera / Map)
+      const stageEl = document.getElementById('sn-stage');
+      function setViewMode(mode) {
+        if (!stageEl) return;
+        stageEl.className = `sn-stage mode-${mode}`;
+        document.querySelectorAll('.sn-mode-tab').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-sn-view') === mode);
+        });
+        if (sniperMap) {
+          setTimeout(() => {
+            sniperMap.invalidateSize();
+            updateSniperUserPin(true);
+          }, 80);
         }
       }
-      startCamera();
-      document.getElementById('btn-sn-start-cam').addEventListener('click', startCamera);
-
-      document.getElementById('btn-sn-upload-photo').addEventListener('click', () => {
-        document.getElementById('sn-file-input').click();
+      document.querySelectorAll('.sn-mode-tab').forEach((btn) => {
+        btn.addEventListener('click', () => setViewMode(btn.getAttribute('data-sn-view')));
       });
 
-      document.getElementById('sn-file-input').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const c = document.createElement('canvas');
-            const maxDim = 640;
-            let w = img.width;
-            let h = img.height;
-            if (w > h && w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
-            else if (h > maxDim) { w = Math.round((w * maxDim) / h); h = maxDim; }
-            c.width = w;
-            c.height = h;
-            c.getContext('2d').drawImage(img, 0, 0, w, h);
-            state.pickedPhotoUrl = c.toDataURL('image/jpeg', 0.78);
-            previewImg.src = state.pickedPhotoUrl;
-            previewImg.style.display = 'block';
-            document.getElementById('sn-status-text').textContent = 'Photo ready — tap SNAP & LOG POTHOLE';
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-        e.target.value = '';
+      // Live Dark Leaflet Map in Sniper Mode (North-Up Pin at Bottom 25%)
+      const sniperMap = window.L.map('sniper-map', {
+        zoomControl: false,
+        attributionControl: false,
+        maxZoom: 21
+      }).setView([state.lat, state.lon], 17);
+
+      const SNIPER_DARK_STYLE =
+        's.t%3A2%7Cp.v%3Aoff%2Cs.t%3A4%7Cp.v%3Aoff%2Cs.e%3Al.i%7Cp.v%3Aoff%2Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A5%7Cs.e%3Ag%7Cp.c%3A%2310131b%2Cs.t%3A1%7Cs.e%3Al.t.f%7Cp.c%3A%2394a3b8%2Cs.t%3A1%7Cs.e%3Al.t.s%7Cp.c%3A%230d1018%2Cs.t%3A3%7Cs.e%3Ag%7Cp.c%3A%232e374a%2Cs.t%3A3%7Cs.e%3Ag.s%7Cp.c%3A%231a202e%2Cs.t%3A49%7Cs.e%3Ag%7Cp.c%3A%233e4c68%2Cs.t%3A50%7Cs.e%3Ag%7Cp.c%3A%23354159%2Cs.t%3A3%7Cs.e%3Al.t.f%7Cp.c%3A%23d4dce8%2Cs.t%3A3%7Cs.e%3Al.t.s%7Cp.c%3A%230d1018%2Cs.t%3A6%7Cs.e%3Ag%7Cp.c%3A%23090d16';
+
+      window.L.tileLayer(`https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&apistyle=${SNIPER_DARK_STYLE}`, {
+        maxNativeZoom: 19,
+        maxZoom: 21,
+        subdomains: '0123'
+      }).addTo(sniperMap);
+
+      const sniperHazardLayer = window.L.layerGroup().addTo(sniperMap);
+      let userMarker = null;
+      let targetCrosshairMarker = null;
+
+      function computeBottomQuarterCenter(lat, lon, zoom) {
+        const sz = sniperMap.getSize();
+        if (!sz || sz.y < 60) return [lat, lon];
+        const pt = sniperMap.project([lat, lon], zoom);
+        const shifted = sniperMap.unproject(window.L.point(pt.x, pt.y - sz.y * 0.25), zoom);
+        return [shifted.lat, shifted.lng];
+      }
+
+      function updateSniperUserPin(forcePan = false) {
+        const puckHtml = `<div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;transform:rotate(0deg);">
+          <svg width="34" height="34" viewBox="0 0 46 46" fill="none">
+            <circle cx="23" cy="23" r="18" fill="#34d399" stroke="#000000" stroke-width="3.5"/>
+            <path d="M23 11L31.5 31L23 26.5L14.5 31L23 11Z" fill="#04150e"/>
+          </svg>
+        </div>`;
+        const icon = window.L.divIcon({ className: '', iconSize: [36, 36], iconAnchor: [18, 18], html: puckHtml });
+        if (!userMarker) {
+          userMarker = window.L.marker([state.lat, state.lon], { icon, zIndexOffset: 900 }).addTo(sniperMap);
+        } else {
+          userMarker.setLatLng([state.lat, state.lon]);
+        }
+        if (state.followGps || forcePan) {
+          const z = sniperMap.getZoom();
+          sniperMap.setView(computeBottomQuarterCenter(state.lat, state.lon, z), z, { animate: true, duration: 0.28 });
+        }
+      }
+
+      // Tap anywhere on Sniper Map to drop an exact manual target reticle pin
+      sniperMap.on('click', (e) => {
+        state.targetLat = e.latlng.lat;
+        state.targetLon = e.latlng.lng;
+        const targetIcon = window.L.divIcon({
+          className: '',
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          html: '<div style="width:28px;height:28px;border-radius:50%;border:2.5px solid #ef4444;background:rgba(239,68,68,0.28);display:flex;align-items:center;justify-content:center;"><div style="width:6px;height:6px;border-radius:50%;background:#ef4444;"></div></div>'
+        });
+        if (!targetCrosshairMarker) {
+          targetCrosshairMarker = window.L.marker([state.targetLat, state.targetLon], { icon: targetIcon, zIndexOffset: 1000 }).addTo(sniperMap);
+        } else {
+          targetCrosshairMarker.setLatLng([state.targetLat, state.targetLon]);
+        }
+        document.getElementById('sn-map-hint').textContent = `Target pinned: ${state.targetLat.toFixed(5)}, ${state.targetLon.toFixed(5)}`;
+        updateGpsUI();
       });
 
-      function captureFrameFromVideo() {
-        if (state.pickedPhotoUrl) {
-          const p = state.pickedPhotoUrl;
-          state.pickedPhotoUrl = null;
-          previewImg.style.display = 'none';
-          return p;
+      sniperMap.on('dragstart', () => { state.followGps = false; });
+
+      document.getElementById('btn-sn-recenter').addEventListener('click', () => {
+        state.followGps = true;
+        state.targetLat = null;
+        state.targetLon = null;
+        if (targetCrosshairMarker) {
+          sniperMap.removeLayer(targetCrosshairMarker);
+          targetCrosshairMarker = null;
         }
-        if (video && video.videoWidth > 0 && video.videoHeight > 0) {
-          const c = document.createElement('canvas');
-          const maxDim = 640;
-          let w = video.videoWidth;
-          let h = video.videoHeight;
-          if (w > h && w > maxDim) { h = Math.round((h * maxDim) / w); w = maxDim; }
-          else if (h > maxDim) { w = Math.round((w * maxDim) / h); h = maxDim; }
-          c.width = w;
-          c.height = h;
-          c.getContext('2d').drawImage(video, 0, 0, w, h);
-          return c.toDataURL('image/jpeg', 0.78);
-        }
-        return null;
+        document.getElementById('sn-map-hint').textContent = 'Tap map to adjust target pin · Pin locked to GPS';
+        updateSniperUserPin(true);
+        updateGpsUI();
+      });
+      document.getElementById('btn-sn-zoom-in').addEventListener('click', () => sniperMap.zoomIn());
+      document.getElementById('btn-sn-zoom-out').addEventListener('click', () => sniperMap.zoomOut());
+
+      async function renderSniperMapHazards() {
+        try {
+          const all = await window.RimReaperDB.getAllHazards();
+          sniperHazardLayer.clearLayers();
+          all.forEach((h) => {
+            if (!h || h.status === 'Fixed' || !Number.isFinite(h.lat) || !Number.isFinite(h.lon)) return;
+            const cls = h.severity === 'Rim Bender' ? 'sn-pin-severe' : h.severity === 'Bump' ? 'sn-pin-bump' : 'sn-pin-minor';
+            const sym = h.severity === 'Rim Bender' ? '!' : h.severity === 'Bump' ? '▲' : '•';
+            const icon = window.L.divIcon({
+              className: '',
+              iconSize: [24, 24],
+              iconAnchor: [12, 12],
+              html: `<div class="sn-pin ${cls}">${sym}</div>`
+            });
+            window.L.marker([h.lat, h.lon], { icon })
+              .bindPopup(`<b>${h.severity || 'Pothole'}</b><br>${h.roadName || 'NZ Road'}`)
+              .addTo(sniperHazardLayer);
+          });
+        } catch (e) {}
       }
 
       // Live GPS + Road Name
-      function updateGpsUI() {
-        document.getElementById('sn-gps-road').textContent = state.roadName;
-        document.getElementById('sn-gps-coords').textContent = `${state.lat.toFixed(5)}, ${state.lon.toFixed(5)} ±${Math.round(state.accuracyM)}m`;
-      }
-      updateGpsUI();
-
-      let lastGeoAt = 0;
+      let lastGeocodeAt = 0;
       async function resolveRoad(lat, lon) {
-        if (Date.now() - lastGeoAt < 8000) return;
-        lastGeoAt = Date.now();
+        if (Date.now() - lastGeocodeAt < 8000) return;
+        lastGeocodeAt = Date.now();
         try {
           const res = await fetch(`https://router.project-osrm.org/nearest/v1/driving/${lon},${lat}?number=1`);
           if (res.ok) {
@@ -551,114 +841,201 @@
         } catch (e) {}
       }
 
+      function updateGpsUI() {
+        const useLat = state.targetLat !== null ? state.targetLat : state.lat;
+        const useLon = state.targetLon !== null ? state.targetLon : state.lon;
+        document.getElementById('sn-road-pill').textContent = state.roadName;
+        document.getElementById('sn-coords-pill').textContent = `${useLat.toFixed(5)}, ${useLon.toFixed(5)} ±${Math.round(state.accuracyM)}m`;
+      }
+      updateGpsUI();
+      updateSniperUserPin(true);
+      renderSniperMapHazards();
+
       if (navigator.geolocation) {
         navigator.geolocation.watchPosition(
           (pos) => {
             state.lat = pos.coords.latitude;
             state.lon = pos.coords.longitude;
-            state.accuracyM = pos.coords.accuracy || 5;
-            if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
-              state.heading = Math.round(pos.coords.heading);
-            }
+            state.accuracyM = pos.coords.accuracy || 8;
             updateGpsUI();
+            updateSniperUserPin(false);
             resolveRoad(state.lat, state.lon);
           },
           () => {},
-          { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
+          { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 }
         );
       }
 
-      // Selectors
-      document.querySelectorAll('.sn-lane-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.lane = btn.getAttribute('data-lane');
-          document.querySelectorAll('.sn-lane-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        });
-      });
-
-      document.querySelectorAll('.sn-pos-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.track = btn.getAttribute('data-track');
-          document.querySelectorAll('.sn-pos-btn').forEach((b) => b.classList.toggle('active', b === btn));
-        });
-      });
-
-      document.querySelectorAll('.sn-sev-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.severity = btn.getAttribute('data-sev');
-          document.querySelectorAll('.sn-sev-btn').forEach((b) => {
-            b.classList.remove('active-minor', 'active-bump', 'active-severe');
-            if (b === btn) {
-              b.classList.add(state.severity === 'Rim Bender' ? 'active-severe' : state.severity === 'Bump' ? 'active-bump' : 'active-minor');
-            }
-          });
-        });
-      });
-
-      function playShutterBeep() {
+      // Camera Viewfinder
+      async function startLiveCamera() {
+        const video = document.getElementById('sniper-video');
+        const preview = document.getElementById('sniper-photo-preview');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          document.getElementById('sn-toast-msg').textContent = 'Live viewfinder unavailable — use Take / Pick Photo';
+          return;
+        }
         try {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          const ctx = new AC();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(1480, ctx.currentTime);
-          gain.gain.setValueAtTime(0.001, ctx.currentTime);
-          gain.gain.linearRampToValueAtTime(0.24, ctx.currentTime + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.38);
-        } catch (e) {}
-        if (navigator.vibrate) navigator.vibrate([60, 30, 80]);
+          if (state.stream) state.stream.getTracks().forEach((tr) => tr.stop());
+          state.stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          video.srcObject = state.stream;
+          if (preview) preview.style.display = 'none';
+          state.pickedPhoto = null;
+          document.getElementById('sn-toast-msg').textContent = 'Live camera armed — aim reticle & tap SNAP';
+        } catch (e) {
+          document.getElementById('sn-toast-msg').textContent = 'Camera blocked — tap Take / Pick Photo or log GPS directly';
+        }
       }
 
-      document.getElementById('btn-sn-fire').addEventListener('click', async () => {
+      document.getElementById('btn-sn-start-cam').addEventListener('click', startLiveCamera);
+      document.getElementById('btn-sn-upload-photo').addEventListener('click', () => {
+        document.getElementById('sn-file-input').click();
+      });
+
+      document.getElementById('sn-file-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.getElementById('sn-capture-canvas');
+            const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            state.pickedPhoto = c.toDataURL('image/jpeg', 0.78);
+            const prev = document.getElementById('sniper-photo-preview');
+            prev.src = state.pickedPhoto;
+            prev.style.display = 'block';
+            document.getElementById('sn-toast-msg').textContent = 'Photo locked — tap SNAP & LOG POTHOLE to save';
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      function captureFrameFromVideo() {
+        if (state.pickedPhoto) return state.pickedPhoto;
+        const video = document.getElementById('sniper-video');
+        if (!video || !video.videoWidth || !video.videoHeight) return null;
+        const c = document.getElementById('sn-capture-canvas');
+        const scale = Math.min(1, 900 / Math.max(video.videoWidth, video.videoHeight));
+        c.width = Math.round(video.videoWidth * scale);
+        c.height = Math.round(video.videoHeight * scale);
+        c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.78);
+      }
+
+      // Selector buttons
+      document.querySelectorAll('[data-sn-lane]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.lane = btn.getAttribute('data-sn-lane');
+          document.querySelectorAll('[data-sn-lane]').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+      document.querySelectorAll('[data-sn-pos]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.track = btn.getAttribute('data-sn-pos');
+          document.querySelectorAll('[data-sn-pos]').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+      document.querySelectorAll('[data-sev]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.severity = btn.getAttribute('data-sev');
+          document.querySelectorAll('[data-sev]').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      // Fire / Snap & Log
+      async function snapAndLog() {
         const photoDataUrl = captureFrameFromVideo();
-        const flash = document.getElementById('sn-flash');
-        flash.classList.add('boom');
-        setTimeout(() => flash.classList.remove('boom'), 160);
-        playShutterBeep();
-
-        const cardinal = window.GeoLaneEngine.headingToCardinal(state.heading);
-        const laneSide = state.lane === 'Right Lane' ? `${cardinal}-Bound Right-Hand Lane (RHL)` : `${cardinal}-Bound Left-Hand Lane (LHL)`;
-        const posWord = state.track.includes('Left Wheel') ? 'Left' : state.track.includes('Right Wheel') ? 'Right' : 'Middle';
-
-        const res = await window.RimReaperDB.logHazard({
-          lat: state.lat,
-          lon: state.lon,
-          heading: state.heading,
-          cardinal,
-          laneSide,
+        const logLat = state.targetLat !== null ? state.targetLat : state.lat;
+        const logLon = state.targetLon !== null ? state.targetLon : state.lon;
+        const posShort = state.track.includes('Left') ? 'Left' : state.track.includes('Right') ? 'Right' : 'Middle';
+        const saved = await window.RimReaperDB.logHazard({
+          lat: logLat,
+          lon: logLon,
+          heading: 0,
+          cardinal: 'N',
+          laneSide: state.lane,
           wheelTrack: state.track,
           severity: state.severity,
           hazardType: 'Pothole',
           roadType: 'Local Road',
           roadName: state.roadName,
-          wetWeatherRisk: false,
-          diameterCm: state.severity === 'Rim Bender' ? 60 : state.severity === 'Bump' ? 40 : 25,
-          depthCm: state.severity === 'Rim Bender' ? 14 : state.severity === 'Bump' ? 8 : 4,
-          gForce: 2.0,
-          accuracyM: state.accuracyM,
-          photoDataUrl,
+          photoDataUrl: photoDataUrl || null,
           manualOverride: true,
-          notes: `Sniper Mode (${state.lane} · ${posWord}) — walking capture with GPS.`
+          notes: `Sniper Mode (${state.lane} · ${posShort}${photoDataUrl ? ' · Photo Attached' : ''})`
         });
+        state.loggedCount++;
+        state.pickedPhoto = null;
+        document.getElementById('sniper-photo-preview').style.display = 'none';
+        const logId = saved && saved.record && saved.record.id ? saved.record.id : saved && saved.id ? saved.id : `SN-${state.loggedCount}`;
+        document.getElementById('sn-count').textContent = `${state.loggedCount} Logged`;
+        document.getElementById('sn-toast-msg').textContent = `Logged ${logId} (${state.severity} · ${state.lane} ${posShort})`;
+        if (navigator.vibrate) navigator.vibrate([45, 30, 75]);
+        renderSniperMapHazards();
+      }
+      document.getElementById('btn-sn-fire').addEventListener('click', snapAndLog);
 
-        state.sniperCount += 1;
-        document.getElementById('sn-count-pill').textContent = `${state.sniperCount} Logged`;
-        document.getElementById('sn-status-text').textContent = `Logged ${res.record.id} (${state.severity} · ${state.lane} ${posWord})`;
-        if (photoDataUrl) {
-          const thumb = document.getElementById('sn-last-thumb');
-          thumb.src = photoDataUrl;
-          thumb.style.display = 'block';
+      // Hands-Free Microphone & Voice Recognition for Sniper Mode
+      const voiceBtn = document.getElementById('btn-sn-voice');
+      let snVoiceRec = null;
+      let snVoiceOn = false;
+      function toggleSniperVoice() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          document.getElementById('sn-toast-msg').textContent = 'Voice recognition not supported in this browser';
+          return;
         }
-      });
+        if (snVoiceOn && snVoiceRec) {
+          snVoiceOn = false;
+          try { snVoiceRec.stop(); } catch (e) {}
+          if (voiceBtn) voiceBtn.classList.remove('listening');
+          document.getElementById('sn-toast-msg').textContent = 'Voice Mic OFF';
+          return;
+        }
+        snVoiceRec = new SR();
+        snVoiceRec.lang = 'en-NZ';
+        snVoiceRec.continuous = true;
+        snVoiceRec.interimResults = false;
+        snVoiceOn = true;
+        if (voiceBtn) voiceBtn.classList.add('listening');
+        document.getElementById('sn-toast-msg').textContent = 'Mic Listening — say "Snap", "Severe", "Bump", "Minor", "Map", "Split"';
+        snVoiceRec.onresult = (ev) => {
+          const last = ev.results[ev.results.length - 1];
+          const txt = last && last[0] ? String(last[0].transcript || '').toLowerCase().trim() : '';
+          if (!txt) return;
+          if (txt.includes('right lane')) document.querySelector('[data-sn-lane="Right Lane"]')?.click();
+          else if (txt.includes('left lane')) document.querySelector('[data-sn-lane="Left Lane"]')?.click();
+          if (txt.includes('severe') || txt.includes('rim')) document.querySelector('[data-sev="Rim Bender"]')?.click();
+          else if (txt.includes('bump')) document.querySelector('[data-sev="Bump"]')?.click();
+          else if (txt.includes('minor') || txt.includes('small')) document.querySelector('[data-sev="Ding"]')?.click();
+          if (txt.includes('full map') || txt === 'map') setViewMode('map');
+          else if (txt.includes('camera')) setViewMode('camera');
+          else if (txt.includes('split')) setViewMode('split');
+          if (txt.includes('snap') || txt.includes('fire') || txt.includes('log') || txt.includes('pothole')) {
+            snapAndLog();
+          }
+        };
+        snVoiceRec.onend = () => {
+          if (snVoiceOn) {
+            try { snVoiceRec.start(); } catch (e) {}
+          }
+        };
+        try { snVoiceRec.start(); } catch (e) { snVoiceOn = false; }
+      }
+      if (voiceBtn) voiceBtn.addEventListener('click', toggleSniperVoice);
 
-      // Keep PIN sync channel alive if previously paired
-      const pin = window.RimReaperPinSync.getActivePin();
-      if (pin) window.RimReaperPinSync.connectToPinChannel(pin);
+      // Try arming camera gently on desktop/mobile if permission already granted
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'camera' }).then((p) => {
+          if (p.state === 'granted') startLiveCamera();
+        }).catch(() => {});
+      }
     })();
   </script>
 </body>

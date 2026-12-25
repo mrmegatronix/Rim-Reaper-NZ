@@ -2175,8 +2175,8 @@ window.RimReaperDrive = (function () {
     }
     const cctx = circ.getContext('2d');
     const cx = tw * 0.5;
-    const cy = th * 0.52;
-    const maxR = Math.min(tw, th) * 0.45;
+    const cy = th * 0.75;
+    const maxR = Math.min(tw * 0.46, th * 0.62);
     cctx.clearRect(0, 0, tw, th);
 
     // Subtle sonar backdrop tint inside radar disc

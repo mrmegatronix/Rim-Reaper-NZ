@@ -1,4 +1,4 @@
-# Rim-Reaper NZ — Official User Guide (v3.8.2)
+# Rim-Reaper NZ — Official User Guide (v3.9.0)
 
 **True OLED Black Aotearoa Road Hazard Radar, Co-Pilot Console & Sniper Mode**
 Engineered by [codebynikko](https://mrmegatronix.github.io/_codebynikko/) · Aotearoa New Zealand

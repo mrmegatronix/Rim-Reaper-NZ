@@ -703,6 +703,140 @@ window.RimReaperApp = (function () {
     bind('btn-voice-trigger', 'click', handleToggleVoiceMode);
     bind('btn-hud-voice-mode', 'click', handleToggleVoiceMode);
 
+    // Hands-Free Continuous Microphone & Voice Recognition Commands (Driver Cockpit)
+    let handsFreeRec = null;
+    let handsFreeActive = false;
+    const setVoiceHud = (visible, msg) => {
+      const hud = el('voice-cmd-hud');
+      const txt = el('voice-cmd-text');
+      const btn = el('btn-voice-command');
+      if (btn) btn.classList.toggle('listening', Boolean(visible));
+      if (hud) hud.classList.toggle('active', Boolean(visible));
+      if (txt && msg) txt.textContent = msg;
+    };
+
+    const handleVoiceCommandText = (rawTranscript) => {
+      const t = String(rawTranscript || '').trim();
+      const lower = t.toLowerCase();
+      if (!lower) return;
+      setVoiceHud(true, `Heard: "${t}"`);
+
+      const navMatch = lower.match(/(?:navigate|go|route|drive|take me)\s+to\s+(.+)/i);
+      if (navMatch && navMatch[1]) {
+        const dest = navMatch[1].trim();
+        if (dest === 'home' && window.RimReaperDrive.getSavedHomeAddress) {
+          const home = window.RimReaperDrive.getSavedHomeAddress();
+          if (home && home.lat && home.lon) {
+            window.RimReaperDrive.selectDestinationForDrive({ name: home.label || 'Home', lat: home.lat, lon: home.lon });
+            return;
+          }
+        }
+        if (window.RimReaperDrive.searchAndSelectDestination) {
+          window.RimReaperDrive.searchAndSelectDestination(dest);
+        }
+        return;
+      }
+
+      if (lower.includes('go home') || lower.includes('take me home')) {
+        const home = window.RimReaperDrive.getSavedHomeAddress ? window.RimReaperDrive.getSavedHomeAddress() : null;
+        if (home && home.lat && home.lon) {
+          window.RimReaperDrive.selectDestinationForDrive({ name: home.label || 'Home', lat: home.lat, lon: home.lon });
+        } else {
+          window.RimReaperDrive.openHomeAddressModal(true);
+        }
+      } else if (lower.includes('severe') || lower.includes('rim bender') || lower.includes('crater')) {
+        window.RimReaperDrive.handleQuickLog('Rim Bender', 'Voice Command');
+      } else if (lower.includes('bump') || lower.includes('moderate')) {
+        window.RimReaperDrive.handleQuickLog('Bump', 'Voice Command');
+      } else if (lower.includes('minor') || lower.includes('small') || lower.includes('ding')) {
+        window.RimReaperDrive.handleQuickLog('Ding', 'Voice Command');
+      } else if (lower.includes('pothole') || lower.includes('log')) {
+        window.RimReaperDrive.handleQuickLog('Rim Bender', 'Voice Command');
+      } else if (lower.includes('end journey') || lower.includes('arrived') || lower.includes('merge')) {
+        window.RimReaperDrive.endCurrentJourneyAndPromptMerge();
+      } else if (lower.includes('walk test')) {
+        window.RimReaperDrive.openWalkTestModal();
+      } else if (lower.includes('drop 25')) {
+        window.RimReaperDrive.dropWalkTestAhead(25);
+      } else if (lower.includes('drop 50')) {
+        window.RimReaperDrive.dropWalkTestAhead(50);
+      } else if (lower.includes('drop 80')) {
+        window.RimReaperDrive.dropWalkTestAhead(80);
+      } else if (lower.includes('sniper')) {
+        window.open('./sniper.html', '_blank', 'noopener,noreferrer');
+      } else if (lower.includes('cast')) {
+        window.RimReaperDrive.openCastModal();
+      } else if (lower.includes('standby')) {
+        window.RimReaperDrive.enterStandbyMode();
+      } else if (lower.includes('sound off') || lower.includes('mute')) {
+        if (window.AudioRadar.isBeepsEnabled && window.AudioRadar.isBeepsEnabled()) handleToggleSound();
+      } else if (lower.includes('sound on') || lower.includes('unmute')) {
+        if (window.AudioRadar.isBeepsEnabled && !window.AudioRadar.isBeepsEnabled()) handleToggleSound();
+      } else if (lower.includes('voice off')) {
+        if (window.AudioRadar.isVoiceDesired && window.AudioRadar.isVoiceDesired()) handleToggleVoiceMode();
+      } else if (lower.includes('voice on')) {
+        if (window.AudioRadar.isVoiceDesired && !window.AudioRadar.isVoiceDesired()) handleToggleVoiceMode();
+      } else if (lower.includes('alerts off')) {
+        if (window.AudioRadar.isSpeedAlertsEnabled && window.AudioRadar.isSpeedAlertsEnabled()) handleToggleSpeedAlerts();
+      } else if (lower.includes('alerts on')) {
+        if (window.AudioRadar.isSpeedAlertsEnabled && !window.AudioRadar.isSpeedAlertsEnabled()) handleToggleSpeedAlerts();
+      } else if (lower.includes('stop listening') || lower.includes('mic off')) {
+        toggleHandsFreeVoiceCommands(false);
+      }
+    };
+
+    const toggleHandsFreeVoiceCommands = (forceState) => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('Voice recognition is not supported in this browser.');
+        return;
+      }
+      const next = typeof forceState === 'boolean' ? forceState : !handsFreeActive;
+      if (!next) {
+        handsFreeActive = false;
+        if (handsFreeRec) {
+          try { handsFreeRec.stop(); } catch (e) {}
+        }
+        setVoiceHud(false);
+        showToast('Voice command microphone OFF');
+        return;
+      }
+
+      handsFreeRec = new SR();
+      handsFreeRec.lang = 'en-NZ';
+      handsFreeRec.continuous = true;
+      handsFreeRec.interimResults = true;
+      handsFreeActive = true;
+      setVoiceHud(true, 'Listening — say "Severe", "Bump", "Minor", "Navigate to..."');
+      handsFreeRec.onresult = (ev) => {
+        const last = ev.results[ev.results.length - 1];
+        if (!last || !last[0]) return;
+        const transcript = String(last[0].transcript || '').trim();
+        if (!transcript) return;
+        if (last.isFinal) {
+          handleVoiceCommandText(transcript);
+        } else {
+          setVoiceHud(true, `Listening: "${transcript}"`);
+        }
+      };
+      handsFreeRec.onerror = () => {};
+      handsFreeRec.onend = () => {
+        if (handsFreeActive) {
+          try { handsFreeRec.start(); } catch (e) {}
+        }
+      };
+      try {
+        handsFreeRec.start();
+        showToast('Voice command microphone ON');
+      } catch (e) {
+        handsFreeActive = false;
+        setVoiceHud(false);
+        showToast('Microphone permission denied or unavailable.');
+      }
+    };
+
+    bind('btn-voice-command', 'click', () => toggleHandsFreeVoiceCommands());
+
     // Sync initial toggle states from persisted storage
     const initSoundOn = window.AudioRadar.isBeepsEnabled ? window.AudioRadar.isBeepsEnabled() : !window.AudioRadar.isMuted();
     syncToggleRow('btn-beeps-toggle', initSoundOn);

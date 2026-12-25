@@ -463,6 +463,17 @@ window.RimReaperMaps = (function () {
     }
   }
 
+  function computeBottomQuarterCenter(map, lat, lon, zoom) {
+    if (!map || typeof window.L === 'undefined') return [lat, lon];
+    const size = map.getSize();
+    if (!size || size.y < 60) return [lat, lon];
+    const pt = map.project([lat, lon], zoom);
+    // Offset map center north by 25% of viewport height so vehicle pin sits cleanly at bottom 25% (75% down)
+    const offsetPt = window.L.point(pt.x, pt.y - size.y * 0.25);
+    const shifted = map.unproject(offsetPt, zoom);
+    return [shifted.lat, shifted.lng];
+  }
+
   function updateRadarMap(forceMarkers = false) {
     if (!radarMap || typeof window.L === 'undefined') return;
     const t = window.GeoLaneEngine.getState();
@@ -470,25 +481,17 @@ window.RimReaperMaps = (function () {
     const splitWrap = el('radar-display-split');
     const is3dCockpit = splitWrap && splitWrap.classList.contains('mode-3d-cockpit');
 
-    const rad = (t.heading * Math.PI) / 180;
-    const cosLat = Math.max(0.15, Math.cos((t.lat * Math.PI) / 180));
     const targetZoom = is3dCockpit ? 18 : 17;
 
     // Position vehicle puck directly on the snapped real road geometry
     const puckLat = t.lat;
     const puckLon = t.lon;
 
-    let centerLat = puckLat;
-    let centerLon = puckLon;
-
     const mapEl = el('radar-live-map');
-    if (is3dCockpit) {
-      centerLat = puckLat + (45 * Math.cos(rad)) / 111320;
-      centerLon = puckLon + (45 * Math.sin(rad)) / (111320 * cosLat);
-      if (mapEl) mapEl.style.setProperty('--vehicle-heading', `${Math.round(t.heading)}`);
-    } else {
-      if (mapEl) mapEl.style.setProperty('--vehicle-heading', '0');
-    }
+    if (mapEl) mapEl.style.setProperty('--vehicle-heading', '0');
+
+    const keepZoom = lastMapCenterLat !== null && !forceMarkers ? radarMap.getZoom() : targetZoom;
+    const [centerLat, centerLon] = computeBottomQuarterCenter(radarMap, puckLat, puckLon, keepZoom);
 
     const movedDistM =
       lastMapCenterLat === null
@@ -499,7 +502,6 @@ window.RimReaperMaps = (function () {
 
     if (!isRadarZooming && followVehicle && (forceMarkers || movedDistM >= 2.0 || (is3dCockpit && headingDelta >= 2))) {
       const smoothAnimate = movedDistM < 180 && lastMapCenterLat !== null;
-      const keepZoom = lastMapCenterLat !== null && !forceMarkers ? radarMap.getZoom() : targetZoom;
       radarMap.setView([centerLat, centerLon], keepZoom, {
         animate: smoothAnimate,
         duration: smoothAnimate ? 0.35 : 0
@@ -530,9 +532,9 @@ window.RimReaperMaps = (function () {
       }).addTo(radarConeLayer);
     }
 
-    // Concept 3 Emerald Circular Navigation Puck (bold black chevron in solid #4edea3 circle)
+    // North-Up Emerald Circular Navigation Puck (ALWAYS pointing North / 0deg at bottom 25% of map)
     const puckHtml = `
-      <div class="c3-nav-puck" style="transform: rotate(${t.heading}deg);">
+      <div class="c3-nav-puck" style="transform: rotate(0deg);">
         <svg viewBox="0 0 46 46" width="46" height="46" aria-hidden="true">
           <circle cx="23" cy="23" r="21" fill="rgba(78, 222, 163, 0.22)"/>
           <circle cx="23" cy="23" r="17.5" fill="#4edea3" stroke="#10131b" stroke-width="3"/>

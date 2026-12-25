@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#10131b" />
   <title>Rim-Reaper NZ — Co-Pilot Cockpit</title>
-  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.8.2" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.8.2" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.8.2" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.8.2" />
+  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.9.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.9.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.9.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.9.0" />
   <style>
     :root, .dark {
       --cp-bg: #10131b;
@@ -782,7 +782,7 @@
         <a href="../index.html" class="cp-icon-btn web-only-link" title="Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img src="./assets/logo-emblem-transparent.png?v=3.8.2" alt="Rim-Reaper NZ" />
+        <img src="./assets/logo-emblem-transparent.png?v=3.9.0" alt="Rim-Reaper NZ" />
         <span class="cp-brand-title">Co-Pilot Cockpit</span>
         <span id="remote-pair-pill" class="cp-pair-pill">
           <span class="cp-pair-dot"></span>
@@ -790,18 +790,21 @@
         </span>
       </div>
       <div class="cp-header-actions">
+        <button id="btn-cp-voice" type="button" class="cp-icon-btn" title="Voice Commands (Say Severe, Bump, Minor, Left/Right Lane)">
+          <span data-lucide="mic" data-icon-class="rr-icon-sm"></span>
+        </button>
         <button id="btn-copilot-sound" type="button" class="cp-icon-btn" title="Toggle Sonar &amp; Alert Sound">
           <span data-lucide="volume-2" data-icon-class="rr-icon-sm"></span>
         </button>
-        <a href="./index.html" class="cp-hud-link">Drive Cockpit</a>
+        <a href="./index.html" class="cp-hud-link"><span data-lucide="navigation" data-icon-class="rr-icon-xs" style="margin-right:4px;"></span>Drive Cockpit</a>
         <div class="cp-clock" id="remote-clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
     </header>
 
     <!-- MOBILE VIEW SWITCHER -->
     <div class="cp-mobile-tabs" role="tablist">
-      <button type="button" class="cp-tab-btn active" data-cp-target="cp-col-map">Live Map &amp; Radar</button>
-      <button type="button" class="cp-tab-btn" data-cp-target="cp-col-side">PIN, NZTA &amp; Local Log</button>
+      <button type="button" class="cp-tab-btn active" data-cp-target="cp-col-map"><span data-lucide="radar" data-icon-class="rr-icon-xs" style="margin-right:5px;"></span>Live Map &amp; Radar</button>
+      <button type="button" class="cp-tab-btn" data-cp-target="cp-col-side"><span data-lucide="list" data-icon-class="rr-icon-xs" style="margin-right:5px;"></span>PIN, NZTA &amp; Local Log</button>
     </div>
 
     <main class="cp-main">
@@ -990,13 +993,13 @@
     </main>
   </div>
 
-  <script src="./js/icons.js?v=3.8.2"></script>
-  <script src="./js/leaflet.min.js?v=3.8.2"></script>
-  <script src="./js/nz-councils.js?v=3.8.2"></script>
-  <script src="./js/road-routes.js?v=3.8.2"></script>
-  <script src="./js/db.js?v=3.8.2"></script>
-  <script src="./js/pin-sync.js?v=3.8.2"></script>
-  <script src="./js/geo-lane.js?v=3.8.2"></script>
+  <script src="./js/icons.js?v=3.9.0"></script>
+  <script src="./js/leaflet.min.js?v=3.9.0"></script>
+  <script src="./js/nz-councils.js?v=3.9.0"></script>
+  <script src="./js/road-routes.js?v=3.9.0"></script>
+  <script src="./js/db.js?v=3.9.0"></script>
+  <script src="./js/pin-sync.js?v=3.9.0"></script>
+  <script src="./js/geo-lane.js?v=3.9.0"></script>
   <script>
     (function () {
       // 1. Blinking-colon clock
@@ -1121,7 +1124,7 @@
       let vehicleMarker = null;
 
       function updateVehicleOnMap(forcePan = false) {
-        const puckHtml = `<div class="cp-nav-puck" style="transform:rotate(${Math.round(state.heading)}deg);">
+        const puckHtml = `<div class="cp-nav-puck" style="transform:rotate(0deg);">
           <svg width="38" height="38" viewBox="0 0 46 46" fill="none">
             <circle cx="23" cy="23" r="18" fill="#4edea3" stroke="#0b0e16" stroke-width="3.5"/>
             <path d="M23 11L31.5 31L23 26.5L14.5 31L23 11Z" fill="#091510"/>
@@ -1135,7 +1138,15 @@
           vehicleMarker.setIcon(icon);
         }
         if (state.followGps || forcePan) {
-          cpMap.setView([state.lat, state.lon], cpMap.getZoom(), { animate: true, duration: 0.35 });
+          const z = cpMap.getZoom();
+          const sz = cpMap.getSize();
+          let targetLatLng = [state.lat, state.lon];
+          if (sz && sz.y >= 60) {
+            const pt = cpMap.project([state.lat, state.lon], z);
+            const shifted = cpMap.unproject(window.L.point(pt.x, pt.y - sz.y * 0.25), z);
+            targetLatLng = [shifted.lat, shifted.lng];
+          }
+          cpMap.setView(targetLatLng, z, { animate: true, duration: 0.35 });
         }
 
         document.getElementById('cp-gps-road').textContent = state.roadName;
@@ -1226,8 +1237,8 @@
 
         if (state.overlayVisible) {
           const cx = w * 0.5;
-          const cy = h * 0.52;
-          const topY = h * 0.42;
+          const cy = h * 0.75;
+          const topY = h * 0.32;
           const botY = h * 0.98;
           const topHalfW = Math.min(w * 0.14, 90);
           const botHalfW = Math.min(w * 0.42, 260);
@@ -1850,6 +1861,70 @@
           refreshHazards();
         }
       });
+
+      // Hands-Free Microphone & Voice Recognition for Co-Pilot
+      const cpVoiceBtn = document.getElementById('btn-cp-voice');
+      let cpVoiceRec = null;
+      let cpVoiceOn = false;
+      function toggleCopilotVoice() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          showLogToast('Voice recognition not supported in this browser');
+          return;
+        }
+        if (cpVoiceOn && cpVoiceRec) {
+          cpVoiceOn = false;
+          try { cpVoiceRec.stop(); } catch (e) {}
+          if (cpVoiceBtn) {
+            cpVoiceBtn.style.background = '';
+            cpVoiceBtn.style.borderColor = '';
+            cpVoiceBtn.style.color = '';
+          }
+          showLogToast('Co-Pilot Mic OFF');
+          return;
+        }
+        cpVoiceRec = new SR();
+        cpVoiceRec.lang = 'en-NZ';
+        cpVoiceRec.continuous = true;
+        cpVoiceRec.interimResults = false;
+        cpVoiceOn = true;
+        if (cpVoiceBtn) {
+          cpVoiceBtn.style.background = '#ef4444';
+          cpVoiceBtn.style.borderColor = '#fca5a5';
+          cpVoiceBtn.style.color = '#ffffff';
+        }
+        showLogToast('Co-Pilot Mic Listening — say Severe, Bump, Minor, Left/Right Lane');
+        cpVoiceRec.onresult = (ev) => {
+          const last = ev.results[ev.results.length - 1];
+          const txt = last && last[0] ? String(last[0].transcript || '').toLowerCase().trim() : '';
+          if (!txt) return;
+          if (txt.includes('right lane')) {
+            document.querySelector('[data-cp-lane="Right Lane"]')?.click();
+            showLogToast('Voice: Right Lane selected');
+          } else if (txt.includes('left lane')) {
+            document.querySelector('[data-cp-lane="Left Lane"]')?.click();
+            showLogToast('Voice: Left Lane selected');
+          }
+          if (txt.includes('severe') || txt.includes('rim') || txt.includes('crater')) {
+            document.getElementById('rem-log-rim')?.click();
+          } else if (txt.includes('bump')) {
+            document.getElementById('rem-log-bump')?.click();
+          } else if (txt.includes('minor') || txt.includes('small') || txt.includes('ding')) {
+            document.getElementById('rem-log-minor')?.click();
+          } else if (txt.includes('pothole') || txt.includes('log')) {
+            document.getElementById('rem-log-rim')?.click();
+          } else if (txt.includes('dismiss')) {
+            document.getElementById('btn-copilot-nzta-dismiss')?.click();
+          }
+        };
+        cpVoiceRec.onend = () => {
+          if (cpVoiceOn) {
+            try { cpVoiceRec.start(); } catch (e) {}
+          }
+        };
+        try { cpVoiceRec.start(); } catch (e) { cpVoiceOn = false; }
+      }
+      if (cpVoiceBtn) cpVoiceBtn.addEventListener('click', toggleCopilotVoice);
 
       // Initial Boot
       updateVehicleOnMap(true);

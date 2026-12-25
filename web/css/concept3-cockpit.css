@@ -2978,8 +2978,60 @@ body.driving-focus-mode .c3-map-zone:has(.nav-maneuver-bar.active-nav) .cockpit-
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+/* Hands-Free Voice Recognition Mic Button & Live Transcript HUD */
+.voice-cmd-btn.listening {
+  background: #ef4444 !important;
+  border-color: #fca5a5 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.7) !important;
+}
+
+@keyframes voiceDotPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.45); opacity: 0.45; }
+}
+
+.voice-cmd-hud {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(5, 6, 8, 0.94);
+  border: 1.5px solid #ef4444;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.voice-cmd-hud.active {
+  display: inline-flex;
+}
+
+.voice-cmd-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+  animation: voiceDotPulse 0.9s ease-in-out infinite;
 }
 
 .oled-dest-results {
@@ -3168,20 +3220,20 @@ body.driving-focus-mode .c3-top-card {
   }
 
   .top-audio-pill {
-    height: 26px;
-    padding: 0 6px;
-    font-size: 10.5px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    justify-content: center;
     gap: 0;
   }
 
-  .top-audio-pill svg,
-  .top-audio-pill [data-lucide] {
+  .top-audio-pill .top-audio-lbl {
     display: none !important;
   }
 
   .top-icon-btn {
-    width: 26px !important;
-    height: 26px !important;
+    width: 28px !important;
+    height: 28px !important;
     border-radius: 7px !important;
   }
 
@@ -3207,6 +3259,11 @@ body.driving-focus-mode .c3-top-card {
     min-height: 26px !important;
     padding: 0 4px !important;
     font-size: 11.5px !important;
+    gap: 4px !important;
+  }
+
+  .nav-tab-icon {
+    display: inline-flex !important;
   }
 
   .oled-speed-box {
