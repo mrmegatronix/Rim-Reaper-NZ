@@ -47,6 +47,9 @@ window.RimReaperDrive = (function () {
   let activeRadarTarget = null;
   let activeRadarRangeM = 200;
   let activeRadarMode = 'URBAN';
+  let activeProximityTarget = null;
+  let activeProximityRangeM = 280;
+  let activeProximityImpactM = 45;
   let circularSweepAngle = 0;
   let currentSpeedEdgeTier = null;
   let currentSpeedEdgeBadge = '';
@@ -113,8 +116,53 @@ window.RimReaperDrive = (function () {
     const badgeEl = el('screen-edge-badge');
     if (!edgeEl) return;
 
-    edgeEl.classList.remove('edge-yellow', 'edge-orange', 'edge-red', 'edge-radar');
-    if (currentSpeedEdgeTier === 'red') {
+    edgeEl.classList.remove(
+      'edge-yellow',
+      'edge-orange',
+      'edge-red',
+      'edge-radar',
+      'edge-prox-yellow',
+      'edge-prox-orange',
+      'edge-prox-red'
+    );
+
+    const tierRank = { yellow: 1, orange: 2, red: 3 };
+    const speedRank = tierRank[currentSpeedEdgeTier] || 0;
+
+    // 3-Tier Speed-Relative Proximity Screen-Edge Alert (Yellow Detected -> Orange Approaching -> Red Imminent)
+    let proxTier = null;
+    let proxBadge = '';
+    const proxObj = activeProximityTarget || activeRadarTarget;
+    if (proxObj && Number.isFinite(proxObj.distanceM) && proxObj.distanceM <= activeProximityRangeM) {
+      const distM = Math.max(1, Math.round(proxObj.distanceM));
+      const ratio = distM / Math.max(20, activeProximityRangeM);
+      const sevLabel = String(proxObj.severity || 'POTHOLE').toUpperCase();
+      const modePrefix = activeRadarMode === 'WALK' ? 'WALK' : 'PROXIMITY';
+
+      if (distM <= activeProximityImpactM || ratio <= 0.30) {
+        proxTier = 'red';
+        proxBadge = `${modePrefix} IMMINENT · ${sevLabel} ${distM}M`;
+      } else if (ratio <= 0.62) {
+        proxTier = 'orange';
+        proxBadge = `${modePrefix} APPROACHING · ${sevLabel} ${distM}M`;
+      } else {
+        proxTier = 'yellow';
+        proxBadge = `${modePrefix} WARNING · ${sevLabel} ${distM}M`;
+      }
+    }
+    const proxRank = tierRank[proxTier] || 0;
+
+    if (speedRank === 0 && proxRank === 0) {
+      if (badgeEl) badgeEl.textContent = '';
+      return;
+    }
+
+    // Highest urgency wins; on tie, proximity hazard takes priority so potholes are never masked
+    if (proxRank >= speedRank && proxTier) {
+      edgeEl.classList.add(`edge-prox-${proxTier}`);
+      if (badgeEl) badgeEl.textContent = proxBadge;
+      exitStandbyMode();
+    } else if (currentSpeedEdgeTier === 'red') {
       edgeEl.classList.add('edge-red');
       if (badgeEl) badgeEl.textContent = currentSpeedEdgeBadge || 'MEGA SPEED +20';
       exitStandbyMode();
@@ -126,15 +174,6 @@ window.RimReaperDrive = (function () {
       edgeEl.classList.add('edge-yellow');
       if (badgeEl) badgeEl.textContent = currentSpeedEdgeBadge || 'SPEED ALERT +5';
       exitStandbyMode();
-    } else if (activeRadarTarget && activeRadarTarget.distanceM <= activeRadarRangeM) {
-      edgeEl.classList.add('edge-radar');
-      if (badgeEl) {
-        const modeTag = activeRadarMode === 'WALK' ? 'WALK RADAR' : 'POTHOLE RADAR';
-        badgeEl.textContent = `${modeTag} · ${Math.round(activeRadarTarget.distanceM)}m AHEAD`;
-      }
-      exitStandbyMode();
-    } else if (badgeEl) {
-      badgeEl.textContent = '';
     }
   }
 
@@ -2042,9 +2081,12 @@ window.RimReaperDrive = (function () {
 
       updateGeigerSegments(alertInfo.level * 2);
 
-      const prof = scan.profile || (window.GeoLaneEngine.getProximityProfile ? window.GeoLaneEngine.getProximityProfile(t.speedKmh) : { mode: 'URBAN', sonarRangeM: 200, alertRangeM: 280, passByM: 32 });
+      const prof = scan.profile || (window.GeoLaneEngine.getProximityProfile ? window.GeoLaneEngine.getProximityProfile(t.speedKmh) : { mode: 'URBAN', sonarRangeM: 200, alertRangeM: 280, impactM: 45, passByM: 32 });
       activeRadarRangeM = prof.sonarRangeM;
       activeRadarMode = prof.mode;
+      activeProximityRangeM = prof.alertRangeM || prof.sonarRangeM;
+      activeProximityImpactM = prof.impactM || 35;
+      activeProximityTarget = scan.nearest.distanceM <= activeProximityRangeM ? scan.nearest : null;
 
       if (window.AudioRadar && window.AudioRadar.speakAnnouncement && scan.nearest.distanceM <= prof.alertRangeM) {
         const h = scan.nearest;
@@ -2087,6 +2129,7 @@ window.RimReaperDrive = (function () {
       }
     } else {
       activeRadarTarget = null;
+      activeProximityTarget = null;
       const circCanvas = el('circular-radar-canvas');
       if (circCanvas) circCanvas.classList.remove('active-sweep');
       updateScreenEdgeAlert();

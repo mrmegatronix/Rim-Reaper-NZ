@@ -1950,19 +1950,22 @@ body.driving-focus-mode .cockpit-hazard-toast.has-hazard {
   padding-top: calc(12px + env(safe-area-inset-top, 0px));
 }
 
-.screen-edge-alert.edge-yellow {
+.screen-edge-alert.edge-yellow,
+.screen-edge-alert.edge-prox-yellow {
   opacity: 1;
   animation: edgePulseYellow 1.0s ease-in-out infinite;
 }
 
-.screen-edge-alert.edge-orange {
+.screen-edge-alert.edge-orange,
+.screen-edge-alert.edge-prox-orange {
   opacity: 1;
   animation: edgePulseOrange 0.72s ease-in-out infinite;
 }
 
-.screen-edge-alert.edge-red {
+.screen-edge-alert.edge-red,
+.screen-edge-alert.edge-prox-red {
   opacity: 1;
-  animation: edgePulseRed 0.48s ease-in-out infinite;
+  animation: edgePulseRed 0.45s ease-in-out infinite;
 }
 
 .screen-edge-alert.edge-radar {
@@ -1982,21 +1985,24 @@ body.driving-focus-mode .cockpit-hazard-toast.has-hazard {
   white-space: nowrap;
 }
 
-.screen-edge-alert.edge-yellow .screen-edge-badge {
+.screen-edge-alert.edge-yellow .screen-edge-badge,
+.screen-edge-alert.edge-prox-yellow .screen-edge-badge {
   display: inline-flex;
   background: #facc15;
   color: #1c1917;
   border: 2px solid #fef08a;
 }
 
-.screen-edge-alert.edge-orange .screen-edge-badge {
+.screen-edge-alert.edge-orange .screen-edge-badge,
+.screen-edge-alert.edge-prox-orange .screen-edge-badge {
   display: inline-flex;
   background: #f97316;
   color: #ffffff;
   border: 2px solid #fed7aa;
 }
 
-.screen-edge-alert.edge-red .screen-edge-badge {
+.screen-edge-alert.edge-red .screen-edge-badge,
+.screen-edge-alert.edge-prox-red .screen-edge-badge {
   display: inline-flex;
   background: #ef4444;
   color: #ffffff;

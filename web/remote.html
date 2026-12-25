@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#10131b" />
   <title>Rim-Reaper NZ — Co-Pilot Cockpit</title>
-  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.8.0" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.8.0" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.8.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.8.0" />
+  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.8.1" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.8.1" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.8.1" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.8.1" />
   <style>
     :root, .dark {
       --cp-bg: #10131b;
@@ -725,9 +725,54 @@
       .cp-col-hidden { display: flex !important; }
       .cp-side-col { border-left: 1px solid var(--cp-border); }
     }
+
+    @keyframes cpEdgeYellow {
+      0%, 100% { box-shadow: inset 0 0 0 6px #facc15, inset 0 0 42px rgba(250, 204, 21, 0.72); }
+      50% { box-shadow: inset 0 0 0 11px #fde047, inset 0 0 72px rgba(250, 204, 21, 0.95); }
+    }
+    @keyframes cpEdgeOrange {
+      0%, 100% { box-shadow: inset 0 0 0 7px #f97316, inset 0 0 48px rgba(249, 115, 22, 0.78); }
+      50% { box-shadow: inset 0 0 0 13px #fb923c, inset 0 0 84px rgba(249, 115, 22, 0.98); }
+    }
+    @keyframes cpEdgeRed {
+      0%, 100% { box-shadow: inset 0 0 0 9px #ef4444, inset 0 0 60px rgba(239, 68, 68, 0.85); }
+      50% { box-shadow: inset 0 0 0 16px #ff2a2a, inset 0 0 104px rgba(239, 68, 68, 1); }
+    }
+    .cp-edge-alert {
+      position: fixed;
+      inset: 0;
+      z-index: 260;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    }
+    .cp-edge-alert.edge-yellow { opacity: 1; animation: cpEdgeYellow 1.0s ease-in-out infinite; }
+    .cp-edge-alert.edge-orange { opacity: 1; animation: cpEdgeOrange 0.72s ease-in-out infinite; }
+    .cp-edge-alert.edge-red { opacity: 1; animation: cpEdgeRed 0.45s ease-in-out infinite; }
+    .cp-edge-badge {
+      display: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.88);
+      white-space: nowrap;
+    }
+    .cp-edge-alert.edge-yellow .cp-edge-badge { display: inline-flex; background: #facc15; color: #1c1917; border: 2px solid #fef08a; }
+    .cp-edge-alert.edge-orange .cp-edge-badge { display: inline-flex; background: #f97316; color: #ffffff; border: 2px solid #fed7aa; }
+    .cp-edge-alert.edge-red .cp-edge-badge { display: inline-flex; background: #ef4444; color: #ffffff; border: 2px solid #fecaca; }
   </style>
 </head>
 <body>
+  <div id="cp-screen-edge-alert" class="cp-edge-alert" aria-hidden="true">
+    <div id="cp-screen-edge-badge" class="cp-edge-badge"></div>
+  </div>
   <div class="cp-shell">
     <input type="file" id="rem-camera-input" accept="image/*" capture="environment" style="display:none;" />
 
@@ -737,7 +782,7 @@
         <a href="../index.html" class="cp-icon-btn web-only-link" title="Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img src="./assets/logo-emblem-transparent.png?v=3.8.0" alt="Rim-Reaper NZ" />
+        <img src="./assets/logo-emblem-transparent.png?v=3.8.1" alt="Rim-Reaper NZ" />
         <span class="cp-brand-title">Co-Pilot Cockpit</span>
         <span id="remote-pair-pill" class="cp-pair-pill">
           <span class="cp-pair-dot"></span>
@@ -945,13 +990,13 @@
     </main>
   </div>
 
-  <script src="./js/icons.js?v=3.8.0"></script>
-  <script src="./js/leaflet.min.js?v=3.8.0"></script>
-  <script src="./js/nz-councils.js?v=3.8.0"></script>
-  <script src="./js/road-routes.js?v=3.8.0"></script>
-  <script src="./js/db.js?v=3.8.0"></script>
-  <script src="./js/pin-sync.js?v=3.8.0"></script>
-  <script src="./js/geo-lane.js?v=3.8.0"></script>
+  <script src="./js/icons.js?v=3.8.1"></script>
+  <script src="./js/leaflet.min.js?v=3.8.1"></script>
+  <script src="./js/nz-councils.js?v=3.8.1"></script>
+  <script src="./js/road-routes.js?v=3.8.1"></script>
+  <script src="./js/db.js?v=3.8.1"></script>
+  <script src="./js/pin-sync.js?v=3.8.1"></script>
+  <script src="./js/geo-lane.js?v=3.8.1"></script>
   <script>
     (function () {
       // 1. Blinking-colon clock
@@ -1416,6 +1461,10 @@
           }
         }
         state.earlyTarget = nearest;
+        const cpEdge = document.getElementById('cp-screen-edge-alert');
+        const cpEdgeBadge = document.getElementById('cp-screen-edge-badge');
+        if (cpEdge) cpEdge.classList.remove('edge-yellow', 'edge-orange', 'edge-red');
+
         if (nearest && bar) {
           bar.classList.add('visible');
           const laneTag = String(nearest.laneSide || '').includes('Right') ? 'RIGHT LANE' : 'LEFT LANE';
@@ -1423,9 +1472,20 @@
           const prefix = nearest.distM > driverRangeM ? 'EARLY ALERT · ' : state.speedKmh < 15 ? 'WALK PROXIMITY · ' : 'APPROACHING · ';
           if (txt) txt.textContent = `${prefix}${(nearest.severity || 'POTHOLE').toUpperCase()} (${laneTag} · ${posWord})`;
           if (distEl) distEl.textContent = `${nearest.distM}m`;
+
+          if (cpEdge) {
+            const ratio = nearest.distM / Math.max(25, earlyRangeM);
+            const tier = ratio <= 0.30 ? 'red' : ratio <= 0.62 ? 'orange' : 'yellow';
+            cpEdge.classList.add(`edge-${tier}`);
+            if (cpEdgeBadge) {
+              const tag = tier === 'red' ? 'PROXIMITY IMMINENT' : tier === 'orange' ? 'PROXIMITY APPROACHING' : 'EARLY PROXIMITY';
+              cpEdgeBadge.textContent = `${tag} · ${nearest.distM}M`;
+            }
+          }
           playSubmarinePing(nearest.distM);
         } else if (bar) {
           bar.classList.remove('visible');
+          if (cpEdgeBadge) cpEdgeBadge.textContent = '';
         }
       }
 
