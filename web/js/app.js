@@ -327,15 +327,44 @@ window.RimReaperApp = (function () {
       });
     });
 
-    // Wheel Track Selector Buttons
+    // Wheel Track Selector Buttons (Left / Middle / Right position in current lane)
     document.querySelectorAll('.track-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.track-btn').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         const track = btn.getAttribute('data-track');
+        try {
+          localStorage.setItem('rr_wheel_track', track);
+        } catch (e) {}
         window.GeoLaneEngine.setManualTelemetry({ wheelTrack: track }, window.RimReaperDrive.refreshTelemetryAndHUD);
       });
     });
+    try {
+      const savedTrack = localStorage.getItem('rr_wheel_track');
+      if (savedTrack) {
+        document.querySelectorAll('.track-btn').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-track') === savedTrack);
+        });
+        window.GeoLaneEngine.setManualTelemetry({ wheelTrack: savedTrack }, null, false);
+      }
+    } catch (e) {}
+
+    // Active Road Lane Selector Buttons (Left Lane / Right Lane)
+    document.querySelectorAll('.lane-side-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lane = btn.getAttribute('data-lane') || 'Left Lane';
+        if (window.RimReaperDrive && window.RimReaperDrive.setActiveRoadLane) {
+          window.RimReaperDrive.setActiveRoadLane(lane);
+          showToast(`Active lane set: ${lane}`);
+        }
+      });
+    });
+    if (window.RimReaperDrive && window.RimReaperDrive.getActiveRoadLane) {
+      const savedLane = window.RimReaperDrive.getActiveRoadLane();
+      document.querySelectorAll('.lane-side-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-lane') === savedLane);
+      });
+    }
 
     // Co-Pilot 10 km/h Lock-Out Override, Theme, Vehicle Profile, Gravel & Holiday Presets
     bind('btn-copilot-toggle', 'click', () => {
@@ -418,17 +447,17 @@ window.RimReaperApp = (function () {
       if (pill) pill.textContent = isOn ? 'ON' : 'OFF';
     };
 
-    // Audio Chimes, Speed Alerts, Voice Alerts & Auto-Hide Toolbars Controls
-    bind('btn-mute-audio', 'click', () => {
-      const m = window.AudioRadar.setMuted(!window.AudioRadar.isMuted());
-      syncToggleRow('btn-mute-audio', !m);
-      showToast(m ? 'Audio chimes & speech muted' : 'Audio chimes enabled');
+    // Separate Dedicated Toggles: Voice, Beeps & Pings, Speed Alerts, Auto-Hide Toolbars, 3D Road Overlay
+    bind('btn-beeps-toggle', 'click', () => {
+      const bOn = window.AudioRadar.toggleBeeps ? window.AudioRadar.toggleBeeps() : !window.AudioRadar.isMuted();
+      syncToggleRow('btn-beeps-toggle', bOn);
+      showToast(bOn ? 'Beeps & submarine pings enabled' : 'Beeps & submarine pings disabled');
     });
 
     bind('btn-speed-alerts-toggle', 'click', () => {
       const sOn = window.AudioRadar.toggleSpeedAlerts();
       syncToggleRow('btn-speed-alerts-toggle', sOn);
-      showToast(sOn ? 'Speed alerts & announcements enabled' : 'Speed alerts & announcements disabled');
+      showToast(sOn ? 'Speed & road alerts enabled' : 'Speed & road alerts disabled');
     });
 
     bind('btn-motion-hide-toggle', 'click', () => {
@@ -436,6 +465,105 @@ window.RimReaperApp = (function () {
       syncToggleRow('btn-motion-hide-toggle', mOn);
       showToast(mOn ? 'Auto-hide toolbars in motion enabled' : 'Toolbars stay visible while driving');
     });
+
+    bind('btn-road-overlay-toggle', 'click', () => {
+      const rOn = window.RimReaperDrive.toggleRoadOverlay();
+      syncToggleRow('btn-road-overlay-toggle', rOn);
+      showToast(rOn ? '3D Road Overlay enabled' : '3D Road Overlay disabled');
+    });
+
+    // Volume Levels (Voice & Beeps/Pings)
+    const voiceVolSlider = el('vol-voice-slider');
+    const voiceVolVal = el('vol-voice-val');
+    if (voiceVolSlider && window.AudioRadar.getVoiceVolume) {
+      const vPct = Math.round(window.AudioRadar.getVoiceVolume() * 100);
+      voiceVolSlider.value = String(vPct);
+      if (voiceVolVal) voiceVolVal.textContent = `${vPct}%`;
+      voiceVolSlider.addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        window.AudioRadar.setVoiceVolume(pct / 100);
+        if (voiceVolVal) voiceVolVal.textContent = `${pct}%`;
+      });
+    }
+
+    const beepsVolSlider = el('vol-beeps-slider');
+    const beepsVolVal = el('vol-beeps-val');
+    if (beepsVolSlider && window.AudioRadar.getBeepsVolume) {
+      const bPct = Math.round(window.AudioRadar.getBeepsVolume() * 100);
+      beepsVolSlider.value = String(bPct);
+      if (beepsVolVal) beepsVolVal.textContent = `${bPct}%`;
+      beepsVolSlider.addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        window.AudioRadar.setBeepsVolume(pct / 100);
+        if (beepsVolVal) beepsVolVal.textContent = `${pct}%`;
+      });
+      beepsVolSlider.addEventListener('change', () => {
+        if (window.AudioRadar.playSubmarinePing) window.AudioRadar.playSubmarinePing(120, true);
+      });
+    }
+
+    // Standby Power Saver & Tap-to-Wake
+    bind('btn-enter-standby', 'click', () => window.RimReaperDrive.enterStandbyMode());
+    bind('standby-overlay', 'click', () => window.RimReaperDrive.exitStandbyMode());
+
+    // Home Address Prompt & Settings Editor + Auto Voice Input
+    bind('btn-edit-home', 'click', () => {
+      toggleSettingsSheet(false);
+      window.RimReaperDrive.openHomeAddressModal(true);
+    });
+    bind('btn-save-home', 'click', () => window.RimReaperDrive.saveHomeAddress());
+    bind('btn-skip-home', 'click', () => window.RimReaperDrive.skipHomeAddress());
+    bind('btn-skip-home-x', 'click', () => window.RimReaperDrive.skipHomeAddress());
+    bind('home-address-backdrop', 'click', () => window.RimReaperDrive.skipHomeAddress());
+    bind('btn-home-use-gps', 'click', () => window.RimReaperDrive.useCurrentGpsForHome());
+    bind('btn-voice-home-addr', 'click', () => {
+      const btn = el('btn-voice-home-addr');
+      const status = el('home-voice-status');
+      const input = el('home-address-input');
+      if (window.AudioRadar && window.AudioRadar.listenOnceForVoice) {
+        if (btn) btn.classList.add('listening');
+        if (status) status.textContent = 'Listening for home address...';
+        window.AudioRadar.listenOnceForVoice({
+          mode: 'text',
+          onResult: (transcript) => {
+            if (input && transcript) input.value = transcript;
+            if (status) status.textContent = `Heard: "${transcript}"`;
+          },
+          onEnd: () => {
+            if (btn) btn.classList.remove('listening');
+            if (status && status.textContent === 'Listening for home address...') {
+              status.textContent = 'Tap mic to speak or type address';
+            }
+          }
+        });
+      }
+    });
+
+    // Auto Voice Input on Text Inputs (focus listens cleanly if Web Speech supported)
+    ['man-road', 'man-notes'].forEach((inputId) => {
+      const inp = el(inputId);
+      if (!inp) return;
+      inp.addEventListener('focus', () => {
+        if (inp.value.trim().length > 0) return;
+        if (window.AudioRadar && window.AudioRadar.listenOnceForVoice && window.AudioRadar.isVoiceDesired && window.AudioRadar.isVoiceDesired()) {
+          window.AudioRadar.listenOnceForVoice({
+            mode: 'text',
+            onResult: (transcript) => {
+              if (transcript && document.activeElement === inp) {
+                inp.value = transcript;
+                showToast(`Voice input: "${transcript}"`);
+              }
+            }
+          });
+        }
+      });
+    });
+
+    // Post-Journey Co-Pilot Present Check Modal Controls
+    bind('btn-copilot-yes', 'click', () => window.RimReaperDrive.handleCopilotYes());
+    bind('btn-copilot-no', 'click', () => window.RimReaperDrive.handleCopilotNo());
+    bind('btn-copilot-close', 'click', () => window.RimReaperDrive.closeCopilotCheckModal());
+    bind('copilot-check-backdrop', 'click', () => window.RimReaperDrive.closeCopilotCheckModal());
 
     bind('btn-haptic-mode', 'click', () => {
       const h = window.AudioRadar.setHapticOnly(!window.AudioRadar.isHapticOnly());
@@ -465,12 +593,21 @@ window.RimReaperApp = (function () {
     bind('btn-hud-voice-mode', 'click', handleToggleVoiceMode);
 
     // Sync initial toggle states from persisted storage
-    syncToggleRow('btn-mute-audio', !window.AudioRadar.isMuted());
+    syncToggleRow('btn-beeps-toggle', window.AudioRadar.isBeepsEnabled ? window.AudioRadar.isBeepsEnabled() : !window.AudioRadar.isMuted());
     if (window.AudioRadar.isSpeedAlertsEnabled) {
       syncToggleRow('btn-speed-alerts-toggle', window.AudioRadar.isSpeedAlertsEnabled());
     }
     if (window.RimReaperDrive.isAutoHideToolbarsEnabled) {
       syncToggleRow('btn-motion-hide-toggle', window.RimReaperDrive.isAutoHideToolbarsEnabled());
+    }
+    if (window.RimReaperDrive.isRoadOverlayEnabled) {
+      const rOn = window.RimReaperDrive.isRoadOverlayEnabled();
+      syncToggleRow('btn-road-overlay-toggle', rOn);
+      const ovCanvas = el('road-3d-overlay-canvas');
+      if (ovCanvas) ovCanvas.classList.toggle('active-overlay', rOn);
+    }
+    if (window.RimReaperDrive.updateHomeAddressUI) {
+      window.RimReaperDrive.updateHomeAddressUI();
     }
 
     // Road Alerts Viewer Button & Modal Controls

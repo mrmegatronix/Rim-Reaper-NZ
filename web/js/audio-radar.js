@@ -9,24 +9,34 @@ window.AudioRadar = (function () {
   let hapticOnly = false;
   let language = 'en'; // 'en' | 'mi'
   let lastBeepTime = 0;
+  let lastSubPingTime = 0;
   let voiceRecognizer = null;
   let voiceActive = false;
-  let voiceDesired = (() => {
+  let activePromptRecognizer = null;
+
+  function readBoolPref(key, fallback) {
     try {
-      const saved = localStorage.getItem('rr_voice_alerts_enabled');
-      return saved === null ? true : saved === 'true';
+      const saved = localStorage.getItem(key);
+      return saved === null ? fallback : saved === 'true';
     } catch (e) {
-      return true;
+      return fallback;
     }
-  })();
-  let speedAlertsEnabled = (() => {
+  }
+
+  function readNumPref(key, fallback) {
     try {
-      const saved = localStorage.getItem('rr_speed_alerts_enabled');
-      return saved === null ? true : saved === 'true';
+      const saved = parseFloat(localStorage.getItem(key));
+      return Number.isFinite(saved) ? Math.max(0, Math.min(1, saved)) : fallback;
     } catch (e) {
-      return true;
+      return fallback;
     }
-  })();
+  }
+
+  let voiceDesired = readBoolPref('rr_voice_alerts_enabled', true);
+  let beepsEnabled = readBoolPref('rr_beeps_enabled', true);
+  let speedAlertsEnabled = readBoolPref('rr_speed_alerts_enabled', true);
+  let voiceVolume = readNumPref('rr_voice_volume', 1.0);
+  let beepsVolume = readNumPref('rr_beeps_volume', 0.85);
 
   function ensureContext() {
     if (!ctx) {
@@ -42,7 +52,7 @@ window.AudioRadar = (function () {
   }
 
   function playTone(freq, durationMs, type = 'sawtooth', gainVal = 0.22, startOffsetSec = 0) {
-    if (muted || hapticOnly) {
+    if (muted || !beepsEnabled || beepsVolume <= 0.01 || hapticOnly) {
       if (hapticOnly && navigator.vibrate) {
         navigator.vibrate(Math.min(200, durationMs));
       }
@@ -51,6 +61,7 @@ window.AudioRadar = (function () {
     const audio = ensureContext();
     if (!audio) return;
 
+    const scaledGain = Math.max(0.002, gainVal * beepsVolume);
     const now = audio.currentTime + startOffsetSec;
     const osc = audio.createOscillator();
     const gain = audio.createGain();
@@ -59,7 +70,7 @@ window.AudioRadar = (function () {
     osc.frequency.setValueAtTime(freq, now);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(scaledGain, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + durationMs / 1000);
 
     osc.connect(gain);
@@ -67,6 +78,58 @@ window.AudioRadar = (function () {
 
     osc.start(now);
     osc.stop(now + durationMs / 1000 + 0.02);
+  }
+
+  /**
+   * Authentic Submarine Sonar Ping for upcoming potholes < 200m
+   * Interval tightens as target gets closer (1800ms @ 190m -> 520ms @ <40m).
+   */
+  function playSubmarinePing(distanceM = 150, force = false) {
+    if (muted || !beepsEnabled || beepsVolume <= 0.01) return false;
+    const nowMs = Date.now();
+    const clamped = Math.max(15, Math.min(200, Number(distanceM) || 150));
+    const intervalMs = Math.round(520 + ((clamped - 15) / 185) * 1280);
+    if (!force && nowMs - lastSubPingTime < intervalMs) return false;
+    lastSubPingTime = nowMs;
+
+    if (hapticOnly) {
+      if (navigator.vibrate) navigator.vibrate(clamped < 60 ? [80, 40, 80] : 50);
+      return true;
+    }
+
+    const audio = ensureContext();
+    if (!audio) return false;
+    const now = audio.currentTime;
+    const vol = Math.max(0.02, 0.30 * beepsVolume);
+
+    // Primary resonant 1320 Hz submarine sonar pulse with long decay tail
+    const osc1 = audio.createOscillator();
+    const gain1 = audio.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(clamped < 60 ? 1480 : 1320, now);
+    gain1.gain.setValueAtTime(0.0005, now);
+    gain1.gain.exponentialRampToValueAtTime(vol, now + 0.014);
+    gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+    osc1.connect(gain1);
+    gain1.connect(audio.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.75);
+
+    // Subtle metallic harmonic echo shimmer
+    const osc2 = audio.createOscillator();
+    const gain2 = audio.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(clamped < 60 ? 2960 : 2640, now + 0.06);
+    gain2.gain.setValueAtTime(0.0005, now + 0.06);
+    gain2.gain.exponentialRampToValueAtTime(vol * 0.28, now + 0.08);
+    gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+    osc2.connect(gain2);
+    gain2.connect(audio.destination);
+    osc2.start(now + 0.06);
+    osc2.stop(now + 0.58);
+
+    if (navigator.vibrate && clamped < 90) navigator.vibrate(40);
+    return true;
   }
 
   let bootTimers = [];
@@ -211,7 +274,7 @@ window.AudioRadar = (function () {
           utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
           utter.pitch = 0.92;
           utter.rate = 0.98;
-          utter.volume = 1.0;
+          utter.volume = Math.max(0, Math.min(1, voiceVolume));
 
           const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
           if (voices && voices.length > 0) {
@@ -271,7 +334,7 @@ window.AudioRadar = (function () {
           utter.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
           utter.pitch = 0.92;
           utter.rate = 0.98;
-          utter.volume = 1.0;
+          utter.volume = Math.max(0, Math.min(1, voiceVolume));
 
           const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
           if (voices && voices.length > 0) {
@@ -474,6 +537,97 @@ window.AudioRadar = (function () {
     return voiceDesired;
   }
 
+  function setBeepsEnabled(val) {
+    beepsEnabled = Boolean(val);
+    try {
+      localStorage.setItem('rr_beeps_enabled', beepsEnabled ? 'true' : 'false');
+    } catch (e) {}
+    return beepsEnabled;
+  }
+
+  function toggleBeeps() {
+    const next = setBeepsEnabled(!beepsEnabled);
+    if (next) playNavChime('bing');
+    return next;
+  }
+
+  function setVoiceVolume(val) {
+    const num = Number(val);
+    voiceVolume = Number.isFinite(num) ? Math.max(0, Math.min(1, num)) : 1.0;
+    try {
+      localStorage.setItem('rr_voice_volume', String(voiceVolume));
+    } catch (e) {}
+    return voiceVolume;
+  }
+
+  function setBeepsVolume(val) {
+    const num = Number(val);
+    beepsVolume = Number.isFinite(num) ? Math.max(0, Math.min(1, num)) : 0.85;
+    try {
+      localStorage.setItem('rr_beeps_volume', String(beepsVolume));
+    } catch (e) {}
+    return beepsVolume;
+  }
+
+  function speakPinDigits(pin) {
+    const digits = String(pin || '').replace(/\D/g, '');
+    if (!digits) return;
+    const spaced = digits.split('').join(', ');
+    speakAnnouncement(`Co-pilot PIN is ${spaced}. Repeat: ${spaced}.`, true, 'ready');
+  }
+
+  function stopVoicePrompt() {
+    if (activePromptRecognizer) {
+      try {
+        activePromptRecognizer.stop();
+      } catch (e) {}
+      activePromptRecognizer = null;
+    }
+  }
+
+  function listenOnceForVoice({ mode = 'text', onResult, onEnd } = {}) {
+    stopVoicePrompt();
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      if (typeof onEnd === 'function') onEnd(false);
+      return false;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.lang = language === 'mi' ? 'mi-NZ' : 'en-NZ';
+      activePromptRecognizer = rec;
+      rec.onresult = (event) => {
+        const transcript = (event.results && event.results[0] && event.results[0][0] ? event.results[0][0].transcript : '').trim();
+        if (!transcript) return;
+        if (mode === 'yesno') {
+          const low = transcript.toLowerCase();
+          if (/\b(yes|yeah|yep|yup|sure|ok|okay|confirm|present)\b/.test(low)) {
+            if (typeof onResult === 'function') onResult('yes', transcript);
+          } else if (/\b(no|nope|nah|none|skip|cancel|alone)\b/.test(low)) {
+            if (typeof onResult === 'function') onResult('no', transcript);
+          }
+        } else {
+          if (typeof onResult === 'function') onResult(transcript, transcript);
+        }
+      };
+      rec.onend = () => {
+        if (activePromptRecognizer === rec) activePromptRecognizer = null;
+        if (typeof onEnd === 'function') onEnd(true);
+      };
+      rec.onerror = () => {
+        if (activePromptRecognizer === rec) activePromptRecognizer = null;
+        if (typeof onEnd === 'function') onEnd(false);
+      };
+      rec.start();
+      return true;
+    } catch (e) {
+      if (typeof onEnd === 'function') onEnd(false);
+      return false;
+    }
+  }
+
   function setSpeedAlertsEnabled(val) {
     speedAlertsEnabled = Boolean(val);
     try {
@@ -514,17 +668,28 @@ window.AudioRadar = (function () {
     evaluateProximityAlert,
     playLogConfirmationTone,
     playNavChime,
+    playSubmarinePing,
     speakAnnouncement,
     speakAndWait,
+    speakPinDigits,
+    listenOnceForVoice,
+    stopVoicePrompt,
     initHandsFreeTriggers,
     ensureVoiceArmed,
     toggleVoiceTrigger,
+    setBeepsEnabled,
+    toggleBeeps,
+    setVoiceVolume,
+    setBeepsVolume,
     setSpeedAlertsEnabled,
     toggleSpeedAlerts,
     setMuted,
     setHapticOnly,
     setLanguage,
     isMuted: () => muted,
+    isBeepsEnabled: () => beepsEnabled,
+    getVoiceVolume: () => voiceVolume,
+    getBeepsVolume: () => beepsVolume,
     isHapticOnly: () => hapticOnly,
     isVoiceActive: () => voiceActive,
     isVoiceDesired: () => voiceDesired,

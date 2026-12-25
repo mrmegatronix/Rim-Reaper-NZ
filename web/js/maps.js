@@ -16,6 +16,7 @@ window.RimReaperMaps = (function () {
   let lastMapHeading = null;
   let lastPlannerRouteKey = '';
   let lastPlannerRouteCoords = null;
+  let lastPlannerRouteSteps = [];
   let reviewMap = null;
   let reviewMarkersLayer = null;
   let reviewClickMarker = null;
@@ -634,18 +635,31 @@ window.RimReaperMaps = (function () {
     }
     try {
       const resp = await fetch(
-        `https://router.project-osrm.org/route/v1/driving/${orig.lon},${orig.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson`
+        `https://router.project-osrm.org/route/v1/driving/${orig.lon},${orig.lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson&steps=true`
       );
       if (resp.ok) {
         const data = await resp.json();
         if (data && data.routes && data.routes[0] && data.routes[0].geometry) {
-          const coords = data.routes[0].geometry.coordinates.map((c) => [c[1], c[0]]);
+          const route = data.routes[0];
+          const coords = route.geometry.coordinates.map((c) => [c[1], c[0]]);
+          const rawSteps = route.legs && route.legs[0] && Array.isArray(route.legs[0].steps) ? route.legs[0].steps : [];
+          lastPlannerRouteSteps = rawSteps
+            .filter((s) => s && s.maneuver && Array.isArray(s.maneuver.location))
+            .map((s) => ({
+              type: s.maneuver.type || 'continue',
+              modifier: s.maneuver.modifier || 'straight',
+              name: s.name || '',
+              distanceM: Math.round(s.distance || 0),
+              lat: s.maneuver.location[1],
+              lon: s.maneuver.location[0]
+            }));
           lastPlannerRouteKey = key;
           lastPlannerRouteCoords = coords;
           return coords;
         }
       }
     } catch (e) {}
+    lastPlannerRouteSteps = [];
     return [
       [orig.lat, orig.lon],
       [dest.lat, dest.lon]
@@ -777,6 +791,7 @@ window.RimReaperMaps = (function () {
     renderReviewMapMarkers,
     renderPlannerMapRoute,
     fetchRoadRoute,
+    getLastRouteSteps: () => lastPlannerRouteSteps,
     setMapProvider,
     cycleMapProvider,
     setTreisOverlay,

@@ -761,13 +761,33 @@ body {
   min-width: 102px;
 }
 
-.c3-speed-card.overspeed-alert {
+.c3-speed-card.overspeed-alert,
+.c3-speed-card.overspeed-red {
   border-color: #ef4444;
   background: #2b1519;
 }
 
-.c3-speed-card.overspeed-alert .c3-speed-num {
+.c3-speed-card.overspeed-alert .c3-speed-num,
+.c3-speed-card.overspeed-red .c3-speed-num {
   color: #f87171;
+}
+
+.c3-speed-card.overspeed-yellow {
+  border-color: #facc15;
+  background: #2b2610;
+}
+
+.c3-speed-card.overspeed-yellow .c3-speed-num {
+  color: #fde047;
+}
+
+.c3-speed-card.overspeed-orange {
+  border-color: #f97316;
+  background: #2d1b0f;
+}
+
+.c3-speed-card.overspeed-orange .c3-speed-num {
+  color: #fb923c;
 }
 
 .c3-zone-card {
@@ -1195,7 +1215,7 @@ table td[colspan] {
 .settings-sheet-panel,
 .qr-modal-panel {
   width: calc(100vw - 20px) !important;
-  max-width: 520px !important;
+  max-width: 560px !important;
   max-height: 88dvh !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
@@ -1206,6 +1226,13 @@ table td[colspan] {
   color: var(--c3-text) !important;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.92) !important;
   padding: 16px !important;
+}
+
+.settings-sheet-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 14px !important;
+  width: 100% !important;
 }
 
 .settings-sheet-grid,
@@ -1814,6 +1841,400 @@ body.driving-focus-mode .c3-restore-bars-btn {
 
 body.driving-focus-mode .cockpit-hazard-toast.has-hazard {
   top: 60px;
+}
+
+/* --------------------------------------------------------------------------
+   v3.5.0: SCREEN-EDGE ALERTS, STANDBY MODE, CIRCULAR RADAR, 3D ROAD OVERLAY,
+   TURN-BY-TURN ARROWS, VOLUME SLIDERS, LANE SELECTOR & AUTO VOICE INPUTS
+   -------------------------------------------------------------------------- */
+@keyframes edgePulseYellow {
+  0%, 100% { box-shadow: inset 0 0 0 6px #facc15, inset 0 0 42px rgba(250, 204, 21, 0.72); }
+  50% { box-shadow: inset 0 0 0 11px #fde047, inset 0 0 72px rgba(250, 204, 21, 0.95); }
+}
+
+@keyframes edgePulseOrange {
+  0%, 100% { box-shadow: inset 0 0 0 7px #f97316, inset 0 0 48px rgba(249, 115, 22, 0.78); }
+  50% { box-shadow: inset 0 0 0 13px #fb923c, inset 0 0 84px rgba(249, 115, 22, 0.98); }
+}
+
+@keyframes edgePulseRed {
+  0%, 100% { box-shadow: inset 0 0 0 9px #ef4444, inset 0 0 60px rgba(239, 68, 68, 0.85); }
+  50% { box-shadow: inset 0 0 0 16px #ff2a2a, inset 0 0 104px rgba(239, 68, 68, 1); }
+}
+
+@keyframes edgePulseRadar {
+  0%, 100% { box-shadow: inset 0 0 0 5px #38bdf8, inset 0 0 38px rgba(56, 189, 248, 0.55); }
+  50% { box-shadow: inset 0 0 0 10px #4edea3, inset 0 0 68px rgba(78, 222, 163, 0.88); }
+}
+
+.screen-edge-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 230;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+}
+
+.screen-edge-alert.edge-yellow {
+  opacity: 1;
+  animation: edgePulseYellow 1.0s ease-in-out infinite;
+}
+
+.screen-edge-alert.edge-orange {
+  opacity: 1;
+  animation: edgePulseOrange 0.72s ease-in-out infinite;
+}
+
+.screen-edge-alert.edge-red {
+  opacity: 1;
+  animation: edgePulseRed 0.48s ease-in-out infinite;
+}
+
+.screen-edge-alert.edge-radar {
+  opacity: 1;
+  animation: edgePulseRadar 0.95s ease-in-out infinite;
+}
+
+.screen-edge-badge {
+  display: none;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+.screen-edge-alert.edge-yellow .screen-edge-badge {
+  display: inline-flex;
+  background: #facc15;
+  color: #1c1917;
+  border: 2px solid #fef08a;
+}
+
+.screen-edge-alert.edge-orange .screen-edge-badge {
+  display: inline-flex;
+  background: #f97316;
+  color: #ffffff;
+  border: 2px solid #fed7aa;
+}
+
+.screen-edge-alert.edge-red .screen-edge-badge {
+  display: inline-flex;
+  background: #ef4444;
+  color: #ffffff;
+  border: 2px solid #fecaca;
+}
+
+.screen-edge-alert.edge-radar .screen-edge-badge {
+  display: inline-flex;
+  background: #0f172a;
+  color: #4edea3;
+  border: 2px solid #4edea3;
+}
+
+/* OLED Standby Power-Saving Mode Overlay */
+.standby-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: #000000;
+  color: #94a3b8;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.standby-overlay.open {
+  display: flex;
+}
+
+.standby-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  max-width: 520px;
+}
+
+.standby-clock {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.standby-speed-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.standby-speed-num {
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+
+.standby-speed-unit {
+  font-size: 18px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.standby-zone-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 2px solid #7f1d1d;
+  background: #140a0a;
+  color: #fca5a5;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.standby-road-text {
+  font-size: 17px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.standby-hint {
+  font-size: 13px;
+  color: #475569;
+  margin-top: 8px;
+}
+
+/* Volume Sliders & Lane Selectors inside Settings Sheet */
+.settings-vol-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 11px;
+  background: #14171f;
+  border: 1px solid #30374a;
+  box-sizing: border-box;
+}
+
+.settings-vol-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.settings-vol-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-vol-pct {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: #4edea3;
+}
+
+.settings-range {
+  width: 100%;
+  height: 8px;
+  accent-color: #4edea3;
+  cursor: pointer;
+}
+
+.settings-sub-lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #b7c0d4;
+}
+
+.lane-side-selector {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.lane-side-btn {
+  background: #181c26 !important;
+  border: 1px solid #353c4f !important;
+  color: #d8deec !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  min-height: 42px !important;
+  padding: 8px 10px !important;
+  border-radius: 10px !important;
+  cursor: pointer;
+}
+
+.lane-side-btn.active {
+  background: #4edea3 !important;
+  color: #081712 !important;
+  border-color: #4edea3 !important;
+}
+
+/* Turn-by-Turn Directional Arrow & Distance HUD Bar */
+.nav-maneuver-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 68px;
+  max-width: 390px;
+  z-index: 21;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #102a20;
+  border: 2px solid #4edea3;
+  color: #ffffff;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+}
+
+.nav-maneuver-bar.active-nav {
+  display: flex;
+}
+
+body.driving-focus-mode .nav-maneuver-bar.active-nav {
+  top: 60px;
+}
+
+.c3-map-zone:has(.nav-maneuver-bar.active-nav) .cockpit-hazard-toast.has-hazard {
+  top: 84px;
+}
+
+body.driving-focus-mode .c3-map-zone:has(.nav-maneuver-bar.active-nav) .cockpit-hazard-toast.has-hazard {
+  top: 132px;
+}
+
+.nav-maneuver-arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: #4edea3;
+  color: #061810;
+  font-size: 26px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.nav-maneuver-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.nav-maneuver-dist {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 19px;
+  font-weight: 900;
+  color: #4edea3;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.nav-maneuver-text {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f4f6fb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Circular Radar Sweep Canvas (Active <200m to Pothole) & 3D Road Overlay Canvas */
+.circular-radar-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 16;
+  pointer-events: none;
+  display: none;
+}
+
+.circular-radar-canvas.active-sweep {
+  display: block;
+}
+
+.road-3d-overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 15;
+  pointer-events: none;
+  display: none;
+}
+
+.road-3d-overlay-canvas.active-overlay {
+  display: block;
+}
+
+/* Auto Voice Input Wrapper & Mic Button */
+.voice-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.voice-input-wrap .input-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.voice-mic-btn {
+  flex-shrink: 0;
+  width: 46px !important;
+  min-width: 46px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.voice-mic-btn.listening {
+  background: #ef4444 !important;
+  border-color: #fca5a5 !important;
+  color: #ffffff !important;
+}
+
+.voice-status-note {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4edea3;
+  margin-top: 6px;
+  min-height: 18px;
 }
 
 /* Hide legacy slideshow/desktop-bloat elements completely */

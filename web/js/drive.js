@@ -27,6 +27,407 @@ window.RimReaperDrive = (function () {
   let pendingProtectedAction = null;
   let stoppedSinceAt = 0;
 
+  // v3.5.0: 3D Road Overlay, Lane Side, Standby Mode, Edge Alerts, Circular Radar Sweep, Home & Co-Pilot Check
+  let roadOverlayEnabled = (() => {
+    try {
+      return localStorage.getItem('rr_road_overlay_enabled') === 'true';
+    } catch (e) {
+      return false;
+    }
+  })();
+  let activeRoadLane = (() => {
+    try {
+      const saved = localStorage.getItem('rr_active_lane');
+      return saved === 'Right Lane' ? 'Right Lane' : 'Left Lane';
+    } catch (e) {
+      return 'Left Lane';
+    }
+  })();
+  let standbyActive = false;
+  let activeRadarTarget = null;
+  let circularSweepAngle = 0;
+  let currentSpeedEdgeTier = null;
+  let currentSpeedEdgeBadge = '';
+  let lastOverspeedTier = null;
+  let pendingHomeCoords = null;
+
+  function isRoadOverlayEnabled() {
+    return roadOverlayEnabled;
+  }
+
+  function toggleRoadOverlay() {
+    roadOverlayEnabled = !roadOverlayEnabled;
+    try {
+      localStorage.setItem('rr_road_overlay_enabled', roadOverlayEnabled ? 'true' : 'false');
+    } catch (e) {}
+    const c = el('road-3d-overlay-canvas');
+    if (c) c.classList.toggle('active-overlay', roadOverlayEnabled);
+    return roadOverlayEnabled;
+  }
+
+  function getActiveRoadLane() {
+    return activeRoadLane;
+  }
+
+  function setActiveRoadLane(lane) {
+    activeRoadLane = lane === 'Right Lane' ? 'Right Lane' : 'Left Lane';
+    try {
+      localStorage.setItem('rr_active_lane', activeRoadLane);
+    } catch (e) {}
+    document.querySelectorAll('.lane-side-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-lane') === activeRoadLane);
+    });
+    return activeRoadLane;
+  }
+
+  function isStandbyActive() {
+    return standbyActive;
+  }
+
+  function enterStandbyMode() {
+    standbyActive = true;
+    toggleSettingsSheet(false);
+    const ov = el('standby-overlay');
+    if (ov) ov.classList.add('open');
+    refreshTelemetryAndHUD();
+    showToast('Standby power saver active — tap anywhere to wake');
+  }
+
+  function exitStandbyMode() {
+    if (!standbyActive) return;
+    standbyActive = false;
+    const ov = el('standby-overlay');
+    if (ov) ov.classList.remove('open');
+    if (window.RimReaperMaps && window.RimReaperMaps.invalidateRadar) {
+      setTimeout(() => window.RimReaperMaps.invalidateRadar(), 60);
+    }
+  }
+
+  function updateScreenEdgeAlert() {
+    const edgeEl = el('screen-edge-alert');
+    const badgeEl = el('screen-edge-badge');
+    if (!edgeEl) return;
+
+    edgeEl.classList.remove('edge-yellow', 'edge-orange', 'edge-red', 'edge-radar');
+    if (currentSpeedEdgeTier === 'red') {
+      edgeEl.classList.add('edge-red');
+      if (badgeEl) badgeEl.textContent = currentSpeedEdgeBadge || 'MEGA SPEED +20';
+      exitStandbyMode();
+    } else if (currentSpeedEdgeTier === 'orange') {
+      edgeEl.classList.add('edge-orange');
+      if (badgeEl) badgeEl.textContent = currentSpeedEdgeBadge || 'SUPER SPEED +10';
+      exitStandbyMode();
+    } else if (currentSpeedEdgeTier === 'yellow') {
+      edgeEl.classList.add('edge-yellow');
+      if (badgeEl) badgeEl.textContent = currentSpeedEdgeBadge || 'SPEED ALERT +5';
+      exitStandbyMode();
+    } else if (activeRadarTarget && activeRadarTarget.distanceM <= 200) {
+      edgeEl.classList.add('edge-radar');
+      if (badgeEl) {
+        badgeEl.textContent = `POTHOLE RADAR · ${Math.round(activeRadarTarget.distanceM)}m AHEAD`;
+      }
+      exitStandbyMode();
+    } else if (badgeEl) {
+      badgeEl.textContent = '';
+    }
+  }
+
+  // Home Address Persistence & First-Run Prompt
+  function getSavedHomeAddress() {
+    try {
+      const raw = localStorage.getItem('rr_home_address');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.label && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lon)) {
+        return parsed;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function updateHomeAddressUI() {
+    const home = getSavedHomeAddress();
+    const disp = el('settings-home-display');
+    const editBtn = el('btn-edit-home');
+    if (disp) {
+      disp.textContent = home
+        ? `${home.label} (${home.lat.toFixed(4)}, ${home.lon.toFixed(4)})`
+        : 'Not set yet — tap Set Home to save a 1-tap Home route.';
+    }
+    if (editBtn) {
+      editBtn.textContent = home ? 'Edit Home' : 'Set Home';
+    }
+    const chips = el('dest-quick-chips');
+    if (chips) {
+      let homeChip = el('btn-dest-home-chip');
+      if (home) {
+        if (!homeChip) {
+          homeChip = document.createElement('button');
+          homeChip.id = 'btn-dest-home-chip';
+          homeChip.type = 'button';
+          homeChip.className = 'btn btn-primary dest-quick-btn';
+          homeChip.addEventListener('click', () => {
+            const latestHome = getSavedHomeAddress();
+            if (latestHome) {
+              selectDestinationForDrive({
+                name: `Home (${latestHome.label})`,
+                lat: latestHome.lat,
+                lon: latestHome.lon,
+                region: 'Home'
+              });
+            }
+          });
+          chips.prepend(homeChip);
+        }
+        homeChip.textContent = `Home: ${home.label.slice(0, 22)}`;
+      } else if (homeChip) {
+        homeChip.remove();
+      }
+    }
+  }
+
+  function openHomeAddressModal(autoVoice = true) {
+    const modal = el('home-address-modal');
+    const input = el('home-address-input');
+    const status = el('home-voice-status');
+    const saved = getSavedHomeAddress();
+    pendingHomeCoords = saved ? { lat: saved.lat, lon: saved.lon } : null;
+    if (input) input.value = saved ? saved.label : '';
+    if (status) status.textContent = 'Tap mic or speak address';
+    if (modal) modal.classList.add('open');
+
+    if (autoVoice && window.AudioRadar && window.AudioRadar.listenOnceForVoice) {
+      if (status) status.textContent = 'Listening for home address...';
+      window.AudioRadar.listenOnceForVoice({
+        mode: 'text',
+        onResult: (transcript) => {
+          if (input && transcript) input.value = transcript;
+          if (status) status.textContent = `Heard: "${transcript}"`;
+        },
+        onEnd: () => {
+          if (status && status.textContent === 'Listening for home address...') {
+            status.textContent = 'Tap mic to speak or type address';
+          }
+        }
+      });
+    }
+  }
+
+  function closeHomeAddressModal() {
+    if (window.AudioRadar && window.AudioRadar.stopVoicePrompt) {
+      window.AudioRadar.stopVoicePrompt();
+    }
+    const modal = el('home-address-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function skipHomeAddress() {
+    try {
+      localStorage.setItem('rr_home_prompt_skipped', 'true');
+    } catch (e) {}
+    closeHomeAddressModal();
+  }
+
+  function useCurrentGpsForHome() {
+    const t = window.GeoLaneEngine ? window.GeoLaneEngine.getState() : null;
+    if (!t) return;
+    pendingHomeCoords = { lat: t.lat, lon: t.lon };
+    const input = el('home-address-input');
+    const lbl = t.placeLabel && t.placeLabel !== 'Locating Device...' ? t.placeLabel : t.roadName || 'Current Location';
+    if (input) input.value = lbl;
+    showToast(`Captured current GPS: ${lbl}`);
+  }
+
+  async function saveHomeAddress() {
+    const input = el('home-address-input');
+    const label = input ? input.value.trim() : '';
+    if (!label) {
+      showToast('Enter or speak a home address, or tap Skip.');
+      return;
+    }
+    const t = window.GeoLaneEngine ? window.GeoLaneEngine.getState() : { lat: -43.4782, lon: 172.6175 };
+    let lat = pendingHomeCoords ? pendingHomeCoords.lat : t.lat;
+    let lon = pendingHomeCoords ? pendingHomeCoords.lon : t.lon;
+
+    // Best-effort NZ geocode via OSM Nominatim when user typed/spoke a custom address
+    if (!pendingHomeCoords) {
+      try {
+        const q = encodeURIComponent(`${label}, New Zealand`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, {
+          headers: { Accept: 'application/json' }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows[0]) {
+            const pLat = parseFloat(rows[0].lat);
+            const pLon = parseFloat(rows[0].lon);
+            if (Number.isFinite(pLat) && Number.isFinite(pLon)) {
+              lat = pLat;
+              lon = pLon;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    try {
+      localStorage.setItem('rr_home_address', JSON.stringify({ label, lat, lon, savedAt: Date.now() }));
+      localStorage.removeItem('rr_home_prompt_skipped');
+    } catch (e) {}
+    pendingHomeCoords = null;
+    updateHomeAddressUI();
+    closeHomeAddressModal();
+    showToast(`Home saved: ${label}`);
+    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement(`Home address saved as ${label}.`, false, 'bing');
+    }
+  }
+
+  function maybePromptHomeAddress() {
+    updateHomeAddressUI();
+    const saved = getSavedHomeAddress();
+    let skipped = false;
+    try {
+      skipped = localStorage.getItem('rr_home_prompt_skipped') === 'true';
+    } catch (e) {}
+    if (!saved && !skipped) {
+      openHomeAddressModal(true);
+    }
+  }
+
+  // Post-Journey Co-Pilots Present Check (Reads 6-digit PIN out loud on YES)
+  function openCopilotCheckModal() {
+    const modal = el('copilot-check-modal');
+    const status = el('copilot-voice-status');
+    if (!modal) return;
+    if (status) status.textContent = 'Listening for "Yes" or "No"...';
+    modal.classList.add('open');
+
+    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement(
+        'Are any co-pilots present for this journey? Say yes to hear the pairing PIN, or no.',
+        true,
+        'bing'
+      );
+    }
+    if (window.AudioRadar && window.AudioRadar.listenOnceForVoice) {
+      setTimeout(() => {
+        if (!modal.classList.contains('open')) return;
+        window.AudioRadar.listenOnceForVoice({
+          mode: 'yesno',
+          onResult: (answer, raw) => {
+            if (status) status.textContent = `Heard: "${raw}"`;
+            if (answer === 'yes') handleCopilotYes();
+            else if (answer === 'no') handleCopilotNo();
+          },
+          onEnd: () => {
+            if (status && status.textContent.startsWith('Listening')) {
+              status.textContent = 'Tap Yes or No below';
+            }
+          }
+        });
+      }, 2200);
+    }
+  }
+
+  function closeCopilotCheckModal() {
+    if (window.AudioRadar && window.AudioRadar.stopVoicePrompt) {
+      window.AudioRadar.stopVoicePrompt();
+    }
+    const modal = el('copilot-check-modal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function handleCopilotYes() {
+    closeCopilotCheckModal();
+    const pin =
+      window.RimReaperPinSync && window.RimReaperPinSync.ensureDriverPin
+        ? window.RimReaperPinSync.ensureDriverPin()
+        : '';
+    if (pin && window.AudioRadar && window.AudioRadar.speakPinDigits) {
+      window.AudioRadar.speakPinDigits(pin);
+    }
+    const pinModal = el('pin-pair-modal');
+    if (pinModal) pinModal.classList.add('open');
+    showToast(`Co-Pilot Pairing PIN: ${pin ? pin.slice(0, 3) + '-' + pin.slice(3) : 'Ready'}`);
+  }
+
+  function handleCopilotNo() {
+    closeCopilotCheckModal();
+    if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
+      window.AudioRadar.speakAnnouncement('Solo drive active.', false, 'bing');
+    }
+  }
+
+  // Turn-by-Turn Directional Arrow & Distance HUD
+  function getManeuverSymbol(type, modifier) {
+    const m = String(modifier || '').toLowerCase();
+    const tp = String(type || '').toLowerCase();
+    if (tp === 'arrive') return '🏁';
+    if (tp === 'roundabout' || tp === 'rotary') return '↺';
+    if (m.includes('uturn')) return '↶';
+    if (m === 'sharp left') return '↙';
+    if (m === 'slight left') return '↖';
+    if (m.includes('left')) return '←';
+    if (m === 'sharp right') return '↘';
+    if (m === 'slight right') return '↗';
+    if (m.includes('right')) return '→';
+    return '↑';
+  }
+
+  function updateTurnByTurnNav(t) {
+    const bar = el('nav-maneuver-bar');
+    const arrowEl = el('nav-maneuver-arrow');
+    const distEl = el('nav-maneuver-dist');
+    const textEl = el('nav-maneuver-text');
+    if (!bar) return;
+
+    const steps =
+      window.RimReaperMaps && window.RimReaperMaps.getLastRouteSteps
+        ? window.RimReaperMaps.getLastRouteSteps()
+        : [];
+    if (!t || !t.journeyDestination || !steps || steps.length === 0) {
+      bar.classList.remove('active-nav');
+      return;
+    }
+
+    // Pick next maneuver step ahead (skip initial depart if another turn exists)
+    let chosen = null;
+    let chosenDist = Infinity;
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      if (i === 0 && s.type === 'depart' && steps.length > 1) continue;
+      const d = window.NZ_DATA.haversineMeters(t.lat, t.lon, s.lat, s.lon);
+      if (d > 22) {
+        chosen = s;
+        chosenDist = Math.round(d);
+        break;
+      }
+    }
+    if (!chosen) {
+      chosen = steps[steps.length - 1];
+      chosenDist = Math.round(window.NZ_DATA.haversineMeters(t.lat, t.lon, chosen.lat, chosen.lon));
+    }
+
+    const arrow = getManeuverSymbol(chosen.type, chosen.modifier);
+    const modTxt = chosen.modifier ? chosen.modifier.replace(/^\w/, (c) => c.toUpperCase()) : '';
+    let label = '';
+    if (chosen.type === 'arrive') {
+      label = `Arrive at ${t.journeyDestination.name || 'Destination'}`;
+    } else if (chosen.type === 'roundabout' || chosen.type === 'rotary') {
+      label = chosen.name ? `Roundabout onto ${chosen.name}` : 'Enter roundabout';
+    } else if (chosen.name) {
+      label = modTxt ? `${modTxt} onto ${chosen.name}` : `Continue on ${chosen.name}`;
+    } else {
+      label = modTxt ? `Turn ${modTxt}` : 'Continue straight';
+    }
+
+    if (arrowEl) arrowEl.textContent = arrow;
+    if (distEl) distEl.textContent = formatDistLabel(chosenDist);
+    if (textEl) textEl.textContent = label;
+    bar.classList.add('active-nav');
+  }
+
   function isVehicleInMotion() {
     const t = window.GeoLaneEngine ? window.GeoLaneEngine.getState() : null;
     if (!t) return false;
@@ -112,12 +513,30 @@ window.RimReaperDrive = (function () {
     const modal = el('driving-safety-modal');
     if (modal) modal.classList.add('open');
     if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
-      window.AudioRadar.speakAnnouncement('Vehicle in motion. Please ask a passenger to operate controls.', true, 'bong');
+      window.AudioRadar.speakAnnouncement(
+        'Vehicle in motion. Please ask a passenger to operate controls. Say yes if you are a passenger, or no to return to drive.',
+        true,
+        'bong'
+      );
+    }
+    if (window.AudioRadar && window.AudioRadar.listenOnceForVoice) {
+      setTimeout(() => {
+        if (modal && modal.classList.contains('open')) {
+          window.AudioRadar.listenOnceForVoice({
+            mode: 'yesno',
+            onResult: (ans) => {
+              if (ans === 'yes') confirmPassengerSafety();
+              else if (ans === 'no') dismissSafetyBackToDrive();
+            }
+          });
+        }
+      }, 2200);
     }
     return false;
   }
 
   function confirmPassengerSafety() {
+    if (window.AudioRadar && window.AudioRadar.stopVoicePrompt) window.AudioRadar.stopVoicePrompt();
     passengerConfirmedAt = Date.now();
     const modal = el('driving-safety-modal');
     if (modal) modal.classList.remove('open');
@@ -127,6 +546,7 @@ window.RimReaperDrive = (function () {
   }
 
   function dismissSafetyBackToDrive() {
+    if (window.AudioRadar && window.AudioRadar.stopVoicePrompt) window.AudioRadar.stopVoicePrompt();
     pendingProtectedAction = null;
     const modal = el('driving-safety-modal');
     if (modal) modal.classList.remove('open');
@@ -476,6 +896,11 @@ window.RimReaperDrive = (function () {
       window.AudioRadar.speakAnnouncement(voiceSummary, true, hazardCount > 0 ? 'bong' : 'ready');
     }
     showToast(`Destination set: ${destTown.name} (${report.totalDistKm} km)`);
+
+    // Post-Journey Co-Pilot Check: Ask if co-pilots are present -> read 6-digit PIN out loud on YES
+    setTimeout(() => {
+      openCopilotCheckModal();
+    }, 1800);
   }
 
   function dismissSplashIntoSplitMap() {
@@ -493,7 +918,9 @@ window.RimReaperDrive = (function () {
 
     setTimeout(() => {
       if (window.RimReaperMaps) window.RimReaperMaps.focusDeviceLocationOnMap(false, true);
-      runPostBootStartupSequence();
+      runPostBootStartupSequence().then(() => {
+        maybePromptHomeAddress();
+      });
     }, 180);
   }
 
@@ -606,13 +1033,17 @@ window.RimReaperDrive = (function () {
     const hazardType = hazardTypeOverride || (el('quick-hazard-type') ? el('quick-hazard-type').value : 'Pothole');
     const roadType = el('quick-road-type') ? el('quick-road-type').value : 'State Highway';
     const wetRisk = el('quick-wet-flag') ? el('quick-wet-flag').checked : false;
+    const resolvedLaneSide =
+      activeRoadLane === 'Right Lane'
+        ? `${t.cardinal}-Bound Right-Hand Lane (RHL)`
+        : backtracked.laneSide;
 
     const result = await window.RimReaperDB.logHazard({
       lat: backtracked.lat,
       lon: backtracked.lon,
       heading: t.heading,
       cardinal: t.cardinal,
-      laneSide: backtracked.laneSide,
+      laneSide: resolvedLaneSide,
       wheelTrack: t.wheelTrack,
       severity,
       hazardType,
@@ -624,7 +1055,7 @@ window.RimReaperDrive = (function () {
       gForce: severity === 'Rim Bender' ? Math.max(2.7, t.gForceZ) : Math.max(1.9, t.gForceZ),
       accuracyM: t.accuracyM,
       photoDataUrl: photoDataUrlOverride || state.pendingPhotoDataUrl || null,
-      notes: `Logged via ${sourceLabel} (Backtracked ${backtracked.backtrackMeters}m to impact point in ${backtracked.laneSide}, ${t.wheelTrack}).`
+      notes: `Logged via ${sourceLabel} (Backtracked ${backtracked.backtrackMeters}m to impact point in ${resolvedLaneSide}, ${t.wheelTrack}).`
     });
 
     if (result.rejected) {
@@ -811,9 +1242,13 @@ window.RimReaperDrive = (function () {
     setTxt('hud-speed-val', `${t.speedKmh}`);
     setTxt('sheet-speed-val', `${t.speedKmh} km/h`);
     setTxt('min-speed-num', `${t.speedKmh}`);
+    setTxt('standby-speed-num', `${t.speedKmh}`);
+    setTxt('standby-zone-pill', `ZONE ${activeLimitKmh}`);
+    setTxt('standby-road-text', el('map-loc-text') ? el('map-loc-text').textContent : t.roadName);
     setTxt('minimal-heading-pill', `${t.heading}° ${t.cardinal}`);
     setTxt('hud-speed-limit', `${activeLimitKmh}`);
     setTxt('nav-hud-speed-limit', `${activeLimitKmh}`);
+    updateTurnByTurnNav(t);
     setTxt('hud-heading-val', `${t.heading}° ${t.cardinal}`);
     setTxt('sheet-heading-val', `${t.heading}° ${t.cardinal}`);
     setTxt('hud-coords-val', `${t.lat.toFixed(4)}, ${t.lon.toFixed(4)}`);
@@ -874,19 +1309,44 @@ window.RimReaperDrive = (function () {
     }
     lastSpokenSpeedLimit = activeLimitKmh;
 
-    // 2. Live Overspeed Alert (Voice or Google Maps Speed Bleep — respects Speed Alerts toggle)
-    const isOverspeed = speedAlertsOn && t.speedKmh > activeLimitKmh + 4;
-    if (speedPill) speedPill.classList.toggle('overspeed-alert', isOverspeed);
-    if (limitDisc) limitDisc.classList.toggle('overspeed-alert', isOverspeed);
+    // 2. 3-Tier Overspeed Screen-Edge Alert (+5 Yellow / +10 Orange / +20 Red)
+    const overKmh = Number(t.speedKmh || 0) - Number(activeLimitKmh || 50);
+    let tier = null;
+    let badgeText = '';
+    let spokenPhrase = '';
 
-    if (speedAlertsOn && isOverspeed && now - lastOverspeedAlertAt > 15000) {
+    if (speedAlertsOn && overKmh >= 20) {
+      tier = 'red';
+      badgeText = `MEGA SPEED +20 · ${Math.round(t.speedKmh)} IN ${activeLimitKmh} ZONE`;
+      spokenPhrase = `Mega speed alert. ${Math.round(t.speedKmh)} in a ${activeLimitKmh} zone. Slow down immediately.`;
+    } else if (speedAlertsOn && overKmh >= 10) {
+      tier = 'orange';
+      badgeText = `SUPER SPEED +10 · ${Math.round(t.speedKmh)} IN ${activeLimitKmh} ZONE`;
+      spokenPhrase = `Super speed alert. ${Math.round(t.speedKmh)} in a ${activeLimitKmh} zone. Slow down.`;
+    } else if (speedAlertsOn && overKmh >= 5) {
+      tier = 'yellow';
+      badgeText = `SPEED ALERT +5 · ${Math.round(t.speedKmh)} IN ${activeLimitKmh} ZONE`;
+      spokenPhrase = `Speed alert. ${Math.round(t.speedKmh)} in a ${activeLimitKmh} zone.`;
+    }
+
+    currentSpeedEdgeTier = tier;
+    currentSpeedEdgeBadge = badgeText;
+    updateScreenEdgeAlert();
+
+    if (speedPill) {
+      speedPill.classList.remove('overspeed-alert', 'overspeed-yellow', 'overspeed-orange', 'overspeed-red');
+      if (tier === 'red') speedPill.classList.add('overspeed-red', 'overspeed-alert');
+      else if (tier === 'orange') speedPill.classList.add('overspeed-orange');
+      else if (tier === 'yellow') speedPill.classList.add('overspeed-yellow');
+    }
+    if (limitDisc) limitDisc.classList.toggle('overspeed-alert', Boolean(tier));
+
+    const tierEscalated = tier && tier !== lastOverspeedTier;
+    lastOverspeedTier = tier;
+    if (speedAlertsOn && tier && (tierEscalated || now - lastOverspeedAlertAt > 14000)) {
       lastOverspeedAlertAt = now;
       if (window.AudioRadar && window.AudioRadar.speakAnnouncement) {
-        window.AudioRadar.speakAnnouncement(
-          `Speed alert. ${Math.round(t.speedKmh)} in a ${activeLimitKmh} zone. Slow down.`,
-          false,
-          'bleep'
-        );
+        window.AudioRadar.speakAnnouncement(spokenPhrase, tier === 'red', tier === 'red' ? 'bong' : 'bleep');
       }
     }
 
@@ -1081,10 +1541,29 @@ window.RimReaperDrive = (function () {
         }
       }
 
+      if (scan.nearest.distanceM <= 200) {
+        activeRadarTarget = scan.nearest;
+        const circCanvas = el('circular-radar-canvas');
+        if (circCanvas) circCanvas.classList.add('active-sweep');
+        if (window.AudioRadar && window.AudioRadar.playSubmarinePing) {
+          window.AudioRadar.playSubmarinePing(scan.nearest.distanceM);
+        }
+      } else {
+        activeRadarTarget = null;
+        const circCanvas = el('circular-radar-canvas');
+        if (circCanvas) circCanvas.classList.remove('active-sweep');
+      }
+      updateScreenEdgeAlert();
+
       if (scan.nearest.distanceM <= 38 && state.passByPromptHazardId !== scan.nearest.id) {
         triggerPassByPrompt(scan.nearest);
       }
     } else {
+      activeRadarTarget = null;
+      const circCanvas = el('circular-radar-canvas');
+      if (circCanvas) circCanvas.classList.remove('active-sweep');
+      updateScreenEdgeAlert();
+
       if (state.lastSpokenHazardId) {
         state.lastSpokenHazardId = null;
       }
@@ -1108,16 +1587,227 @@ window.RimReaperDrive = (function () {
     renderDriverStatsBar();
   }
 
+  function renderCircularRadarOverlay() {
+    const circ = el('circular-radar-canvas');
+    if (!circ) return;
+    if (!activeRadarTarget || activeRadarTarget.distanceM > 200) {
+      circ.classList.remove('active-sweep');
+      return;
+    }
+    circ.classList.add('active-sweep');
+    const rect = circ.parentElement.getBoundingClientRect();
+    const tw = Math.max(240, Math.floor(rect.width));
+    const th = Math.max(200, Math.floor(rect.height));
+    if (circ.width !== tw || circ.height !== th) {
+      circ.width = tw;
+      circ.height = th;
+    }
+    const cctx = circ.getContext('2d');
+    const cx = tw * 0.5;
+    const cy = th * 0.52;
+    const maxR = Math.min(tw, th) * 0.45;
+    cctx.clearRect(0, 0, tw, th);
+
+    // Subtle sonar backdrop tint inside radar disc
+    const bgGrad = cctx.createRadialGradient(cx, cy, 4, cx, cy, maxR);
+    bgGrad.addColorStop(0, 'rgba(10, 28, 22, 0.36)');
+    bgGrad.addColorStop(1, 'rgba(6, 16, 14, 0.12)');
+    cctx.fillStyle = bgGrad;
+    cctx.beginPath();
+    cctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+    cctx.fill();
+
+    // 4 Concentric Sonar Rings (50m, 100m, 150m, 200m)
+    [0.25, 0.5, 0.75, 1.0].forEach((f, idx) => {
+      cctx.strokeStyle = idx === 3 ? 'rgba(78, 222, 163, 0.65)' : 'rgba(78, 222, 163, 0.35)';
+      cctx.lineWidth = idx === 3 ? 2 : 1.25;
+      cctx.beginPath();
+      cctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+      cctx.stroke();
+
+      cctx.fillStyle = 'rgba(180, 245, 220, 0.85)';
+      cctx.font = 'bold 11px monospace';
+      cctx.fillText(`${(idx + 1) * 50}m`, cx + 4, cy - maxR * f + 12);
+    });
+
+    // Crosshairs
+    cctx.strokeStyle = 'rgba(78, 222, 163, 0.22)';
+    cctx.lineWidth = 1;
+    cctx.beginPath();
+    cctx.moveTo(cx - maxR, cy);
+    cctx.lineTo(cx + maxR, cy);
+    cctx.moveTo(cx, cy - maxR);
+    cctx.lineTo(cx, cy + maxR);
+    cctx.stroke();
+
+    // Rotating 360° Circular Sonar Sweep Cone (accelerates as target gets closer)
+    const distM = Math.max(5, Number(activeRadarTarget.distanceM || 150));
+    const speedStep = 0.045 + (1 - Math.min(1, distM / 200)) * 0.055;
+    circularSweepAngle = (circularSweepAngle + speedStep) % (Math.PI * 2);
+
+    const sweepGrad = cctx.createRadialGradient(cx, cy, 4, cx, cy, maxR);
+    sweepGrad.addColorStop(0, 'rgba(78, 222, 163, 0.45)');
+    sweepGrad.addColorStop(1, 'rgba(56, 189, 248, 0.06)');
+    cctx.fillStyle = sweepGrad;
+    cctx.beginPath();
+    cctx.moveTo(cx, cy);
+    cctx.arc(cx, cy, maxR, circularSweepAngle - 0.68, circularSweepAngle);
+    cctx.closePath();
+    cctx.fill();
+
+    cctx.strokeStyle = '#4edea3';
+    cctx.lineWidth = 2.5;
+    cctx.beginPath();
+    cctx.moveTo(cx, cy);
+    cctx.lineTo(cx + Math.cos(circularSweepAngle) * maxR, cy + Math.sin(circularSweepAngle) * maxR);
+    cctx.stroke();
+
+    // Target Pothole Blip positioned by distance (and track bias left/middle/right)
+    const frac = Math.max(0.08, Math.min(0.96, distM / 200));
+    const trk = String(activeRadarTarget.wheelTrack || '');
+    const lateralAngle = trk.includes('Left Wheel') ? -0.22 : trk.includes('Right Wheel') ? 0.22 : 0;
+    const blipAngle = -Math.PI / 2 + lateralAngle;
+    const bx = cx + Math.cos(blipAngle) * maxR * frac;
+    const by = cy + Math.sin(blipAngle) * maxR * frac;
+    const pulse = (Date.now() % 800) / 800;
+
+    cctx.strokeStyle = 'rgba(239, 68, 68, ' + (1 - pulse).toFixed(2) + ')';
+    cctx.lineWidth = 2.5;
+    cctx.beginPath();
+    cctx.arc(bx, by, 8 + pulse * 18, 0, Math.PI * 2);
+    cctx.stroke();
+
+    cctx.fillStyle = activeRadarTarget.severity === 'Rim Bender' ? '#ef4444' : '#f97316';
+    cctx.beginPath();
+    cctx.arc(bx, by, 8, 0, Math.PI * 2);
+    cctx.fill();
+    cctx.strokeStyle = '#ffffff';
+    cctx.lineWidth = 2;
+    cctx.stroke();
+
+    cctx.fillStyle = '#ffffff';
+    cctx.font = 'bold 12px monospace';
+    cctx.fillText(`${Math.round(distM)}m`, bx + 12, by + 4);
+  }
+
+  function render3DRoadOverlay() {
+    const ov = el('road-3d-overlay-canvas');
+    if (!ov) return;
+    if (!roadOverlayEnabled) {
+      ov.classList.remove('active-overlay');
+      return;
+    }
+    ov.classList.add('active-overlay');
+    const rect = ov.parentElement.getBoundingClientRect();
+    const tw = Math.max(240, Math.floor(rect.width));
+    const th = Math.max(200, Math.floor(rect.height));
+    if (ov.width !== tw || ov.height !== th) {
+      ov.width = tw;
+      ov.height = th;
+    }
+    const octx = ov.getContext('2d');
+    octx.clearRect(0, 0, tw, th);
+
+    const cx = tw * 0.5;
+    const topY = th * 0.44;
+    const botY = th * 0.96;
+    const topHalfW = tw * 0.13;
+    const botHalfW = tw * 0.42;
+
+    const isRightLane = activeRoadLane === 'Right Lane';
+    const t = window.GeoLaneEngine ? window.GeoLaneEngine.getState() : { wheelTrack: 'Left Wheel Track (Verge Side)' };
+    const trk = String(t.wheelTrack || '');
+    const trackIdx = trk.includes('Left Wheel') ? 0 : trk.includes('Right Wheel') ? 2 : 1; // 0=Left, 1=Middle, 2=Right
+
+    // Draw Left Lane & Right Lane perspective surfaces
+    const drawLaneQuad = (xTop1, xTop2, xBot1, xBot2, fillStyle) => {
+      octx.fillStyle = fillStyle;
+      octx.beginPath();
+      octx.moveTo(xTop1, topY);
+      octx.lineTo(xTop2, topY);
+      octx.lineTo(xBot2, botY);
+      octx.lineTo(xBot1, botY);
+      octx.closePath();
+      octx.fill();
+    };
+
+    // Left Lane quad
+    drawLaneQuad(
+      cx - topHalfW,
+      cx,
+      cx - botHalfW,
+      cx,
+      !isRightLane ? 'rgba(78, 222, 163, 0.14)' : 'rgba(148, 163, 184, 0.06)'
+    );
+    // Right Lane quad
+    drawLaneQuad(
+      cx,
+      cx + topHalfW,
+      cx,
+      cx + botHalfW,
+      isRightLane ? 'rgba(78, 222, 163, 0.14)' : 'rgba(148, 163, 184, 0.06)'
+    );
+
+    // Highlight selected Pothole Position (Left / Middle / Right third of active lane)
+    const laneTopStart = isRightLane ? cx : cx - topHalfW;
+    const laneBotStart = isRightLane ? cx : cx - botHalfW;
+    const subTop1 = laneTopStart + (topHalfW / 3) * trackIdx;
+    const subTop2 = laneTopStart + (topHalfW / 3) * (trackIdx + 1);
+    const subBot1 = laneBotStart + (botHalfW / 3) * trackIdx;
+    const subBot2 = laneBotStart + (botHalfW / 3) * (trackIdx + 1);
+    drawLaneQuad(subTop1, subTop2, subBot1, subBot2, 'rgba(250, 204, 21, 0.24)');
+
+    // Road Edges & Yellow Centerline
+    octx.strokeStyle = !isRightLane ? 'rgba(78, 222, 163, 0.85)' : 'rgba(148, 163, 184, 0.45)';
+    octx.lineWidth = 2.5;
+    octx.beginPath();
+    octx.moveTo(cx - topHalfW, topY);
+    octx.lineTo(cx - botHalfW, botY);
+    octx.stroke();
+
+    octx.strokeStyle = isRightLane ? 'rgba(78, 222, 163, 0.85)' : 'rgba(148, 163, 184, 0.45)';
+    octx.lineWidth = 2.5;
+    octx.beginPath();
+    octx.moveTo(cx + topHalfW, topY);
+    octx.lineTo(cx + botHalfW, botY);
+    octx.stroke();
+
+    octx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+    octx.lineWidth = 2.5;
+    octx.setLineDash([12, 10]);
+    octx.beginPath();
+    octx.moveTo(cx, topY);
+    octx.lineTo(cx, botY);
+    octx.stroke();
+    octx.setLineDash([]);
+
+    // Active lane + position label pill at bottom of overlay
+    const posWord = trackIdx === 0 ? 'LEFT' : trackIdx === 2 ? 'RIGHT' : 'MIDDLE';
+    const pillText = `3D OVERLAY · ${activeRoadLane.toUpperCase()} · ${posWord} POSITION`;
+    octx.font = 'bold 11px monospace';
+    const textW = octx.measureText(pillText).width + 18;
+    octx.fillStyle = 'rgba(16, 19, 27, 0.88)';
+    octx.fillRect(cx - textW / 2, botY - 26, textW, 20);
+    octx.strokeStyle = '#4edea3';
+    octx.lineWidth = 1;
+    octx.strokeRect(cx - textW / 2, botY - 26, textW, 20);
+    octx.fillStyle = '#4edea3';
+    octx.fillText(pillText, cx - textW / 2 + 9, botY - 12);
+  }
+
   function startRadarCanvasLoop() {
     const canvas = el('radar-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
 
     function frame() {
-      if (state.currentViewIdx !== 0) {
+      if (state.currentViewIdx !== 0 || standbyActive) {
         requestAnimationFrame(frame);
         return;
       }
+      render3DRoadOverlay();
+      renderCircularRadarOverlay();
+
       const splitWrap = el('radar-display-split');
       if (splitWrap && (splitWrap.classList.contains('mode-cockpit-clean') || splitWrap.classList.contains('mode-map-only'))) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1373,6 +2063,25 @@ window.RimReaperDrive = (function () {
     guardOperationWhileDriving,
     confirmPassengerSafety,
     dismissSafetyBackToDrive,
-    setDrivingFocusMode
+    setDrivingFocusMode,
+    isRoadOverlayEnabled,
+    toggleRoadOverlay,
+    getActiveRoadLane,
+    setActiveRoadLane,
+    isStandbyActive,
+    enterStandbyMode,
+    exitStandbyMode,
+    getSavedHomeAddress,
+    updateHomeAddressUI,
+    openHomeAddressModal,
+    closeHomeAddressModal,
+    skipHomeAddress,
+    useCurrentGpsForHome,
+    saveHomeAddress,
+    maybePromptHomeAddress,
+    openCopilotCheckModal,
+    closeCopilotCheckModal,
+    handleCopilotYes,
+    handleCopilotNo
   };
 })();

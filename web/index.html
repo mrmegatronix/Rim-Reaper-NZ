@@ -9,18 +9,37 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <title>Rim-Reaper NZ — Road Hazard Radar &amp; Live NZTA Cockpit</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.4.0" />
-  <link rel="apple-touch-icon" href="./logo.jpg?v=3.4.0" />
+  <link rel="icon" type="image/jpeg" href="./logo.jpg?v=3.5.0" />
+  <link rel="apple-touch-icon" href="./logo.jpg?v=3.5.0" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.4.0" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.4.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.4.0" />
-  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.4.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.5.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.5.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.5.0" />
+  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.5.0" />
 </head>
 <body>
   <!-- Hidden Camera & Backup Restore Inputs -->
   <input type="file" id="camera-file-input" accept="image/*" capture="environment" style="display:none;" />
   <input type="file" id="restore-db-file-input" accept=".json,.geojson,.pothole,application/json" style="display:none;" />
+
+  <!-- Full-Screen Edge Alert Glow (Speed +5 Yellow / +10 Orange / +20 Red / Pothole <200m Pulse) -->
+  <div id="screen-edge-alert" class="screen-edge-alert" aria-hidden="true">
+    <div id="screen-edge-badge" class="screen-edge-badge"></div>
+  </div>
+
+  <!-- Power-Saving Standby Mode Overlay (Tap anywhere or alert auto-wakes) -->
+  <div id="standby-overlay" class="standby-overlay" role="dialog" aria-label="Power Saving Standby Mode">
+    <div class="standby-inner">
+      <div class="standby-clock live-clock-target">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
+      <div class="standby-speed-row">
+        <span id="standby-speed-num" class="standby-speed-num">0</span>
+        <span class="standby-speed-unit">km/h</span>
+        <span id="standby-zone-pill" class="standby-zone-pill">ZONE 50</span>
+      </div>
+      <div id="standby-road-text" class="standby-road-text">Daniels Road, Redwood, Christchurch</div>
+      <div class="standby-hint">Standby Power Saver Active · Tap anywhere to wake · Auto-wakes on alerts</div>
+    </div>
+  </div>
 
   <!-- Floating Toast Notification -->
   <div id="floating-toast" class="floating-toast" role="status" aria-live="polite"></div>
@@ -28,7 +47,7 @@
   <!-- Solid Boot Screen with Live Local Weather & NZTA Feed Check -->
   <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper NZ Startup">
     <div class="boot-splash-card">
-      <img id="splash-logo-img" src="./logo.jpg?v=3.4.0" alt="Rim-Reaper NZ Wheel and Scythe Logo" class="boot-splash-logo" />
+      <img id="splash-logo-img" src="./logo.jpg?v=3.5.0" alt="Rim-Reaper NZ Wheel and Scythe Logo" class="boot-splash-logo" />
       <h1 class="boot-splash-title">Rim-Reaper NZ</h1>
       <div class="boot-splash-sub">Aotearoa Road Hazard Radar &amp; Live NZTA Cockpit</div>
 
@@ -66,30 +85,30 @@
       </div>
 
       <div class="settings-sheet-grid">
-        <!-- 1. Voice, Speed Alerts & Motion Focus Toggles -->
+        <!-- 1. Voice, Beeps, Alerts & Volume Controls -->
         <div class="nz-lane-diagram">
-          <span class="hud-metric-label">Alerts, Voice &amp; Driving Focus</span>
+          <span class="hud-metric-label">Voice, Beeps &amp; Alerts</span>
           <div class="settings-toggle-list">
             <button id="btn-voice-trigger" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
               <div class="settings-toggle-copy">
-                <span class="settings-toggle-title">Voice Alerts</span>
-                <span class="settings-toggle-desc">Spoken hazard, NZTA &amp; startup announcements</span>
+                <span class="settings-toggle-title">Voice</span>
+                <span class="settings-toggle-desc">Spoken hazard, turn, PIN &amp; startup announcements</span>
+              </div>
+              <span class="settings-toggle-pill">ON</span>
+            </button>
+
+            <button id="btn-beeps-toggle" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
+              <div class="settings-toggle-copy">
+                <span class="settings-toggle-title">Beeps &amp; Submarine Pings</span>
+                <span class="settings-toggle-desc">Submarine sonar ping (&lt;200m) &amp; caution chimes</span>
               </div>
               <span class="settings-toggle-pill">ON</span>
             </button>
 
             <button id="btn-speed-alerts-toggle" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
               <div class="settings-toggle-copy">
-                <span class="settings-toggle-title">Speed Alerts &amp; Announcements</span>
-                <span class="settings-toggle-desc">Speed limit changes &amp; overspeed warnings</span>
-              </div>
-              <span class="settings-toggle-pill">ON</span>
-            </button>
-
-            <button id="btn-mute-audio" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
-              <div class="settings-toggle-copy">
-                <span class="settings-toggle-title">Audio Chimes</span>
-                <span class="settings-toggle-desc">Radar bleeps, bings &amp; caution tones</span>
+                <span class="settings-toggle-title">Speed &amp; Road Alerts</span>
+                <span class="settings-toggle-desc">+5 Yellow, +10 Orange, +20 Red speed &amp; limit alerts</span>
               </div>
               <span class="settings-toggle-pill">ON</span>
             </button>
@@ -97,96 +116,146 @@
             <button id="btn-motion-hide-toggle" type="button" class="settings-toggle-row is-on" role="switch" aria-checked="true">
               <div class="settings-toggle-copy">
                 <span class="settings-toggle-title">Auto-Hide Toolbars in Motion</span>
-                <span class="settings-toggle-desc">Hide top bars when journey or driving starts</span>
+                <span class="settings-toggle-desc">Hide top bars automatically when journey or driving starts</span>
               </div>
               <span class="settings-toggle-pill">ON</span>
             </button>
           </div>
-          <div class="control-row" style="margin-top:4px;">
-            <button id="btn-boot-sweep" class="btn btn-outline" style="flex:1;min-height:42px;">
+
+          <!-- Volume Levels -->
+          <div class="settings-vol-grid">
+            <div class="settings-vol-row">
+              <div class="settings-vol-head">
+                <label for="vol-voice-slider" class="settings-toggle-title" style="font-size:13.5px;">Voice Volume</label>
+                <span id="vol-voice-val" class="settings-vol-pct">100%</span>
+              </div>
+              <input id="vol-voice-slider" type="range" min="0" max="100" step="5" value="100" class="settings-range" />
+            </div>
+            <div class="settings-vol-row">
+              <div class="settings-vol-head">
+                <label for="vol-beeps-slider" class="settings-toggle-title" style="font-size:13.5px;">Beeps &amp; Pings Volume</label>
+                <span id="vol-beeps-val" class="settings-vol-pct">85%</span>
+              </div>
+              <input id="vol-beeps-slider" type="range" min="0" max="100" step="5" value="85" class="settings-range" />
+            </div>
+          </div>
+
+          <div class="control-row" style="margin-top:4px;gap:8px;flex-wrap:wrap;">
+            <button id="btn-enter-standby" type="button" class="btn btn-outline" style="flex:1 1 150px;min-height:42px;">
+              <span>Standby Power Saver</span>
+            </button>
+            <button id="btn-boot-sweep" type="button" class="btn btn-outline" style="flex:1 1 150px;min-height:42px;">
               <span data-lucide="refresh-cw" data-icon-class="rr-icon-sm"></span><span>Replay Boot Check</span>
             </button>
           </div>
         </div>
 
-        <!-- 2. Map Style & Offline Tiles -->
+        <!-- 2. 3D Road Overlay, Lane & Pothole Position -->
+        <div class="nz-lane-diagram">
+          <span class="hud-metric-label">3D Road Overlay, Lane &amp; Pothole Position</span>
+          <button id="btn-road-overlay-toggle" type="button" class="settings-toggle-row" role="switch" aria-checked="false">
+            <div class="settings-toggle-copy">
+              <span class="settings-toggle-title">3D Road Overlay</span>
+              <span class="settings-toggle-desc">Show Left/Right lane &amp; pothole position guides on map</span>
+            </div>
+            <span class="settings-toggle-pill">OFF</span>
+          </button>
+
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span class="settings-sub-lbl">Active Road Lane</span>
+            <div class="lane-side-selector">
+              <button type="button" class="lane-side-btn active" data-lane="Left Lane">Left Lane</button>
+              <button type="button" class="lane-side-btn" data-lane="Right Lane">Right Lane</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span class="settings-sub-lbl">Pothole Position in Current Lane</span>
+            <div class="wheel-track-selector">
+              <button type="button" class="track-btn active" data-track="Left Wheel Track (Verge Side)">Left</button>
+              <button type="button" class="track-btn" data-track="Center Lane">Middle</button>
+              <button type="button" class="track-btn" data-track="Right Wheel Track (Centerline Side)">Right</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <span class="settings-sub-lbl">Vehicle Profile</span>
+            <select id="vehicle-profile-select" class="input-field" title="Vehicle Suspension Profile">
+              <option value="Car">Standard Car (2.2G)</option>
+              <option value="4WD/Ute">4WD / Dual-Cab Ute (2.6G)</option>
+              <option value="Motorcycle/EV">Motorcycle / EV (1.7G)</option>
+              <option value="Heavy Truck">Heavy Truck / Camper (2.9G)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 3. Home Address -->
+        <div class="nz-lane-diagram">
+          <div class="control-row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="hud-metric-label">Home Address</span>
+            <button id="btn-edit-home" type="button" class="btn btn-outline sh-btn-sm">Set Home</button>
+          </div>
+          <div id="settings-home-display" class="sh-card-description" style="font-size:13.5px;">
+            Not set yet — tap Set Home to save a 1-tap Home route.
+          </div>
+        </div>
+
+        <!-- 4. Map Style & Offline Tiles -->
         <div class="nz-lane-diagram">
           <span class="hud-metric-label">Map Style &amp; Offline Cache</span>
-          <div class="control-row" style="flex-wrap:wrap;gap:8px;">
-            <select id="sel-map-provider" class="input-field" title="Select Map Style" style="flex:1;">
-              <option value="dark-streets" selected>Dark Map + Street Names</option>
-              <option value="dark-clean">Dark Map (No Labels)</option>
-              <option value="google-day">Daylight Map</option>
-              <option value="google-satellite">Satellite Hybrid</option>
-              <option value="osm-dark">OpenStreetMap Dark</option>
-              <option value="osm-day">OpenStreetMap Day</option>
-            </select>
-            <button id="btn-download-offline-pack" class="btn btn-outline" style="min-height:42px;">
-              <span data-lucide="download" data-icon-class="rr-icon-sm"></span><span>Cache 15km Offline</span>
-            </button>
-          </div>
+          <select id="sel-map-provider" class="input-field" title="Select Map Style">
+            <option value="dark-streets" selected>Dark Map + Street Names</option>
+            <option value="dark-clean">Dark Map (No Labels)</option>
+            <option value="google-day">Daylight Map</option>
+            <option value="google-satellite">Satellite Hybrid</option>
+            <option value="osm-dark">OpenStreetMap Dark</option>
+            <option value="osm-day">OpenStreetMap Day</option>
+          </select>
+          <button id="btn-download-offline-pack" class="btn btn-outline" style="width:100%;min-height:44px;">
+            <span data-lucide="download" data-icon-class="rr-icon-sm"></span><span>Cache 15km Offline</span>
+          </button>
           <div id="offline-cache-status" class="sh-card-description" style="font-size:13px;">
             Map tiles cache locally for rural corridors without mobile reception.
           </div>
         </div>
 
-        <!-- 3. Vehicle Suspension & Lane Track -->
-        <div class="nz-lane-diagram">
-          <span class="hud-metric-label">Vehicle Profile &amp; Wheel Track</span>
-          <select id="vehicle-profile-select" class="input-field" title="Vehicle Suspension Profile">
-            <option value="Car">Standard Car (2.2G)</option>
-            <option value="4WD/Ute">4WD / Dual-Cab Ute (2.6G)</option>
-            <option value="Motorcycle/EV">Motorcycle / EV (1.7G)</option>
-            <option value="Heavy Truck">Heavy Truck / Camper (2.9G)</option>
-          </select>
-          <div class="wheel-track-selector">
-            <button class="track-btn active" data-track="Left Wheel Track (Verge Side)">Left Wheel</button>
-            <button class="track-btn" data-track="Center Lane">Center</button>
-            <button class="track-btn" data-track="Right Wheel Track (Centerline Side)">Right Wheel</button>
-          </div>
-        </div>
-
-        <!-- 4. Companion Links & Sensor Mode -->
+        <!-- 5. Companion Links & Sensor Mode -->
         <div class="nz-lane-diagram" id="card-fake-data-control">
-          <div class="control-row" style="justify-content:space-between;align-items:center;">
+          <div class="control-row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="hud-metric-label">Companion &amp; Data Mode</span>
             <span id="fake-data-badge" class="status-pill stat-fixed">Real Sensors Only</span>
           </div>
           <div class="control-row" style="flex-wrap:wrap;gap:8px;">
-            <a href="./remote.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="min-height:42px;">Kids Co-Pilot Mode</a>
-            <a href="./admin.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="min-height:42px;">Ops Admin</a>
-            <button id="btn-open-share" type="button" class="btn btn-outline" style="min-height:42px;">Share QR</button>
+            <a href="./remote.html" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1 1 160px;min-height:44px;">Kids Co-Pilot Mode</a>
+            <a href="./admin.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="flex:1 1 120px;min-height:44px;">Ops Admin</a>
+            <button id="btn-open-share" type="button" class="btn btn-outline" style="flex:1 1 120px;min-height:44px;">Share QR</button>
           </div>
-          <div class="control-row" style="flex-wrap:wrap;gap:8px;margin-top:4px;">
-            <button id="btn-toggle-fake-data" class="btn btn-outline" style="flex:1;min-height:42px;">
-              Enable Demo Sandbox (15 Sample Hazards)
-            </button>
-          </div>
-          <div id="fake-data-status-note" class="sh-card-description" style="font-size:12.5px;">
+          <button id="btn-toggle-fake-data" class="btn btn-outline" style="width:100%;min-height:44px;">
+            Enable Demo Sandbox (15 Sample Hazards)
+          </button>
+          <div id="fake-data-status-note" class="sh-card-description" style="font-size:13px;">
             Zero mock data active. Live device GPS, Open-Meteo weather, and Waka Kotahi NZTA alerts only.
           </div>
-          <div class="control-row" style="gap:8px;">
-            <select id="sim-corridor-select" class="input-field" style="flex:1;">
-              <option value="CHCH-DANIELS" selected>1 Daniels Rd → Main North Rd, Chch</option>
-              <option value="WAIMATE-TOWN">Waimate (Queen St) → SH82 Studholme</option>
-              <option value="WAIMATE-SH82">SH82 Waimate → Waihao Downs → Kurow</option>
-              <option value="SH1-DESERT">SH1 Desert Road</option>
-            </select>
-            <button id="btn-sim-drive" class="btn btn-outline" disabled style="min-height:42px;">Sim Locked</button>
-          </div>
+          <select id="sim-corridor-select" class="input-field">
+            <option value="CHCH-DANIELS" selected>Daniels Rd → Main North Rd, Chch</option>
+            <option value="WAIMATE-TOWN">Waimate (Queen St) → SH82 Studholme</option>
+            <option value="WAIMATE-SH82">SH82 Waimate → Waihao Downs → Kurow</option>
+            <option value="SH1-DESERT">SH1 Desert Road</option>
+          </select>
+          <button id="btn-sim-drive" class="btn btn-outline" disabled style="width:100%;min-height:44px;">Simulator Locked (Real Mode)</button>
         </div>
 
-        <!-- 5. Studio Credit -->
+        <!-- 6. Studio Credit -->
         <div class="nz-lane-diagram">
-          <div class="control-row" style="justify-content:space-between;align-items:center;gap:10px;">
-            <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+          <div class="control-row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:nowrap;">
+            <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
               <img src="./codebynikko-logo.jpg" alt="codebynikko Logo" style="width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid #353a47;flex-shrink:0;" />
               <div style="display:flex;flex-direction:column;min-width:0;">
                 <span style="font-size:15px;font-weight:700;color:#ffffff;">codebynikko</span>
-                <span class="nowrap" style="font-size:12.5px;color:#9ca3b3;">Aotearoa Road Intelligence</span>
+                <span style="font-size:13px;color:#b7c0d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Aotearoa Road Intelligence</span>
               </div>
             </div>
-            <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" class="btn btn-outline sh-btn-sm">
+            <a rel="noopener noreferrer" href="./codebynikko.html" target="_blank" class="btn btn-outline sh-btn-sm" style="flex-shrink:0;">
               <span>Developer</span>
             </a>
           </div>
@@ -203,7 +272,7 @@
         <a href="../index.html" class="top-icon-btn web-only-link" title="Back to Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img id="app-brand-logo" src="./logo.jpg?v=3.4.0" alt="Rim-Reaper NZ Logo" class="brand-logo-img" />
+        <img id="app-brand-logo" src="./logo.jpg?v=3.5.0" alt="Rim-Reaper NZ Logo" class="brand-logo-img" />
         <div class="brand-title">Rim-Reaper NZ</div>
       </div>
 
@@ -283,6 +352,21 @@
             </div>
             <div id="cockpit-boot-scanline" class="cockpit-boot-scanline" aria-hidden="true"></div>
           </div>
+
+          <!-- Turn-by-Turn Directional Arrow & Distance to Next Direction Change -->
+          <div id="nav-maneuver-bar" class="nav-maneuver-bar" aria-live="polite">
+            <div id="nav-maneuver-arrow" class="nav-maneuver-arrow">↑</div>
+            <div class="nav-maneuver-copy">
+              <div id="nav-maneuver-dist" class="nav-maneuver-dist">250 m</div>
+              <div id="nav-maneuver-text" class="nav-maneuver-text">Continue straight</div>
+            </div>
+          </div>
+
+          <!-- Circular Radar Sweep Overlay (Active when pothole < 200m until reached) -->
+          <canvas id="circular-radar-canvas" class="circular-radar-canvas" aria-hidden="true"></canvas>
+
+          <!-- Optional 3D Road Overlay Canvas (Left/Right Lane & Left/Middle/Right Track Guides) -->
+          <canvas id="road-3d-overlay-canvas" class="road-3d-overlay-canvas" aria-hidden="true"></canvas>
 
           <!-- Discreet Restore Toolbars Button (Visible only while Driving Focus hides toolbars) -->
           <button id="btn-restore-toolbars" type="button" class="c3-restore-bars-btn" title="Show Toolbars (Passenger Only While Moving)">
@@ -808,6 +892,57 @@
     </div>
   </div>
 
+  <!-- Solid Set Home Address Prompt Modal (First-Run + Settings Editable, With Skip & Auto Voice) -->
+  <div id="home-address-modal" class="qr-modal" role="dialog" aria-modal="true" aria-label="Set Home Address">
+    <div id="home-address-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel" style="max-width:460px;">
+      <div class="card-header">
+        <span class="card-title">Set Home Address</span>
+        <button id="btn-skip-home-x" type="button" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
+      </div>
+      <p class="sh-card-description" style="margin:4px 0 10px;">
+        Save your home location for 1-tap return routes and local weather alerts. Speak or type your address, or skip for now.
+      </p>
+      <div class="voice-input-wrap">
+        <input id="home-address-input" type="text" class="input-field" placeholder="e.g. 1 Daniels Road, Redwood, Christchurch" />
+        <button id="btn-voice-home-addr" type="button" class="btn btn-outline voice-mic-btn" title="Speak Home Address">
+          <span data-lucide="mic" data-icon-class="rr-icon-sm"></span>
+        </button>
+      </div>
+      <div id="home-voice-status" class="voice-status-note">Tap mic or speak address</div>
+      <div class="control-row" style="gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <button id="btn-home-use-gps" type="button" class="btn btn-outline" style="flex:1 1 100%;min-height:44px;">
+          <span data-lucide="locate-fixed" data-icon-class="rr-icon-sm"></span><span>Use Current GPS Location</span>
+        </button>
+        <button id="btn-save-home" type="button" class="btn btn-primary" style="flex:1 1 150px;min-height:46px;font-size:15px;">Save Home</button>
+        <button id="btn-skip-home" type="button" class="btn btn-outline" style="flex:1 1 110px;min-height:46px;font-size:15px;">Skip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Solid Co-Pilots Present? Yes/No Modal (Post-Journey Start -> Reads PIN Out Loud on YES) -->
+  <div id="copilot-check-modal" class="qr-modal" role="dialog" aria-modal="true" aria-label="Are Co-Pilots Present">
+    <div id="copilot-check-backdrop" class="qr-modal-backdrop"></div>
+    <div class="qr-modal-panel" style="max-width:440px;">
+      <div class="card-header">
+        <span class="card-title">Co-Pilots Present?</span>
+        <button id="btn-copilot-close" type="button" class="btn sh-btn-icon btn-ghost"><span data-lucide="x"></span></button>
+      </div>
+      <p class="sh-card-description" style="font-size:15px;color:#f4f6fb;margin:6px 0 8px;">
+        Are any co-pilots riding along for this journey? Say <strong>"Yes"</strong> to read the 6-digit pairing PIN out loud, or <strong>"No"</strong> for solo drive.
+      </p>
+      <div id="copilot-voice-status" class="voice-status-note">Listening for "Yes" or "No"...</div>
+      <div class="control-row" style="gap:10px;margin-top:12px;flex-wrap:wrap;">
+        <button id="btn-copilot-yes" type="button" class="btn btn-primary" style="flex:1 1 150px;min-height:48px;font-size:15px;">
+          Yes — Read PIN
+        </button>
+        <button id="btn-copilot-no" type="button" class="btn btn-outline" style="flex:1 1 140px;min-height:48px;font-size:15px;">
+          No — Solo Drive
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Solid Driver Safety Warning Modal (Operation While Driving -> Ask Passenger) -->
   <div id="driving-safety-modal" class="qr-modal" role="alertdialog" aria-modal="true" aria-label="Vehicle in Motion Safety Warning">
     <div id="driving-safety-backdrop" class="qr-modal-backdrop"></div>
@@ -861,21 +996,21 @@
     </div>
   </div>
 
-  <script src="./js/icons.js?v=3.4.0"></script>
-  <script src="./js/leaflet.min.js?v=3.4.0"></script>
-  <script src="./js/qrcode.min.js?v=3.4.0"></script>
-  <script src="./js/nz-councils.js?v=3.4.0"></script>
-  <script src="./js/road-routes.js?v=3.4.0"></script>
-  <script src="./js/db.js?v=3.4.0"></script>
-  <script src="./js/pin-sync.js?v=3.4.0"></script>
-  <script src="./js/audio-radar.js?v=3.4.0"></script>
-  <script src="./js/geo-lane.js?v=3.4.0"></script>
-  <script src="./js/ui-core.js?v=3.4.0"></script>
-  <script src="./js/maps.js?v=3.4.0"></script>
-  <script src="./js/live-feeds.js?v=3.4.0"></script>
-  <script src="./js/drive.js?v=3.4.0"></script>
-  <script src="./js/log.js?v=3.4.0"></script>
-  <script src="./js/report.js?v=3.4.0"></script>
-  <script src="./js/app.js?v=3.4.0"></script>
+  <script src="./js/icons.js?v=3.5.0"></script>
+  <script src="./js/leaflet.min.js?v=3.5.0"></script>
+  <script src="./js/qrcode.min.js?v=3.5.0"></script>
+  <script src="./js/nz-councils.js?v=3.5.0"></script>
+  <script src="./js/road-routes.js?v=3.5.0"></script>
+  <script src="./js/db.js?v=3.5.0"></script>
+  <script src="./js/pin-sync.js?v=3.5.0"></script>
+  <script src="./js/audio-radar.js?v=3.5.0"></script>
+  <script src="./js/geo-lane.js?v=3.5.0"></script>
+  <script src="./js/ui-core.js?v=3.5.0"></script>
+  <script src="./js/maps.js?v=3.5.0"></script>
+  <script src="./js/live-feeds.js?v=3.5.0"></script>
+  <script src="./js/drive.js?v=3.5.0"></script>
+  <script src="./js/log.js?v=3.5.0"></script>
+  <script src="./js/report.js?v=3.5.0"></script>
+  <script src="./js/app.js?v=3.5.0"></script>
 </body>
 </html>
