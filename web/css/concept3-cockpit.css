@@ -3290,3 +3290,344 @@ body.driving-focus-mode .c3-top-card {
     min-height: 50px !important;
   }
 }
+
+/* ==========================================================================
+   v3.10.0 — INSTRUMENT CLUSTER OVERHAUL
+   Row 1: LEFT Compass · CENTER Journey Telemetry (To Go / Done / Trip / ETA) · RIGHT Centered Speed
+   Row 2: 50% Left (Where To + NZTA Alert) · 50% Right (Full-Height Live Weather Card)
+   Map Top-Left: Official NZ Speed Zone Sign
+   ========================================================================== */
+.oled-instrument-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 7px;
+  width: 100%;
+}
+
+/* LEFT: Live Rotating Compass Dial */
+.oled-compass-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: #08090d;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  min-width: 62px;
+  flex-shrink: 0;
+}
+
+.oled-compass-ring {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #020305;
+  border: 1.5px solid rgba(52, 211, 153, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oled-compass-ring span {
+  position: absolute;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 7px;
+  font-weight: 900;
+  line-height: 1;
+  color: #64748b;
+}
+
+.oled-compass-ring .cmp-n { top: 2px; left: 50%; transform: translateX(-50%); color: #ef4444; }
+.oled-compass-ring .cmp-s { bottom: 2px; left: 50%; transform: translateX(-50%); }
+.oled-compass-ring .cmp-e { right: 2px; top: 50%; transform: translateY(-50%); }
+.oled-compass-ring .cmp-w { left: 2px; top: 50%; transform: translateY(-50%); }
+
+.oled-compass-needle {
+  width: 24px;
+  height: 24px;
+  transition: transform 0.25s ease;
+  will-change: transform;
+}
+
+.oled-compass-deg {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #cbd5e1;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+/* CENTER: Current Street + 4 Journey Metrics (To Go / Done / Trip / ETA) */
+.oled-journey-center {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: #08090d;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  min-width: 0;
+  cursor: pointer;
+}
+
+.oled-center-road-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.oled-trip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+}
+
+.oled-trip-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 3px;
+  border-radius: 6px;
+  background: #020305;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  min-width: 0;
+}
+
+.oled-trip-lbl {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.oled-trip-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.oled-trip-val.eta-accent {
+  color: #34d399;
+}
+
+/* RIGHT: Centered Actual Speed Instrument Box */
+.oled-speed-box.oled-speed-right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 1px;
+  padding: 4px 10px;
+  min-width: 72px;
+  flex-shrink: 0;
+}
+
+.oled-speed-right .oled-speed-num {
+  font-size: 30px;
+  line-height: 0.96;
+  text-align: center;
+}
+
+.oled-speed-right .oled-speed-unit {
+  font-size: 9.5px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* ROW 2: 50% / 50% SPLIT — Left (Where To + NZTA Alert) | Right (Full-Height Live Weather) */
+.oled-split-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.oled-split-left {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.oled-weather-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #090c14 0%, #050609 100%);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: #f8fafc;
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.oled-weather-panel[data-level="wet"],
+.oled-weather-panel[data-level="caution"] {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.oled-weather-panel[data-level="danger"] {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: linear-gradient(160deg, #1b0a0d 0%, #090506 100%);
+}
+
+.oled-weather-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.oled-weather-icon-lg {
+  color: #38bdf8;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.oled-weather-temp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.oled-weather-cond {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.oled-weather-surface {
+  font-size: 10px;
+  font-weight: 700;
+  color: #34d399;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Official NZ Speed Zone Sign Floating on Top-Left of Map */
+.map-speed-zone-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 22;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 4.5px solid #dc2626;
+  color: #09090b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.map-speed-zone-badge.overspeed-alert {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.85), 0 6px 22px rgba(239, 68, 68, 0.65);
+}
+
+/* Offset map top-left overlays past the Speed Zone sign so zero collision ever occurs */
+.nav-maneuver-bar,
+.cockpit-hazard-toast {
+  left: 66px !important;
+}
+
+body.driving-focus-mode .oled-split-panel {
+  display: none !important;
+}
+
+@media (max-width: 460px) {
+  .oled-instrument-row {
+    gap: 5px;
+  }
+  .oled-compass-box {
+    min-width: 52px;
+    padding: 3px 5px;
+  }
+  .oled-compass-ring {
+    width: 30px;
+    height: 30px;
+  }
+  .oled-speed-box.oled-speed-right {
+    min-width: 60px;
+    padding: 3px 6px;
+  }
+  .oled-speed-right .oled-speed-num {
+    font-size: 25px;
+  }
+  .oled-journey-center {
+    padding: 4px 5px;
+  }
+  .oled-trip-val {
+    font-size: 10px;
+  }
+  .oled-dest-form {
+    height: 32px;
+    padding: 0 3px 0 7px;
+    gap: 3px;
+  }
+  .oled-dest-input {
+    font-size: 12px;
+  }
+  .oled-dest-btn {
+    width: 24px;
+    height: 24px;
+  }
+  .oled-dest-go-btn {
+    height: 24px;
+    padding: 0 6px;
+  }
+  .c3-nzta-banner {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 7px !important;
+  }
+  .c3-nzta-text {
+    font-size: 11px !important;
+  }
+  .oled-weather-temp {
+    font-size: 18px;
+  }
+  .oled-weather-cond {
+    font-size: 10.5px;
+  }
+}

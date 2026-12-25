@@ -9,13 +9,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="format-detection" content="telephone=no" />
   <title>Rim-Reaper NZ — Road Hazard Radar &amp; Live NZTA Cockpit</title>
-  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.9.0" />
-  <link rel="apple-touch-icon" href="./logo.jpg?v=3.9.0" />
+  <link rel="icon" type="image/png" href="./assets/logo-emblem-transparent.png?v=3.10.0" />
+  <link rel="apple-touch-icon" href="./logo.jpg?v=3.10.0" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/leaflet.css?v=3.9.0" />
-  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.9.0" />
-  <link rel="stylesheet" href="./css/styles.css?v=3.9.0" />
-  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.9.0" />
+  <link rel="stylesheet" href="./css/leaflet.css?v=3.10.0" />
+  <link rel="stylesheet" href="./css/shadcn-zinc.css?v=3.10.0" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.10.0" />
+  <link rel="stylesheet" href="./css/concept3-cockpit.css?v=3.10.0" />
 </head>
 <body>
   <!-- Hidden Camera & Backup Restore Inputs (Log / Review Tab Only) -->
@@ -47,7 +47,7 @@
   <!-- OLED Black Hardware Radar Detector Boot Self-Test (X · K · Ka · LASER) -->
   <div id="boot-splash-screen" class="boot-splash-overlay" role="dialog" aria-label="Rim-Reaper NZ Radar Self-Test">
     <div class="boot-splash-card">
-      <img id="splash-logo-img" src="./assets/logo-emblem-transparent.png?v=3.9.0" alt="Rim-Reaper NZ Emblem" class="boot-splash-logo" />
+      <img id="splash-logo-img" src="./assets/logo-emblem-transparent.png?v=3.10.0" alt="Rim-Reaper NZ Emblem" class="boot-splash-logo" />
       <h1 class="boot-splash-title">RIM-REAPER NZ</h1>
 
       <!-- Authentic Radar Detector Band Self-Test Display -->
@@ -287,7 +287,7 @@
         <a href="../index.html" class="top-icon-btn web-only-link" title="Back to Home">
           <span data-lucide="arrow-left" data-icon-class="rr-icon-sm"></span>
         </a>
-        <img id="app-brand-logo" src="./assets/logo-emblem-transparent.png?v=3.9.0" alt="Rim-Reaper NZ" class="brand-logo-img" />
+        <img id="app-brand-logo" src="./assets/logo-emblem-transparent.png?v=3.10.0" alt="Rim-Reaper NZ" class="brand-logo-img" />
         <div class="hud-clock live-clock-target" aria-label="Live NZ Clock">12<span class="blink-colon">:</span>00<span class="blink-colon">:</span>00</div>
       </div>
 
@@ -359,70 +359,108 @@
            Bottom: 3 Sized Pothole Log Buttons Only
            ==================================================================== -->
       <section id="view-radar" class="view-panel active-view" aria-label="Drive Cockpit Mode">
-        <!-- TOP HUD STACK (OLED Black) -->
+        <!-- TOP HUD STACK (OLED Black Instrument Cluster) -->
         <div class="c3-top-card">
           <div class="c3-bar-inner">
-            <!-- ROW 1: Speed + Zone + Status + Current Street/Road + Weather -->
-            <div class="oled-telemetry-row">
-              <div class="oled-speed-cluster">
-                <div id="minimal-speed-pill" class="oled-speed-box">
-                  <span id="min-speed-num" class="oled-speed-num">0</span>
-                  <span class="oled-speed-unit">km/h</span>
+            <!-- ROW 1: LEFT Compass · CENTER Journey Telemetry (To Go / Travelled / Journey / ETA) · RIGHT Centered Actual Speed -->
+            <div class="oled-instrument-row">
+              <!-- LEFT: Live Rotating Compass Dial -->
+              <div class="oled-compass-box" id="hud-compass-box" title="Live Heading Compass">
+                <div class="oled-compass-ring" id="hud-compass-dial">
+                  <span class="cmp-n">N</span>
+                  <span class="cmp-e">E</span>
+                  <span class="cmp-s">S</span>
+                  <span class="cmp-w">W</span>
+                  <svg id="hud-compass-needle" class="oled-compass-needle" viewBox="0 0 36 36" aria-hidden="true">
+                    <polygon points="18,4 22,18 18,15 14,18" fill="#ef4444" />
+                    <polygon points="18,32 22,18 18,21 14,18" fill="#64748b" />
+                    <circle cx="18" cy="18" r="2.5" fill="#ffffff" />
+                  </svg>
                 </div>
-                <div id="nav-hud-speed-limit" class="oled-nz-limit" title="Current NZ Speed Zone">50</div>
+                <span id="minimal-heading-pill" class="oled-compass-deg">92° E</span>
               </div>
 
-              <div class="oled-road-block" id="map-device-location-bar" title="Current Street / Road (Tap to Recenter)">
-                <div class="oled-road-top">
-                  <span id="hud-radar-status-pill" class="oled-status-chip">RADAR LIVE</span>
-                  <span id="minimal-heading-pill" class="oled-heading-chip">92° E</span>
-                  <button id="btn-weather-status" type="button" class="oled-weather-chip" title="Local weather &amp; road grip">
-                    <span id="weather-pill-icon" data-lucide="cloud" data-icon-class="rr-icon-xs"></span>
-                    <span id="weather-pill-text">--°C</span>
-                  </button>
-                </div>
-                <div class="oled-road-line">
+              <!-- CENTER: Current Road + Distance To Go, Travelled, Journey Length & ETA Arrival -->
+              <div class="oled-journey-center" id="map-device-location-bar" title="Current Street &amp; Journey Telemetry (Tap to Recenter)">
+                <div class="oled-center-road-row">
+                  <span id="hud-radar-status-pill" class="oled-status-chip">RADAR</span>
                   <span id="map-loc-text" class="oled-road-name">Locating street...</span>
                 </div>
+                <div class="oled-trip-grid" role="group" aria-label="Journey Telemetry">
+                  <div class="oled-trip-cell">
+                    <span class="oled-trip-lbl">TO GO</span>
+                    <span id="hud-dist-togo" class="oled-trip-val">--</span>
+                  </div>
+                  <div class="oled-trip-cell">
+                    <span class="oled-trip-lbl">DONE</span>
+                    <span id="hud-dist-travelled" class="oled-trip-val">0.0 km</span>
+                  </div>
+                  <div class="oled-trip-cell">
+                    <span class="oled-trip-lbl">TRIP</span>
+                    <span id="hud-dist-total" class="oled-trip-val">FREE</span>
+                  </div>
+                  <div class="oled-trip-cell">
+                    <span class="oled-trip-lbl">ETA</span>
+                    <span id="hud-eta-arrival" class="oled-trip-val eta-accent">--:--</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- RIGHT: Centered Actual Speed -->
+              <div id="minimal-speed-pill" class="oled-speed-box oled-speed-right" title="Actual GPS Speed">
+                <span id="min-speed-num" class="oled-speed-num">0</span>
+                <span class="oled-speed-unit">km/h</span>
               </div>
             </div>
 
-            <!-- ROW 2: REAL TYPEABLE Destination Search Bar + Traffic Alerts -->
-            <div class="oled-search-and-alerts">
-              <div class="oled-dest-wrap">
-                <form id="top-dest-form" class="oled-dest-form" autocomplete="off">
-                  <span class="oled-dest-search-icon" data-lucide="search" data-icon-class="rr-icon-xs"></span>
-                  <input
-                    id="nav-dest-input"
-                    type="text"
-                    class="oled-dest-input"
-                    placeholder="Where to? Type address or NZ town..."
-                    autocomplete="off"
-                    spellcheck="false"
-                    aria-label="Destination search"
-                  />
-                  <span id="nav-dest-label" style="display:none;">Where to next?</span>
-                  <span id="nav-dest-eta" class="oled-dest-eta" style="display:none;">CLEAR</span>
-                  <button id="btn-dest-voice" type="button" class="oled-dest-btn" title="Speak Destination">
-                    <span data-lucide="mic" data-icon-class="rr-icon-xs"></span>
-                  </button>
-                  <button id="btn-dest-go" type="submit" class="oled-dest-go-btn" title="Search &amp; Route">
-                    <span data-lucide="navigation" data-icon-class="rr-icon-xs"></span><span>GO</span>
-                  </button>
-                  <button id="btn-open-dest-modal" type="button" class="oled-dest-btn" title="Saved Places, Home &amp; End Journey">
-                    <span data-lucide="map-pin" data-icon-class="rr-icon-xs"></span>
-                  </button>
-                </form>
-                <div id="dest-search-results" class="oled-dest-results" role="listbox" aria-label="Destination Search Results"></div>
+            <!-- ROW 2: 50/50 SPLIT — Left Half: Where To + NZTA Alert | Right Half (Full Height): Live Weather Card -->
+            <div class="oled-split-panel">
+              <div class="oled-split-left">
+                <div class="oled-dest-wrap">
+                  <form id="top-dest-form" class="oled-dest-form" autocomplete="off">
+                    <span class="oled-dest-search-icon" data-lucide="search" data-icon-class="rr-icon-xs"></span>
+                    <input
+                      id="nav-dest-input"
+                      type="text"
+                      class="oled-dest-input"
+                      placeholder="Where to?"
+                      autocomplete="off"
+                      spellcheck="false"
+                      aria-label="Destination search"
+                    />
+                    <span id="nav-dest-label" style="display:none;">Where to next?</span>
+                    <span id="nav-dest-eta" class="oled-dest-eta" style="display:none;">CLEAR</span>
+                    <button id="btn-dest-voice" type="button" class="oled-dest-btn" title="Speak Destination">
+                      <span data-lucide="mic" data-icon-class="rr-icon-xs"></span>
+                    </button>
+                    <button id="btn-dest-go" type="submit" class="oled-dest-go-btn" title="Search &amp; Route">
+                      <span data-lucide="navigation" data-icon-class="rr-icon-xs"></span>
+                    </button>
+                    <button id="btn-open-dest-modal" type="button" class="oled-dest-btn" title="Saved Places, Home &amp; End Journey">
+                      <span data-lucide="map-pin" data-icon-class="rr-icon-xs"></span>
+                    </button>
+                  </form>
+                  <div id="dest-search-results" class="oled-dest-results" role="listbox" aria-label="Destination Search Results"></div>
+                </div>
+
+                <button id="btn-show-road-alerts" type="button" class="c3-nzta-banner nzta-banner-clear" title="Live Waka Kotahi NZTA Traffic &amp; Road Alerts">
+                  <div class="c3-nzta-left">
+                    <span data-lucide="alert-triangle" data-icon-class="rr-icon-xs"></span>
+                    <span id="nzta-banner-text" class="c3-nzta-text">NZTA alerts...</span>
+                  </div>
+                  <span id="nzta-banner-action" class="c3-nzta-action">View</span>
+                  <span id="road-alerts-count" style="display:none;">0</span>
+                </button>
               </div>
 
-              <button id="btn-show-road-alerts" type="button" class="c3-nzta-banner nzta-banner-clear" title="Live Waka Kotahi NZTA Traffic &amp; Road Alerts">
-                <div class="c3-nzta-left">
-                  <span data-lucide="alert-triangle" data-icon-class="rr-icon-xs"></span>
-                  <span id="nzta-banner-text" class="c3-nzta-text">Downloading NZTA traffic alerts...</span>
+              <!-- RIGHT HALF (Full Combined Height): Live Local Weather & Road Grip -->
+              <button id="btn-weather-status" type="button" class="oled-weather-panel" title="Local weather &amp; road grip details">
+                <div class="oled-weather-top">
+                  <span id="weather-pill-icon" class="oled-weather-icon-lg" data-lucide="cloud" data-icon-class="rr-icon-sm"></span>
+                  <span id="weather-pill-text" class="oled-weather-temp">--°C</span>
                 </div>
-                <span id="nzta-banner-action" class="c3-nzta-action">Alerts</span>
-                <span id="road-alerts-count" style="display:none;">0</span>
+                <div id="weather-pill-cond" class="oled-weather-cond">Syncing weather...</div>
+                <div id="weather-pill-surface" class="oled-weather-surface">Road grip live</div>
               </button>
             </div>
           </div>
@@ -430,6 +468,9 @@
 
         <!-- ZONE 2: Middle Unobstructed Live 3D/2D Road Map -->
         <div class="c3-map-zone">
+          <!-- Official NZ Speed Zone Sign on Top-Left of Map -->
+          <div id="nav-hud-speed-limit" class="map-speed-zone-badge" title="Current NZ Speed Limit Zone">50</div>
+
           <div id="radar-display-split" class="radar-scope-wrapper mode-cockpit-clean">
             <div id="radar-3d-stage" class="radar-3d-stage">
               <div id="radar-live-map" class="leaflet-hud-map" aria-label="Live New Zealand Road Map"></div>
@@ -1140,21 +1181,21 @@
     </div>
   </div>
 
-  <script src="./js/icons.js?v=3.9.0"></script>
-  <script src="./js/leaflet.min.js?v=3.9.0"></script>
-  <script src="./js/qrcode.min.js?v=3.9.0"></script>
-  <script src="./js/nz-councils.js?v=3.9.0"></script>
-  <script src="./js/road-routes.js?v=3.9.0"></script>
-  <script src="./js/db.js?v=3.9.0"></script>
-  <script src="./js/pin-sync.js?v=3.9.0"></script>
-  <script src="./js/audio-radar.js?v=3.9.0"></script>
-  <script src="./js/geo-lane.js?v=3.9.0"></script>
-  <script src="./js/ui-core.js?v=3.9.0"></script>
-  <script src="./js/maps.js?v=3.9.0"></script>
-  <script src="./js/live-feeds.js?v=3.9.0"></script>
-  <script src="./js/drive.js?v=3.9.0"></script>
-  <script src="./js/log.js?v=3.9.0"></script>
-  <script src="./js/report.js?v=3.9.0"></script>
-  <script src="./js/app.js?v=3.9.0"></script>
+  <script src="./js/icons.js?v=3.10.0"></script>
+  <script src="./js/leaflet.min.js?v=3.10.0"></script>
+  <script src="./js/qrcode.min.js?v=3.10.0"></script>
+  <script src="./js/nz-councils.js?v=3.10.0"></script>
+  <script src="./js/road-routes.js?v=3.10.0"></script>
+  <script src="./js/db.js?v=3.10.0"></script>
+  <script src="./js/pin-sync.js?v=3.10.0"></script>
+  <script src="./js/audio-radar.js?v=3.10.0"></script>
+  <script src="./js/geo-lane.js?v=3.10.0"></script>
+  <script src="./js/ui-core.js?v=3.10.0"></script>
+  <script src="./js/maps.js?v=3.10.0"></script>
+  <script src="./js/live-feeds.js?v=3.10.0"></script>
+  <script src="./js/drive.js?v=3.10.0"></script>
+  <script src="./js/log.js?v=3.10.0"></script>
+  <script src="./js/report.js?v=3.10.0"></script>
+  <script src="./js/app.js?v=3.10.0"></script>
 </body>
 </html>

@@ -123,9 +123,15 @@ window.RimReaperLiveFeeds = (function () {
     if (pillText) {
       pillText.textContent = tempStr;
     }
+    if (el('weather-pill-cond')) {
+      el('weather-pill-cond').textContent = w.label || 'Clear';
+    }
+    if (el('weather-pill-surface')) {
+      el('weather-pill-surface').textContent = `${w.surface || 'Dry'} · ${Math.round(w.windKmh || 0)} km/h`;
+    }
     if (pillIcon && window.RRIcon) {
       const iconName = w.icon === 'sun' ? 'sun' : w.icon === 'snowflake' ? 'snowflake' : w.icon.includes('rain') || w.icon.includes('drizzle') || w.icon.includes('lightning') ? 'cloud-rain' : 'cloud';
-      pillIcon.innerHTML = window.RRIcon(iconName, 'rr-icon-xs');
+      pillIcon.innerHTML = window.RRIcon(iconName, 'rr-icon-sm');
     }
     if (pill) {
       pill.dataset.level = w.level || 'clear';

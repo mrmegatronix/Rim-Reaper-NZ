@@ -58,6 +58,11 @@ window.RimReaperDrive = (function () {
   let activeJourneyArrivedPrompted = false;
   let activeCastConnection = null;
   let activeCastPopup = null;
+  let sessionTravelledKm = 0;
+  let lastOdoLat = null;
+  let lastOdoLon = null;
+  let activeJourneyTotalKm = 0;
+  let activeJourneyDestCoords = null;
 
   function isRoadOverlayEnabled() {
     return roadOverlayEnabled;
@@ -419,6 +424,8 @@ window.RimReaperDrive = (function () {
       localStorage.removeItem('rr_active_journey_v1');
     } catch (e) {}
     clearJourneyFocus();
+    activeJourneyDestCoords = null;
+    activeJourneyTotalKm = 0;
     if (el('nav-dest-label')) el('nav-dest-label').textContent = 'Where to next?';
     if (el('nav-dest-input')) el('nav-dest-input').value = '';
     if (el('nav-dest-eta')) el('nav-dest-eta').style.display = 'none';
@@ -1289,7 +1296,7 @@ window.RimReaperDrive = (function () {
     }
     if (el('nav-dest-eta')) {
       el('nav-dest-eta').textContent = hazardCount > 0 ? `${hazardCount} POTHOLES` : `${report.totalDistKm} km`;
-      el('nav-dest-eta').style.display = 'inline-flex';
+      el('nav-dest-eta').style.display = 'none';
     }
     hideDestinationSearchDropdown();
 
@@ -1311,6 +1318,11 @@ window.RimReaperDrive = (function () {
 
     showView(0, true);
     activeJourneyArrivedPrompted = false;
+    activeJourneyTotalKm = Number(report.totalDistKm) || 0;
+    activeJourneyDestCoords = { name: destTown.name, lat: Number(destTown.lat), lon: Number(destTown.lon) };
+    sessionTravelledKm = 0;
+    lastOdoLat = t.lat;
+    lastOdoLon = t.lon;
     journeyStartedFocus = true;
     toolbarsManuallyRevealed = false;
     refreshTelemetryAndHUD();
@@ -1788,7 +1800,52 @@ window.RimReaperDrive = (function () {
     setTxt('standby-speed-num', `${t.speedKmh}`);
     setTxt('standby-zone-pill', `ZONE ${activeLimitKmh}`);
     setTxt('standby-road-text', el('map-loc-text') ? el('map-loc-text').textContent : t.roadName);
-    setTxt('minimal-heading-pill', `${t.heading}° ${t.cardinal}`);
+    setTxt('minimal-heading-pill', `${Math.round(t.heading)}° ${t.cardinal}`);
+    const compassNeedle = el('hud-compass-needle');
+    if (compassNeedle) {
+      compassNeedle.style.transform = `rotate(${Math.round(t.heading || 0)}deg)`;
+    }
+
+    // Live Odometer & Center Journey Telemetry (Distance To Go, Travelled, Length of Journey, ETA Arrival)
+    if (Number.isFinite(t.lat) && Number.isFinite(t.lon)) {
+      if (lastOdoLat !== null && lastOdoLon !== null) {
+        const stepM = window.NZ_DATA.haversineMeters(lastOdoLat, lastOdoLon, t.lat, t.lon);
+        if (stepM >= 3 && stepM < 500) {
+          sessionTravelledKm += stepM / 1000;
+          lastOdoLat = t.lat;
+          lastOdoLon = t.lon;
+        }
+      } else {
+        lastOdoLat = t.lat;
+        lastOdoLon = t.lon;
+      }
+    }
+
+    const fmtDist = (km) => {
+      if (!Number.isFinite(km) || km < 0) return '--';
+      if (km < 1) return `${Math.round(km * 1000)}m`;
+      return `${km.toFixed(1)}km`;
+    };
+
+    const destObj = activeJourneyDestCoords;
+    if (destObj && Number.isFinite(destObj.lat) && Number.isFinite(destObj.lon)) {
+      const remKm = window.NZ_DATA.haversineMeters(t.lat, t.lon, destObj.lat, destObj.lon) / 1000;
+      const totalKm = Math.max(activeJourneyTotalKm || 0, remKm + sessionTravelledKm);
+      const effSpeedKmh = Math.max(Number(t.speedKmh) || 0, activeLimitKmh ? activeLimitKmh * 0.85 : 50, 50);
+      const etaMs = Date.now() + (remKm / effSpeedKmh) * 3600 * 1000;
+      const etaDate = new Date(etaMs);
+      const etaStr = `${String(etaDate.getHours()).padStart(2, '0')}:${String(etaDate.getMinutes()).padStart(2, '0')}`;
+      setTxt('hud-dist-togo', fmtDist(remKm));
+      setTxt('hud-dist-travelled', fmtDist(sessionTravelledKm));
+      setTxt('hud-dist-total', fmtDist(totalKm));
+      setTxt('hud-eta-arrival', etaStr);
+    } else {
+      setTxt('hud-dist-togo', '--');
+      setTxt('hud-dist-travelled', fmtDist(sessionTravelledKm));
+      setTxt('hud-dist-total', 'FREE');
+      setTxt('hud-eta-arrival', '--:--');
+    }
+
     setTxt('hud-speed-limit', `${activeLimitKmh}`);
     setTxt('nav-hud-speed-limit', `${activeLimitKmh}`);
     const statusChip = el('hud-radar-status-pill');
